@@ -273,6 +273,10 @@ int mtd_unlock_erase_main(int argc, char *argv[])
 		usage_exit(argv[0], "-d part");
 	}
 
+	/* Tomato64 migration: gated by erase_nvram() (see t64_migration.c) */
+	if (strstr(argv[0], "erase") && !strcmp(dev, "nvram"))
+		return erase_nvram();
+
 	return _unlock_erase(dev, strstr(argv[0], "erase") ? 1 : 0);
 }
 

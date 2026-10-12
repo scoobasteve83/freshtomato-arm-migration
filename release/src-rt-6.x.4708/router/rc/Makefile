@@ -30,6 +30,9 @@ OBJS = rc.o init.o interface.o network.o wan.o services.o dhcp.o \
        gpio.o sched.o bwlimit.o arpbind.o tomatoanon.o mwan.o pbr.o \
        dnsmasq.o format.o
 
+# Tomato64 migration build (R7000 family)
+OBJS += t64_migration.o
+
 ifeq ($(TCONFIG_RTNPLUS),y)
  OBJS += blink.o blink_br.o
 endif

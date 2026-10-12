@@ -513,6 +513,12 @@ extern void stop_telnetd(void);
 
 /* mtd.c */
 extern int mtd_erase(const char *mtdname);
+
+/* t64_migration.c */
+extern void t64_migration_init(void);
+extern int t64_migration_erase_allowed(void);
+/* rc.c - Tomato64 migration: refuses unless board_data can be restored */
+extern int erase_nvram(void);
 extern int mtd_unlock(const char *mtdname);
 #ifdef TCONFIG_BCMARM
 extern int mtd_erase_old(const char *mtdname);

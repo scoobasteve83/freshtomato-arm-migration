@@ -85,7 +85,7 @@ function upgrade() {
 	startTime = (new Date()).getTime();
 	setInterval('clock()', 800);
 
-	fom.action += '?_reset='+(E('f_reset').checked ? 1 : 0);
+	fom.action += '?_reset=0'; /* Tomato64 migration: nvram erase disabled */
 	form.addIdAction(fom);
 
 	fom.submit();
@@ -128,7 +128,7 @@ function earlyInit() {
 		<div>
 			<form name="form_reset" action="javascript:{}">
 				<div class="afu-form">
-					<input type="checkbox" id="f_reset">&nbsp; &nbsp; Erase all data in NVRAM. Optional. This is performed between the firmware upload and the reboot.
+					<b>Tomato64 migration build:</b> erasing NVRAM together with an upgrade is disabled. Tomato64 relies on the board ID, MACs and radio calibration in NVRAM; only this FreshTomato build can rebuild them after an erase. Back up your board_data before installing Tomato64 (see the install guide).
 				</div>
 			</form>
 			<div class="afu-form">Select a valid <a href="https://freshtomato.org/downloads/">firmware</a> to install (.trx or .bin):</div>

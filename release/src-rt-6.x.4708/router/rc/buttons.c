@@ -579,7 +579,12 @@ int buttons_main(int argc, char *argv[])
 #ifndef CONFIG_BCMWL6A
 				eval("mtd-erase", "-d", "nvram");
 #else
-				eval("mtd-erase2", "nvram");
+				/* Tomato64 migration: erase is refused without a board_data copy - soft reset then */
+				if (eval("mtd-erase2", "nvram") != 0) {
+					logmsg(LOG_WARNING, "reset button: nvram erase refused, restoring default settings instead");
+					nvram_set("restore_defaults", "1");
+					nvram_commit();
+				}
 #endif
 				sync();
 				reboot(RB_AUTOBOOT);

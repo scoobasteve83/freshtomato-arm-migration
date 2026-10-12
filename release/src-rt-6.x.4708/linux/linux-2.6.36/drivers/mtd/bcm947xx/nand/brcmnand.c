@@ -792,7 +792,9 @@ init_brcmnand_mtd_partitions(struct mtd_info *mtd, uint64_t size)
 		if (nvram_match("boardnum", "32") &&
 		    nvram_match("boardtype", "0x0665") &&
 		    nvram_match("boardrev", "0x1301")) {
-		    offset = 0x2240000;
+		    /* Tomato64 migration: JFFS after the expanded linux partition
+		     * (0x200000-0x7E00000) and the board_data copy (0x7E00000) */
+		    offset = 0x7E40000;
 		}
 		/* R6400, R6400v2, R6700v3 and XR300 */
 		else if (nvram_match("boardnum", "32") &&

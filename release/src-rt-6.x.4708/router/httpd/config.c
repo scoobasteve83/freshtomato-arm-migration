@@ -50,7 +50,13 @@ void wo_defaults(char *url)
 			}
 			else
 #ifdef TCONFIG_BCMARM
-				eval("mtd-erase2", "nvram");
+			{
+				/* Tomato64 migration: erase is refused without a board_data copy - soft reset then */
+				if (eval("mtd-erase2", "nvram") != 0) {
+					nvram_set("restore_defaults", "1");
+					nvram_commit();
+				}
+			}
 #else
 				eval("mtd-erase", "-d", "nvram");
 #endif

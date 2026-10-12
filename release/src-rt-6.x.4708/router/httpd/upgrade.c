@@ -21,7 +21,9 @@
 /* Maximum firmware image size: 64MB. Rejects absurdly large uploads
  * before allocating memory or touching flash.
  */
-#define FIRMWARE_MAX_SIZE	(64 * 1024 * 1024)
+/* Tomato64 migration: allow a Tomato64 image (~78MB) up to the expanded 124MB
+ * linux partition; firmware_tmp_space_ok() still checks it fits in /tmp. */
+#define FIRMWARE_MAX_SIZE	(0x7C00000)
 #define FIRMWARE_TMP_RESERVE	(1 * 1024 * 1024)
 
 /* needed by logmsg() */
@@ -132,7 +134,12 @@ void wi_upgrade(char *url, int len, char *boundary)
 	/* validate session */
 	check_id(url);
 
-	reset = (strcmp(webcgi_safeget("_reset", "0"), "1") == 0);
+	/*
+	 * Tomato64 migration: never erase nvram after an upgrade. The erase would run
+	 * right before the first Tomato64 boot; Tomato64 cannot rebuild board_id,
+	 * MACs and radio calibration, only this build can (see rc/t64_migration.c).
+	 */
+	reset = 0;
 
 	/* Skip multipart headers and leave len at the firmware payload. */
 	if (!skip_header(&len))

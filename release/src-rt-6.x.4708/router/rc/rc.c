@@ -898,9 +898,15 @@ static const applets_t applets[] = {
 };
 
 #ifdef TCONFIG_BCMARM
-void erase_nvram(void)
+int erase_nvram(void)
 {
-	eval("mtd-erase2", "nvram");
+	/* Tomato64 migration: only erase if board_data can be restored afterwards (see t64_migration.c) */
+	if (!t64_migration_erase_allowed()) {
+		fprintf(stderr, "nvram erase refused (Tomato64 migration build): no valid board_data copy at 0x7E00000 and the original at 0x2200000 is gone, so board_id, MACs and radio calibration could not be restored. Use the soft reset (Restore default router settings) instead.\n");
+		return EPERM;
+	}
+
+	return mtd_erase("nvram");
 }
 #endif
 
@@ -979,8 +985,7 @@ int main(int argc, char **argv)
 
 #ifdef TCONFIG_BCMARM
 	if (!strcmp(base, "nvram_erase")) {
-		erase_nvram();
-		return 0;
+		return erase_nvram();
 	}
 	/* mtd-erase2 [device] */
 	else if (!strcmp(base, "mtd-erase2")) {
@@ -990,9 +995,12 @@ int main(int argc, char **argv)
 				(!strcmp(argv[1], "rootfs")) ||
 				(!strcmp(argv[1], "rootfs2")) ||
 				(!strcmp(argv[1], "brcmnand")) ||
-				(!strcmp(argv[1], "nvram")) ||
 				(!strcmp(argv[1], "crash")))) {
 			return mtd_erase(argv[1]);
+		}
+		else if (argv[1] && !strcmp(argv[1], "nvram")) {
+			/* Tomato64 migration: gated by erase_nvram() (see t64_migration.c) */
+			return erase_nvram();
 		}
 		else {
 			fprintf(stderr, "usage: mtd-erase2 [device]\n");

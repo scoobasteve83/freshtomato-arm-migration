@@ -36,6 +36,21 @@ r7000e:
 r7000z:
 	@$(MAKE) z NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y
 
+# Tomato64 migration build (R7000). Two separate builds - run each in a clean tree:
+#  r7000t64:    .trx to install from FreshTomato or Tomato64 (VPN profile, as r7000e)
+#  r7000t64rec: .chk for nmrpflash recovery of a router that has Tomato64 installed
+#               (small "initial" profile, as r7000init - CFE's NMRP cannot take an
+#               AIO-sized image). CFE compares the .chk board ID with the first bytes
+#               at 0x2200000, which on a Tomato64 router is a UBI erase-block header
+#               ("UBI#\x01\0\0\0"), so the recovery .chk carries that as its board ID.
+r7000t64:
+	@$(MAKE) e NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y V2="T64migration"
+
+r7000t64rec:
+	@printf 'UBI#\001' > wnrtool/compatible_r7000_t64.txt
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL30=y BUILD_DESC="initial" V2="T64migration" \
+	    NETGEAR_CHK="R7000-T64recovery" BOARDID_FILE="compatible_r7000_t64.txt" FW_CFG_FILE="tomato_cfg.h"
+
 ex7000e:
 	@$(MAKE) e NVRAM_64K=y SPI=y BCMSMP=y ASUS_TRX="NETGEAR_EX" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y
 
