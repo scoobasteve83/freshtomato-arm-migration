@@ -10,6 +10,22 @@ r8000e:
 r8000z:
 	@$(MAKE) z NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" AC3200=y BSD=y NOWL=y DEBUGFS=y BCM_RECVFILE=y LINUX_MTD=32 BRCM_NAND_JFFS2=y IRQBALANCE=y NO_TRXKEY=y
 
+# Tomato64 migration build (R8000). Two separate builds - run each in a clean tree:
+#  r8000t64:    .trx to install from FreshTomato or Tomato64 (VPN profile, as r8000e)
+#  r8000t64rec: .chk for nmrpflash recovery of a router that has Tomato64 installed
+#               (small "initial" profile, as r8000init). CFE compares the .chk board
+#               ID with the first bytes at 0x2600000, which on a Tomato64 router is
+#               a UBI erase-block header ("UBI#\x01\0\0\0"), so the recovery .chk
+#               carries that as its board ID (same as r7000t64rec - not yet verified
+#               against the R8000 CFE).
+r8000t64:
+	@$(MAKE) e NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" AC3200=y BSD=y NOWL=y DEBUGFS=y BCM_RECVFILE=y LINUX_MTD=32 BRCM_NAND_JFFS2=y IRQBALANCE=y NO_TRXKEY=y V2="T64migration"
+
+r8000t64rec:
+	@printf 'UBI#\001' > wnrtool/compatible_r8000_t64.txt
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y AC3200=y BSD=y NOWL=y DEBUGFS=y BCM_RECVFILE=y LINUX_MTD=32 B=E IPV6SUPP=y OPENSSL30=y BUILD_DESC="initial" V2="T64migration" \
+	    NETGEAR_CHK="R8000-T64recovery" BOARDID_FILE="compatible_r8000_t64.txt" FW_CFG_FILE="tomato_cfg.h"
+
 r8000-wl20e:
 	@$(MAKE) e BCM7WL2020=y NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" AC3200=y BSD=y NOWL=y DEBUGFS=y BCM_RECVFILE=y LINUX_MTD=32 BRCM_NAND_JFFS2=y IRQBALANCE=y NO_TRXKEY=y
 

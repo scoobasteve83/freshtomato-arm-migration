@@ -946,10 +946,13 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 
 		/* Change linux size from default 0x2000000 for NETGEAR models*/
 		/* R8000 */
+		/* Stock R8000 is 0x2400000; Tomato64 migration build expands it to
+		 * 0x7C00000 (124 MB, 0x200000-0x7E00000) so the web upgrade can write
+		 * a Tomato64 image over the stock board_data location. */
 		if (nvram_match("boardnum", "32") &&
 		    nvram_match("boardtype", "0x0665") &&
 		    nvram_match("boardrev", "0x1101")) {
-			bcm947xx_nflash_parts[nparts].size += 0x600000;
+			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
 		}
 
 		bcm947xx_nflash_parts[nparts].offset = offset;
@@ -999,7 +1002,8 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 		if (nvram_match("boardnum", "32") &&
 		    nvram_match("boardtype", "0x0665") &&
 		    nvram_match("boardrev", "0x1101")) {
-			bcm947xx_nflash_parts[nparts].size += 0x600000;
+			/* Tomato64 migration: end rootfs with the expanded linux partition */
+			bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		}
 
 		/* Adjustments for JFFS are here: /linux-2.6.36/drivers/mtd/bcm947xx/nand/brcmnand.c */
@@ -1011,9 +1015,33 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 		if (nvram_match("boardnum", "32") &&
 		    nvram_match("boardtype", "0x0665") &&
 		    nvram_match("boardrev", "0x1101")) {
-			bcm947xx_nflash_parts[nparts].name = "board_data";
+			/*
+			 * Tomato64 migration: keep these two sorted by offset. bcm_nflash
+			 * reads pick the partition whose range [offset, next offset) holds
+			 * the address and skip bad blocks counted from its start. Out of
+			 * order, one bad block in the firmware area shifts every
+			 * board_data read by a block.
+			 */
+			/*
+			 * The factory location CFE reads (0x2600000). It now lies inside
+			 * the linux partition, so a Tomato64 install overwrites it. rc
+			 * copies it to "board_data" below, and writes it back from there
+			 * when returning from Tomato64 (only after checking the running
+			 * firmware ends below it).
+			 */
+			bcm947xx_nflash_parts[nparts].name = "board_data_orig";
 			bcm947xx_nflash_parts[nparts].size = 0x80000;
 			bcm947xx_nflash_parts[nparts].offset = 0x2600000;
+			nparts++;
+			/*
+			 * "board_data" is a preserved copy at 0x7E00000, just past the
+			 * expanded linux partition. rc copies the factory data into it on
+			 * first boot. Tomato64's bcm47xxpart parser finds it by its MPFR
+			 * magic and ends its firmware partition there.
+			 */
+			bcm947xx_nflash_parts[nparts].name = "board_data";
+			bcm947xx_nflash_parts[nparts].size = 0x80000;
+			bcm947xx_nflash_parts[nparts].offset = 0x7E00000;
 			nparts++;
 		}
 
