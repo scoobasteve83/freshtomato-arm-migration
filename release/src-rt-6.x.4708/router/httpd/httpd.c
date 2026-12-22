@@ -787,13 +787,34 @@ static int is_allowed_cfe_mtd(int fd, const char *path, const struct stat *st, u
 	if ((path == NULL) || (st == NULL) || (limit == NULL))
 		return 0;
 
-	if (strcmp(path, CFE_MTD_PATH) != 0)
-		return 0;
+	unsigned int exp_minor = CFE_MTD0RO_MINOR;
+
+	if (strcmp(path, CFE_MTD_PATH) != 0) {
+		FILE *f;
+		char line[128], bd_path[32];
+		int num = -1, ok = 0;
+
+		if ((f = fopen("/proc/mtd", "r")) != NULL) {
+			while (fgets(line, sizeof(line), f)) {
+				if (strstr(line, "\"board_data\"") && sscanf(line, "mtd%d:", &num) == 1) {
+					snprintf(bd_path, sizeof(bd_path), "/dev/mtd%dro", num);
+					if (strcmp(path, bd_path) == 0) {
+						exp_minor = (unsigned int)(num * 2);
+						ok = 1;
+					}
+					break;
+				}
+			}
+			fclose(f);
+		}
+		if (!ok)
+			return 0;
+	}
 
 	if (!S_ISCHR(st->st_mode))
 		return 0;
 
-	if ((major(st->st_rdev) != MTD_CHAR_MAJOR) || (minor(st->st_rdev) != CFE_MTD0RO_MINOR))
+	if ((major(st->st_rdev) != MTD_CHAR_MAJOR) || (minor(st->st_rdev) != exp_minor))
 		return 0;
 
 	memset(&mi, 0, sizeof(mi));
