@@ -1962,6 +1962,19 @@ static void wo_cfe(char *url)
 	do_file(MTD_DEV(0ro));
 }
 
+static void wo_board_data(char *url)
+{
+	FILE *f; char line[128], dev[32]; int num, found = 0;
+	if ((f = fopen("/proc/mtd", "r"))) {
+		while (fgets(line, sizeof(line), f))
+			if (strstr(line, "\"board_data\"") && sscanf(line, "mtd%d:", &num) == 1) { found = 1; break; }
+		fclose(f);
+	}
+	if (atoi(webcgi_safeget("check", "0"))) { web_puts(found ? "1" : "0"); return; }
+	if (found) { snprintf(dev, sizeof(dev), "/dev/mtd%dro", num); do_file(dev); return; }
+	send_error(404, NULL, NULL);
+}
+
 static void wo_nvram(char *url)
 {
 	web_pipecmd("nvram show", WOF_NONE);
@@ -2486,6 +2499,7 @@ const struct mime_handler mime_handlers[] = {
 	{ "tomato.cgi",			NULL,					0,	wi_generic,		wo_tomato,		1 },
 
 	{ "cfe/*.bin",			mime_binary,				0,	wi_generic,		wo_cfe,			1 },
+	{ "board_data/*.bin",		mime_binary,				0,	wi_generic,		wo_board_data,		1 },
 	{ "nvram/*.txt",		mime_binary,				0,	wi_generic,		wo_nvram,		1 },
 	{ "ipt/*.txt",			mime_binary,				0,	wi_generic,		wo_iptables,		1 },
 #ifdef TCONFIG_IPV6

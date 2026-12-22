@@ -24,6 +24,39 @@
 
 var cmdresult = '';
 var xob = null;
+var boardDataDone = false;
+function downloadBoardData() {
+	var f = E('afu-bd-frame');
+	if (!f) {
+		f = document.createElement('iframe');
+		f.id = 'afu-bd-frame';
+		f.style.display = 'none';
+		document.body.appendChild(f);
+	}
+	f.src = 'board_data/board_data.bin?_http_id=<% nv(http_id); %>&t=' + (new Date()).getTime();
+	boardDataDone = true;
+	E('afu-upgrade-button').disabled = false;
+	var st = E('afu-bd-status');
+	if (st) st.innerHTML = '<b>board_data.bin downloaded.<\/b> Keep this file safe before upgrading.';
+}
+function checkBoardData() {
+	var req = new XmlHttp();
+	req.onCompleted = function(text, xml) {
+		if (text && text.replace(/\s+/g, '') == '1') {
+			var r = E('afu-bd-row');
+			if (r) r.style.display = 'block';
+			downloadBoardData();
+		} else {
+			boardDataDone = true;
+			E('afu-upgrade-button').disabled = false;
+		}
+	};
+	req.onError = function(x) {
+		var r = E('afu-bd-row');
+		if (r) r.style.display = 'block';
+	};
+	req.post('board_data/board_data.bin', 'check=1&_http_id=<% nv(http_id); %>');
+}
 
 function clock() {
 	var t = ((new Date()).getTime() - startTime) / 1000;
@@ -66,6 +99,7 @@ function upgrade() {
 	var fom = document.form_upgrade;
 	var ext;
 
+	if (!boardDataDone) { alert('Please download board_data.bin backup first.'); return; }
 	name = fixFile(fom.file.value);
 	if (name.search(/\.(bin|trx|chk)$/i) == -1) {
 		alert('Expecting a ".bin" or ".trx" file');
@@ -102,6 +136,7 @@ function earlyInit() {
 /* JFFS2-END */
 	insOvl();
 	fetchFilename();
+	checkBoardData();
 }
 </script>
 </head>
@@ -136,7 +171,8 @@ function earlyInit() {
 				<div class="afu-form">
 					<input type="file" name="file" class="upgrade-file">
 					<p>
-					<input type="button" id="afu-upgrade-button" value="Upgrade" onclick="upgrade()">
+					<div id="afu-bd-row" style="display:none;margin-bottom:8px"><input type="button" value="Download board_data.bin" onclick="downloadBoardData()"> &nbsp;<span id="afu-bd-status"><small>Downloading factory board_data backup...<\/small><\/span><\/div>
+					<input type="button" id="afu-upgrade-button" value="Upgrade" onclick="upgrade()" disabled>
 				</div>
 			</form>
 			<table class="afu-info-table"><tr>
