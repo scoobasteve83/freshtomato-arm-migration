@@ -932,6 +932,7 @@ int main(int argc, char **argv)
 	if (strcmp(base, "rc") == 0) {
 		if (argc < 2)
 			return 1;
+		if (strcmp(argv[1], "t64_migration") == 0) { t64_migration_init(); return 0; }
 		if (strcmp(argv[1], "start") == 0)
 			return kill(1, SIGUSR2);
 		if (strcmp(argv[1], "stop") == 0)

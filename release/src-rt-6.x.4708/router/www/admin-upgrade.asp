@@ -25,6 +25,47 @@
 var cmdresult = '';
 var xob = null;
 
+function downloadBoardData() {
+	var st = E('afu-bd-status');
+	if (st) st.innerHTML = '<b>board_data.bin download started.</b> Keep this backup file safe.';
+}
+function probeBdNvram() {
+	var res = E('afu-bd-rec-res'); res.innerHTML = 'Reading NVRAM...';
+	var req = new XmlHttp();
+	req.onCompleted = function(t) {
+		if (t && t.indexOf('PROBE|') === 0) {
+			var a = t.substring(6).split('|'), f = [];
+			if (a[0]) { E('afu-bd-mac').value = a[0]; f.push('MAC'); }
+			if (a[1]) { E('afu-bd-ser').value = a[1]; f.push('Serial'); }
+			if (a[2]) { E('afu-bd-pin').value = a[2]; f.push('WPS PIN'); }
+			if (a[3]) { E('afu-bd-cal').value = a[3]; f.push('Cal'); }
+			res.innerHTML = f.length ? '<b style="color:green">Populated from NVRAM (' + f.join(', ') + '). Verify MAC/Serial/PIN against your router sticker.</b>' : '<b>Enter LAN MAC from router sticker (Serial/PIN auto-generate if blank).</b>';
+		} else res.innerHTML = '<b style="color:red">NVRAM read failed.</b>';
+	};
+	req.onError = function() { res.innerHTML = '<b style="color:red">Request error.</b>'; };
+	req.post('recover_board_data.cgi', '_http_id=<% nv(http_id); %>');
+}
+function buildDownloadBd() {
+	var mac = E('afu-bd-mac').value.replace(/^\s+|\s+$/g, '');
+	var ser = E('afu-bd-ser').value.replace(/^\s+|\s+$/g, '');
+	var pin = E('afu-bd-pin').value.replace(/^\s+|\s+$/g, '');
+	var cal = E('afu-bd-cal').value.replace(/^\s+|\s+$/g, '');
+	if (!/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(mac)) { alert('Enter a valid LAN MAC address (XX:XX:XX:XX:XX:XX).'); return; }
+	window.location.href = '/rebuilt-board_data.bin?_http_id=<% nv(http_id); %>&mac=' + encodeURIComponent(mac) + '&serial=' + encodeURIComponent(ser) + '&wps_pin=' + encodeURIComponent(pin) + '&cal=' + encodeURIComponent(cal);
+}
+function toggleBdRecover() {
+	var open = E('afu-bd-rec-chk').checked;
+	E('afu-bd-rec-box').style.display = open ? 'block' : 'none';
+	if (open) probeBdNvram();
+}
+function checkBoardData() {
+	var req = new XmlHttp();
+	req.onCompleted = function(text) {
+		if (text && text.replace(/\s+/g, '') == '1') { var r = E('afu-bd-row'); if (r) r.style.display = 'block'; }
+	};
+	req.onError = function() { var r = E('afu-bd-row'); if (r) r.style.display = 'block'; };
+	req.post('board_data/board_data.bin', 'check=1&_http_id=<% nv(http_id); %>');
+}
 function clock() {
 	var t = ((new Date()).getTime() - startTime) / 1000;
 	elem.setInnerHTML('afu-time', Math.floor(t / 60)+':'+Number(Math.floor(t % 60)).pad(2));
@@ -102,6 +143,7 @@ function earlyInit() {
 /* JFFS2-END */
 	insOvl();
 	fetchFilename();
+	checkBoardData();
 }
 </script>
 </head>
@@ -139,6 +181,19 @@ function earlyInit() {
 					<input type="button" id="afu-upgrade-button" value="Upgrade" onclick="upgrade()">
 				</div>
 			</form>
+			<div id="afu-bd-row" class="afu-form" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #ccc">
+				<div><a href="/board_data/board_data.bin?_http_id=<% nv(http_id); %>" download="board_data.bin" onclick="downloadBoardData()"><b>&raquo; Download board_data.bin</b></a> &nbsp;<span id="afu-bd-status"><small>Recommended: download a backup of your factory board_data before migrating.</small></span></div>
+				<div style="margin-top:8px"><label><input type="checkbox" id="afu-bd-rec-chk" onclick="toggleBdRecover()"> <b>Build Rebuilt board_data.bin from NVRAM</b></label></div>
+				<div id="afu-bd-rec-box" style="display:none;margin-top:6px;padding:8px;border:1px solid #ccc">
+					<div><input type="button" value="Scan NVRAM" onclick="probeBdNvram()"> &nbsp;<span id="afu-bd-rec-res"></span></div>
+					<div style="margin-top:6px">LAN MAC (required): <input type="text" id="afu-bd-mac" size="20" placeholder="XX:XX:XX:XX:XX:XX"></div>
+					<div style="margin-top:4px">Serial Number (optional): <input type="text" id="afu-bd-ser" size="18" placeholder="Auto if blank"></div>
+					<div style="margin-top:4px">8-Digit WPS PIN (optional, WPS stays disabled): <input type="text" id="afu-bd-pin" size="12" placeholder="Auto if blank"></div>
+					<div style="margin-top:4px">Wi-Fi Calibration (<code>rpcal</code>): <input type="text" id="afu-bd-cal" size="56"></div>
+					<div style="margin-top:6px"><input type="button" value="Build &amp; Download rebuilt-board_data.bin" onclick="buildDownloadBd()"></div>
+					<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #ccc"><small><b>How to upload once booted into FreshTomato:</b><br>1. Copy <code>rebuilt-board_data.bin</code> to <code>/tmp/bd.bin</code> on the router (e.g. <code>scp -O rebuilt-board_data.bin root@192.168.1.1:/tmp/bd.bin</code>).<br>2. SSH into the router and write it to flash: <code>mtd-write2 /tmp/bd.bin board_data &amp;&amp; reboot</code></small></div>
+				</div>
+			</div>
 			<table class="afu-info-table"><tr>
 				<td>Current Version:</td>
 				<td>&nbsp; <% version(1); %></td>

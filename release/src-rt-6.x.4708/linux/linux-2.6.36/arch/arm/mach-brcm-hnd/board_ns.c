@@ -984,12 +984,18 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			 nvram_match("boardrev", "0x1301")) {
 			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
 		}
-		/* R6400, R6400v2, R6700v3 and XR300 */
-		/* Stock R6400 is 0x6d00000 */
+		/* R6400, R6400v2, R6700v3 and XR300: 124 MB (0x200000-0x7E00000) */
 		else if (nvram_match("boardnum", "32") &&
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1601")) {
-			bcm947xx_nflash_parts[nparts].size += 0x1200000;
+			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
+		}
+		/* Linksys EA6900, EA6500v2/EA6700, EA6400: 124 MB (0x200000-0x7E00000) */
+		else if (((nvram_match("boardtype", "0xD646")) ||
+			  ((nvram_match("boardtype", "0xF646") || nvram_match("boardtype", "0x0646")) &&
+			   nvram_match("boardnum", "01"))) &&
+			 nvram_match("boardrev", "0x1100")) {
+			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
 		}
 #ifdef CONFIG_SMP
 		/* AC1450, R6300V2 / R6250 */
@@ -1052,11 +1058,10 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		}
 		/* R6400, R6400v2, R6700v3 and XR300 */
-		/* Stock R6400 is 0x6d00000 */
 		else if (nvram_match("boardnum", "32") &&
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1601")) {
-			bcm947xx_nflash_parts[nparts].size += 0x1200000;
+			bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		}
 #ifdef CONFIG_SMP
 		/* AC1450, R6300V2 and R6250 */
@@ -1139,9 +1144,13 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 		else if (nvram_match("boardnum", "32") &&
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1601")) {
-			bcm947xx_nflash_parts[nparts].name = "board_data";
+			bcm947xx_nflash_parts[nparts].name = "board_data_orig";
 			bcm947xx_nflash_parts[nparts].size = 0x80000;
 			bcm947xx_nflash_parts[nparts].offset = 0x7200000;
+			nparts++;
+			bcm947xx_nflash_parts[nparts].name = "board_data";
+			bcm947xx_nflash_parts[nparts].size = 0x80000;
+			bcm947xx_nflash_parts[nparts].offset = 0x7E00000;
 			nparts++;
 		}
 #ifdef CONFIG_SMP

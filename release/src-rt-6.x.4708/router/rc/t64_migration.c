@@ -45,9 +45,10 @@
  */
 struct t64_board {
 	const char *name;
-	const char *boardrev;		/* boardnum 32 + boardtype 0x0665 + this */
+	const char *boardtype;		/* boardnum 32 + this + boardrev */
+	const char *boardrev;		/* boardnum 32 + boardtype + this */
 	const char *id_prefix;		/* board_data starts with this board ID */
-	const char *ids[4];		/* board IDs CFE may legitimately seed */
+	const char *ids[8];		/* board IDs CFE may legitimately seed */
 	unsigned int bd_orig;		/* factory board_data offset */
 	unsigned int bd_size;		/* board_data partition size */
 	const char *et_macs[3];		/* nvram MACs to repair from board_data 0x40 */
@@ -58,9 +59,10 @@ struct t64_board {
 static const struct t64_board t64_boards[] = {
 	{
 		.name = "R7000",
+		.boardtype = "0x0665",
 		.boardrev = "0x1301",
 		.id_prefix = "U12H270T",
-		.ids = { "U12H270T00_NETGEAR", "U12H270T10_NETGEAR", "U12H270T11_NETGEAR", NULL },
+		.ids = { "U12H270T00_NETGEAR", "U12H270T10_NETGEAR", "U12H270T11_NETGEAR", "U12H270T30_NETGEAR", NULL },
 		.bd_orig = 0x2200000,
 		.bd_size = 0x40000,
 		.et_macs = { "et0macaddr", NULL },
@@ -70,6 +72,7 @@ static const struct t64_board t64_boards[] = {
 	{
 		/* GMAC3 board: CFE seeds et2macaddr, FreshTomato copies it to et0macaddr */
 		.name = "R8000",
+		.boardtype = "0x0665",
 		.boardrev = "0x1101",
 		.id_prefix = "U12H315T",
 		.ids = { "U12H315T00_NETGEAR", "U12H315T30_NETGEAR", NULL },
@@ -78,6 +81,19 @@ static const struct t64_board t64_boards[] = {
 		.et_macs = { "et2macaddr", "et0macaddr", NULL },
 		.radio_macs = { "0:macaddr", "1:macaddr", "2:macaddr", NULL },
 		.srom_check = { "0:sromrev", "1:sromrev", "2:sromrev", NULL },
+	},
+	{
+		/* R6400, R6400v2, R6700v3 and XR300 */
+		.name = "R6400",
+		.boardtype = "0x0646",
+		.boardrev = "0x1601",
+		.id_prefix = "U12H332T",
+		.ids = { "U12H332T00_NETGEAR", "U12H332T20_NETGEAR", "U12H332T30_NETGEAR", "U12H332T50_NETGEAR", "U12H332T70_NETGEAR", "U12H332T77_NETGEAR", NULL },
+		.bd_orig = 0x7200000,
+		.bd_size = 0x80000,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
 	},
 };
 
@@ -105,11 +121,12 @@ static const struct t64_board *find_board(void)
 {
 	unsigned int i;
 
-	if (!nvram_match("boardnum", "32") || !nvram_match("boardtype", "0x0665"))
+	if (!nvram_match("boardnum", "32"))
 		return NULL;
 
 	for (i = 0; i < sizeof(t64_boards) / sizeof(t64_boards[0]); i++) {
-		if (nvram_match("boardrev", (char *)t64_boards[i].boardrev))
+		if (nvram_match("boardtype", (char *)t64_boards[i].boardtype) &&
+		    nvram_match("boardrev", (char *)t64_boards[i].boardrev))
 			return &t64_boards[i];
 	}
 

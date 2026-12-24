@@ -1962,6 +1962,96 @@ static void wo_cfe(char *url)
 	do_file(MTD_DEV(0ro));
 }
 
+static void wo_board_data(char *url)
+{
+	FILE *f; char line[128], dev[32]; int num = -1, found = 0; unsigned int sz = 0;
+	if ((f = fopen("/proc/mtd", "r"))) {
+		while (fgets(line, sizeof(line), f))
+			if (strstr(line, "\"board_data\"") && sscanf(line, "mtd%d: %x", &num, &sz) == 2) { found = 1; break; }
+		fclose(f);
+	}
+	if (atoi(webcgi_safeget("check", "0"))) { web_puts(found ? "1" : "0"); return; }
+	if (found && sz > 0 && sz <= 0x100000) {
+		unsigned char *buf = malloc(sz);
+		snprintf(dev, sizeof(dev), "/dev/mtd%dro", num);
+		if (buf && (f = fopen(dev, "rb"))) {
+			size_t n = fread(buf, 1, sz, f);
+			fclose(f);
+			if (n > 0) { web_write(buf, n); free(buf); return; }
+		}
+		free(buf);
+	}
+	send_error(404, NULL, NULL);
+}
+
+static int wps_pin_checksum(unsigned int b7) {
+	unsigned int acc = 0, p = b7; int i;
+	for (i = 0; i < 7; i++) { acc += 3 * (p % 10); p /= 10; if (p > 0) { acc += p % 10; p /= 10; } }
+	return (10 - (acc % 10)) % 10;
+}
+
+static void get_nvram_rpcal(int is_r8, char *out, size_t outsz) {
+	const char *keys[] = { "rpcal2g", "rpcal5gb0", "rpcal5gb1", "rpcal5gb2", "rpcal5gb3",
+		"0:rpcal2g", "1:rpcal5gb0", "1:rpcal5gb1", "1:rpcal5gb2", "1:rpcal5gb3",
+		"2:rpcal5gb0", "2:rpcal5gb1", "2:rpcal5gb2", "2:rpcal5gb3", NULL };
+	size_t pos = 0; int i;
+	out[0] = 0;
+	for (i = 0; keys[i]; i++) {
+		const char *v = nvram_safe_get(keys[i]);
+		if (v[0] && pos + strlen(keys[i]) + strlen(v) + 4 < outsz)
+			pos += snprintf(out + pos, outsz - pos, "%s%s=%s", pos ? ";" : "", keys[i], v);
+	}
+	if (!out[0]) {
+		strlcpy(out, is_r8
+			? "0:rpcal2g=0x3ef;1:rpcal5gb0=0x7005;1:rpcal5gb1=0x8403;1:rpcal5gb2=0x6ff9;1:rpcal5gb3=0x8509;2:rpcal5gb0=0x7005;2:rpcal5gb1=0x8403;2:rpcal5gb2=0x6ff9;2:rpcal5gb3=0x8509"
+			: "rpcal2g=0x3ef;rpcal5gb0=0x7005;rpcal5gb1=0x8403;rpcal5gb2=0x6ff9;rpcal5gb3=0x8509", outsz);
+	}
+}
+
+static void wo_probe_board_data(char *url)
+{
+	char mac[24] = "", ser[20] = "", pin[16] = "", cal[256] = "";
+	int is_r8 = !strcasecmp(nvram_safe_get("boardrev"), "0x1101");
+	const char *nm = nvram_safe_get("et2macaddr");
+	if (strlen(nm) != 17 || !strncasecmp(nm, "00:90:4c", 8)) nm = nvram_safe_get("et0macaddr");
+	if (strlen(nm) == 17 && strncasecmp(nm, "00:90:4c", 8) && strcasecmp(nm, "00:00:00:00:00:00") && strcasecmp(nm, "ff:ff:ff:ff:ff:ff"))
+		strlcpy(mac, nm, sizeof(mac));
+	if (nvram_safe_get("serial_num")[0]) strlcpy(ser, nvram_safe_get("serial_num"), sizeof(ser));
+	else if (nvram_safe_get("sn")[0]) strlcpy(ser, nvram_safe_get("sn"), sizeof(ser));
+	if (strlen(nvram_safe_get("secret_code")) == 8) strlcpy(pin, nvram_safe_get("secret_code"), sizeof(pin));
+	else if (strlen(nvram_safe_get("wps_device_pin")) == 8) strlcpy(pin, nvram_safe_get("wps_device_pin"), sizeof(pin));
+	get_nvram_rpcal(is_r8, cal, sizeof(cal));
+	web_printf("PROBE|%s|%s|%s|%s", mac, ser, pin, cal);
+}
+
+static void wo_build_board_data(char *url)
+{
+	const char *bn = nvram_safe_get("boardnum"), *bt = nvram_safe_get("boardtype"), *br = nvram_safe_get("boardrev");
+	const char *mac_in = webcgi_safeget("mac", ""), *ser_in = webcgi_safeget("serial", ""), *pin_in = webcgi_safeget("wps_pin", ""), *cal_in = webcgi_safeget("cal", "");
+	unsigned int bd_size = 0, m[6]; const char *def_id = NULL; int is_r8 = 0, i;
+	unsigned char mac[6], *buf; char ser[16], pin[12], cal[256]; FILE *f;
+	if (!strcmp(bn, "32") && !strcasecmp(bt, "0x0665") && !strcasecmp(br, "0x1301")) { bd_size = 0x40000; def_id = "U12H270T00_NETGEAR"; if (!strncmp(nvram_safe_get("board_id"), "U12H270T", 8)) def_id = nvram_safe_get("board_id"); }
+	else if (!strcmp(bn, "32") && !strcasecmp(bt, "0x0665") && !strcasecmp(br, "0x1101")) { bd_size = 0x80000; def_id = "U12H315T00_NETGEAR"; if (!strncmp(nvram_safe_get("board_id"), "U12H315T", 8)) def_id = nvram_safe_get("board_id"); is_r8 = 1; }
+	else if (!strcmp(bn, "32") && !strcasecmp(bt, "0x0646") && !strcasecmp(br, "0x1601")) { bd_size = 0x80000; def_id = "U12H332T00_NETGEAR"; if (!strncmp(nvram_safe_get("board_id"), "U12H332T", 8)) def_id = nvram_safe_get("board_id"); }
+	else if (!strcmp(bn, "679") && !strcasecmp(bt, "0x0646") && !strcasecmp(br, "0x1110")) { bd_size = 0x40000; def_id = "U12H240T00_NETGEAR"; if (!strncmp(nvram_safe_get("board_id"), "U12H24", 6)) def_id = nvram_safe_get("board_id"); }
+	else { send_error(400, "Unsupported board", NULL); return; }
+	if (sscanf(mac_in, "%x:%x:%x:%x:%x:%x", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]) != 6) { send_error(400, "Invalid MAC", NULL); return; }
+	for (i = 0; i < 6; i++) { if (m[i] > 0xFF) { send_error(400, "Invalid MAC", NULL); return; } mac[i] = (unsigned char)m[i]; }
+	memset(ser, 0, sizeof(ser));
+	if (ser_in[0]) strlcpy(ser, ser_in, sizeof(ser));
+	else { unsigned int r1 = 0, r2 = 0; if ((f = fopen("/dev/urandom", "rb"))) { fread(&r1, 4, 1, f); fread(&r2, 4, 1, f); fclose(f); } snprintf(ser, sizeof(ser), "R%06X%06X", r1 & 0xFFFFFF, r2 & 0xFFFFFF); }
+	memset(pin, 0, sizeof(pin));
+	if (pin_in[0] && strlen(pin_in) == 8) strlcpy(pin, pin_in, sizeof(pin));
+	else { unsigned int rnd = 0, b7; if ((f = fopen("/dev/urandom", "rb"))) { fread(&rnd, 4, 1, f); fclose(f); } b7 = (rnd % 8999999U) + 1000000U; snprintf(pin, sizeof(pin), "%07u%d", b7, wps_pin_checksum(b7)); }
+	if (!(buf = calloc(1, bd_size))) { send_error(500, "OOM", NULL); return; }
+	memcpy(buf, def_id, strlen(def_id)); memcpy(buf + 0x40, mac, 6); memcpy(buf + 0x50, ser, strlen(ser)); memcpy(buf + 0x60, pin, 8);
+	buf[0x71] = 0x01; memcpy(buf + 0x100, "MPFR", 4);
+	if (cal_in[0]) strlcpy(cal, cal_in, sizeof(cal)); else get_nvram_rpcal(is_r8, cal, sizeof(cal));
+	{ char *p2 = cal, *tok; size_t off = 0x200; while ((tok = strsep(&p2, ";")) && off + strlen(tok) + 2 < 0x1000) { if (*tok) { strcpy((char *)(buf + off), tok); off += strlen(tok) + 1; } } }
+	web_write(buf, bd_size);
+	free(buf);
+}
+
 static void wo_nvram(char *url)
 {
 	web_pipecmd("nvram show", WOF_NONE);
@@ -2486,6 +2576,9 @@ const struct mime_handler mime_handlers[] = {
 	{ "tomato.cgi",			NULL,					0,	wi_generic,		wo_tomato,		1 },
 
 	{ "cfe/*.bin",			mime_binary,				0,	wi_generic,		wo_cfe,			1 },
+	{ "board_data/*.bin",		mime_binary,				0,	wi_generic,		wo_board_data,		1 },
+	{ "recover_board_data.cgi",	mime_plain,				0,	wi_generic,		wo_probe_board_data,	1 },
+	{ "rebuilt-board_data.bin",	mime_binary,				0,	wi_generic,		wo_build_board_data,	1 },
 	{ "nvram/*.txt",		mime_binary,				0,	wi_generic,		wo_nvram,		1 },
 	{ "ipt/*.txt",			mime_binary,				0,	wi_generic,		wo_iptables,		1 },
 #ifdef TCONFIG_IPV6
