@@ -101,6 +101,12 @@ typedef struct {
 	int dirty;
 } nv_list_t;
 
+/* Tomato64 migration: is it safe to install Tomato64? See t64_status_main() in rc/t64_migration.c */
+static void asp_t64status(int argc, char **argv)
+{
+	web_pipecmd("/sbin/t64-status 2>/dev/null", WOF_NONE);
+}
+
 const aspapi_t aspapi[] = {
 	{ "activeroutes",		asp_activeroutes		},
 	{ "arplist",			asp_arplist			},
@@ -144,6 +150,7 @@ const aspapi_t aspapi[] = {
 #if 0
 	{ "jiffies",			asp_jiffies			},
 #endif
+	{ "t64status",			asp_t64status			},
 	{ "time",			asp_time			},
 	{ "ntp",			asp_ntp			},
 	{ "upnpinfo",			asp_upnpinfo			},
@@ -1962,6 +1969,35 @@ static void wo_cfe(char *url)
 	do_file(MTD_DEV(0ro));
 }
 
+/*
+ * Tomato64 migration: download the unit's board_data as a backup.
+ * Suggested by scoobasteve83 (freshtomato-arm-migration PR #3).
+ */
+static void wo_board_data(char *url)
+{
+	const size_t max = 0x80000; /* largest board_data partition */
+	char *buf;
+	size_t len = 0;
+	FILE *f;
+
+	if ((buf = malloc(max)) != NULL) {
+		if ((f = popen("/sbin/t64-status board_data 2>/dev/null", "r")) != NULL) {
+			len = fread(buf, 1, max, f);
+			pclose(f); /* httpd ignores SIGCHLD: no exit status to check */
+		}
+	}
+
+	/* never hand out an empty or partial file as a backup: 0x40000 or 0x80000 bytes, MPFR block at 0x100 */
+	if ((len > 0) && ((len % 0x40000) == 0) && (memcmp(buf + 0x100, "MPFR", 4) == 0)) {
+		send_header(200, NULL, mime_binary, 0);
+		web_write(buf, len);
+	}
+	else
+		send_error(500, NULL, "No valid board_data found");
+
+	free(buf);
+}
+
 static void wo_nvram(char *url)
 {
 	web_pipecmd("nvram show", WOF_NONE);
@@ -2486,6 +2522,7 @@ const struct mime_handler mime_handlers[] = {
 	{ "tomato.cgi",			NULL,					0,	wi_generic,		wo_tomato,		1 },
 
 	{ "cfe/*.bin",			mime_binary,				0,	wi_generic,		wo_cfe,			1 },
+	{ "board_data/*.bin",		NULL,					0,	wi_generic,		wo_board_data,		1 },
 	{ "nvram/*.txt",		mime_binary,				0,	wi_generic,		wo_nvram,		1 },
 	{ "ipt/*.txt",			mime_binary,				0,	wi_generic,		wo_iptables,		1 },
 #ifdef TCONFIG_IPV6

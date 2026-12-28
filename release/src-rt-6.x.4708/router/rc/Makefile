@@ -180,6 +180,7 @@ endif
 	@cd $(INSTALLDIR)/sbin && ln -sf rc ppp_event
 
 	@cd $(INSTALLDIR)/sbin && ln -sf rc ntpd_synced
+	@cd $(INSTALLDIR)/sbin && ln -sf rc t64-status
 
 ifeq ($(TCONFIG_BCMARM),y)
 	@cd $(INSTALLDIR)/sbin && ln -sf rc mtd-write2

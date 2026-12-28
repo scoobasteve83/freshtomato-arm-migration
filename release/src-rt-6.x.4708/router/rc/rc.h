@@ -517,6 +517,7 @@ extern int mtd_erase(const char *mtdname);
 /* t64_migration.c */
 extern void t64_migration_init(void);
 extern int t64_migration_erase_allowed(void);
+extern int t64_status_main(int argc, char *argv[]);
 /* rc.c - Tomato64 migration: refuses unless board_data can be restored */
 extern int erase_nvram(void);
 extern int mtd_unlock(const char *mtdname);

@@ -891,6 +891,7 @@ static const applets_t applets[] = {
 #endif
 	{ "ntpd_synced",		ntpd_synced_main		},
 	{ "ntpd_restart",		ntpd_restart_main		},
+	{ "t64-status",			t64_status_main			},
 #ifdef TCONFIG_ROAM
 	{ "roamast",			roam_assistant_main		},
 #endif

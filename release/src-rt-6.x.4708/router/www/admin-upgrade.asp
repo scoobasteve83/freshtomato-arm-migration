@@ -22,6 +22,9 @@
 
 //	<% sysinfo(); %>
 
+var t64 = null;
+//	<% t64status(); %>
+
 var cmdresult = '';
 var xob = null;
 
@@ -58,6 +61,25 @@ function fetchFilename() {
 	}
 	var c = 'ls -1 /rom/filename 2>/dev/null | head -n1';
 	xob.post('shell.cgi', 'action=execute&command='+escapeCGI(c.replace(/\r/g, '')));
+}
+
+function showT64() {
+	var i, c, s;
+
+	if (!t64)
+		t64 = { model: '', ok: 0, bd: 0, checks: [[0, 'The migration status could not be read']] };
+
+	s = '<span class="'+(t64.ok ? 'service_up' : 'service_down')+'"><b>'+(t64.ok ? 'Ready to install Tomato64' : 'Do NOT install Tomato64 yet')+'<\/b><\/span><br><br>';
+	for (i = 0; i < t64.checks.length; ++i) {
+		c = t64.checks[i];
+		s += (c[0] ? '&#10004; ' : '<b>&#10008; ')+escapeHTML(c[1])+(c[0] ? '' : ' - FAILED<\/b>')+'<br>';
+	}
+	if (!t64.ok)
+		s += '<br><b>Ask for help before going on. Details are in /tmp/t64-migration.log.<\/b><br>';
+	if (t64.bd)
+		s += '<br>&raquo; <a href="/board_data/board_data-'+t64.model.toLowerCase()+'.bin?_http_id=<% nv(http_id); %>">Download board_data backup<\/a> - unique to this router and cannot be re-created. Keep it somewhere safe, off the router.';
+
+	elem.setInnerHTML('afu-t64', s);
 }
 
 function upgrade() {
@@ -100,6 +122,7 @@ function earlyInit() {
 		E('afu-input').style.display = 'none';
 	}
 /* JFFS2-END */
+	showT64();
 	insOvl();
 	fetchFilename();
 }
@@ -128,9 +151,10 @@ function earlyInit() {
 		<div>
 			<form name="form_reset" action="javascript:{}">
 				<div class="afu-form">
-					<b>Tomato64 migration build:</b> erasing NVRAM together with an upgrade is disabled. Tomato64 relies on the board ID, MACs and radio calibration in NVRAM; only this FreshTomato build can rebuild them after an erase. Back up your board_data before installing Tomato64 (see the install guide).
+					<b>Tomato64 migration build:</b> erasing NVRAM together with an upgrade is disabled. Tomato64 relies on the board ID, MACs and radio calibration in NVRAM; only this FreshTomato build can rebuild them after an erase.
 				</div>
 			</form>
+			<div class="afu-form" id="afu-t64"></div>
 			<div class="afu-form">Select a valid <a href="https://freshtomato.org/downloads/">firmware</a> to install (.trx or .bin):</div>
 			<form name="form_upgrade" method="post" action="upgrade.cgi" enctype="multipart/form-data">
 				<div class="afu-form">

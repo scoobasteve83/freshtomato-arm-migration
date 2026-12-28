@@ -29,6 +29,10 @@
  *
  * Runs every boot from sysinit, before init_nvram(). Every step is a no-op
  * when there is nothing to do.
+ *
+ * "t64-status" (t64_status_main() below) checks the result without changing
+ * anything. The Upgrade page shows it, so the user can see whether it is safe
+ * to install Tomato64.
  */
 
 #include "rc.h"
@@ -44,6 +48,7 @@
 #define T64_MIGRATION_LOG	"/tmp/t64-migration.log"
 #define TRX_MAGIC_HDR0	0x30524448	/* "HDR0" */
 #define LINUX_START	0x200000	/* the "linux" partition starts here on all boards */
+#define BD_COPY_OFF	0x7E00000	/* the board_data copy, right after the expanded "linux" */
 
 /*
  * Per-board facts. bd_size must match the kernel's board_data and
@@ -432,4 +437,130 @@ void t64_migration_init(void)
 out:
 	free(orig);
 	free(copy);
+}
+
+/* One line of the Upgrade page's checklist; text must not need JS escaping */
+static int status_check(int *all_ok, int ok, const char *fmt, ...)
+{
+	char msg[160];
+	va_list ap;
+
+	va_start(ap, fmt);
+	vsnprintf(msg, sizeof(msg), fmt, ap);
+	va_end(ap);
+
+	printf("t64.checks.push([%d,'%s']);\n", ok ? 1 : 0, msg);
+	if (!ok)
+		*all_ok = 0;
+
+	return ok;
+}
+
+static unsigned int mtd_size(const char *name)
+{
+	char dev[32];
+	mtd_info_t mi;
+	int mtd, fd, ret;
+
+	if ((mtd = getMTD(name)) < 0)
+		return 0;
+
+	snprintf(dev, sizeof(dev), "/dev/mtd%dro", mtd);
+	if ((fd = open(dev, O_RDONLY)) < 0)
+		return 0;
+	ret = ioctl(fd, MEMGETINFO, &mi);
+	close(fd);
+
+	return (ret == 0) ? mi.size : 0;
+}
+
+/*
+ * t64-status            is it safe to install Tomato64? (JavaScript for admin-upgrade.asp)
+ * t64-status board_data write the unit's board_data to stdout, for the backup download
+ *
+ * Checks flash and nvram as they are now, and changes neither.
+ */
+int t64_status_main(int argc, char *argv[])
+{
+	unsigned char *orig = NULL, *copy = NULL, *src;
+	const char *id;
+	unsigned int linux_size;
+	int copy_ok, orig_ok, ok, i;
+	int all_ok = 1;
+	int ret = 1;
+	int dump = (argc > 1) && (strcmp(argv[1], "board_data") == 0);
+
+	board = find_board();
+
+	if (!dump)
+		printf("\nt64 = { model: '%s', ok: 0, bd: 0, checks: [] };\n", board ? board->name : "");
+
+	if (!board) {
+		if (!dump)
+			status_check(&all_ok, 0, "This router is not supported by the Tomato64 migration build");
+		return 1;
+	}
+
+	orig = malloc(board->bd_size);
+	copy = malloc(board->bd_size);
+	if (!orig || !copy)
+		goto out;
+
+	/* "board_data" is the factory block itself on in_place boards, else the copy */
+	copy_ok = (bd_read("board_data", copy) == 0) && bd_valid(copy);
+	orig_ok = !board->in_place && (bd_read("board_data_orig", orig) == 0) && bd_valid(orig);
+	src = copy_ok ? copy : (orig_ok ? orig : NULL);
+
+	if (dump) {
+		if (src && (fwrite(src, 1, board->bd_size, stdout) == board->bd_size) && (fflush(stdout) == 0))
+			ret = 0;
+		goto out;
+	}
+
+	/* the expanded "linux" partition must end where board_data starts */
+	linux_size = (board->in_place ? board->bd_orig : BD_COPY_OFF) - LINUX_START;
+	status_check(&all_ok, (mtd_size("linux") == linux_size) && (mtd_size("board_data") == board->bd_size),
+	             "Flash layout: %u MB available for Tomato64", linux_size >> 20);
+
+	if (board->in_place)
+		status_check(&all_ok, copy_ok, "Factory board_data at 0x%x is valid (Tomato64 does not overwrite it)", board->bd_orig);
+	else {
+		status_check(&all_ok, orig_ok, "Factory board_data at 0x%x is valid", board->bd_orig);
+		status_check(&all_ok, copy_ok, "Copy of board_data at 0x%x is valid", BD_COPY_OFF);
+		if (copy_ok && orig_ok)
+			status_check(&all_ok, memcmp(copy, orig, board->bd_size) == 0, "The copy is identical to the factory board_data");
+	}
+
+	/* same rule as t64_migration_init(): a known ID, or the one in board_data */
+	id = nvram_safe_get("board_id");
+	ok = src && *id && (strlen(id) < BD_ID_LEN) && (strncmp(id, (const char *)src, BD_ID_LEN) == 0);
+	for (i = 0; board->ids[i]; i++) {
+		if (strcmp(id, board->ids[i]) == 0)
+			ok = 1;
+	}
+	status_check(&all_ok, ok, "Board ID in NVRAM");
+
+	for (i = 0, ok = 1; board->et_macs[i]; i++) {
+		if (bad_mac(nvram_get(board->et_macs[i])))
+			ok = 0;
+	}
+	status_check(&all_ok, ok, "LAN MAC address in NVRAM");
+
+	for (i = 0, ok = nvram_match("caldata_ready", "1"); board->srom_check[i]; i++) {
+		if (!nvram_get(board->srom_check[i]))
+			ok = 0;
+	}
+	status_check(&all_ok, ok, "Wi-Fi radio data in NVRAM");
+
+	if (!board->in_place)
+		status_check(&all_ok, nvram_match("bypass_board_id", "1"), "Bootloader recovery accepts FreshTomato after Tomato64");
+
+	printf("t64.bd = %d;\nt64.ok = %d;\n", src ? 1 : 0, all_ok);
+	ret = !all_ok;
+
+out:
+	free(orig);
+	free(copy);
+
+	return ret;
 }
