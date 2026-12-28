@@ -72,6 +72,19 @@ r6300y:
 r6400e:
 	@$(MAKE) e NVRAM_128K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y
 
+# Tomato64 migration build (R6400): like r7000t64, but the factory board_data
+# (0x7200000) is above the Tomato64 image and stays in place.
+#  r6400t64:    .trx to install from FreshTomato or Tomato64 (VPN profile, as r6400e)
+#  r6400t64rec: .chk for nmrpflash recovery (small "initial" profile, as r6400init).
+#               CFE still reads the factory board_data with Tomato64 installed, so it
+#               carries the normal R6400 board ID; the plain r6400init .chk works too.
+r6400t64:
+	@$(MAKE) e NVRAM_128K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y V2="T64migration"
+
+r6400t64rec:
+	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL30=y BUILD_DESC="initial" V2="T64migration" \
+	    NETGEAR_CHK="R6400-T64recovery" BOARDID_FILE="compatible_r6400.txt" FW_CFG_FILE="tomato_cfg.h"
+
 r6400z:
 	@$(MAKE) z NVRAM_128K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y
 

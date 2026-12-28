@@ -902,7 +902,7 @@ int erase_nvram(void)
 {
 	/* Tomato64 migration: only erase if board_data can be restored afterwards (see t64_migration.c) */
 	if (!t64_migration_erase_allowed()) {
-		fprintf(stderr, "nvram erase refused (Tomato64 migration build): no valid board_data copy at 0x7E00000 and the original at 0x2200000 is gone, so board_id, MACs and radio calibration could not be restored. Use the soft reset (Restore default router settings) instead.\n");
+		fprintf(stderr, "nvram erase refused (Tomato64 migration build): no valid board_data found (neither the factory block nor a copy), so board_id, MACs and radio calibration could not be restored. Use the soft reset (Restore default router settings) instead.\n");
 		return EPERM;
 	}
 

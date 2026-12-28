@@ -985,11 +985,13 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
 		}
 		/* R6400, R6400v2, R6700v3 and XR300 */
-		/* Stock R6400 is 0x6d00000 */
+		/* Stock R6400 is 0x6b00000 plus 0x500000 "Remain"; Tomato64 migration
+		 * build expands it to 0x7000000 (112 MB, 0x200000-0x7200000), right up
+		 * to the factory board_data, which stays where it is. */
 		else if (nvram_match("boardnum", "32") &&
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1601")) {
-			bcm947xx_nflash_parts[nparts].size += 0x1200000;
+			bcm947xx_nflash_parts[nparts].size = 0x7000000;
 		}
 #ifdef CONFIG_SMP
 		/* AC1450, R6300V2 / R6250 */
@@ -1052,11 +1054,11 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		}
 		/* R6400, R6400v2, R6700v3 and XR300 */
-		/* Stock R6400 is 0x6d00000 */
 		else if (nvram_match("boardnum", "32") &&
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1601")) {
-			bcm947xx_nflash_parts[nparts].size += 0x1200000;
+			/* Tomato64 migration: end rootfs with the expanded linux partition */
+			bcm947xx_nflash_parts[nparts].size = 0x7200000 - shift;
 		}
 #ifdef CONFIG_SMP
 		/* AC1450, R6300V2 and R6250 */

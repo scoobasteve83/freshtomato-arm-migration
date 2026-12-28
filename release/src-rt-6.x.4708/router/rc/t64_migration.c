@@ -1,6 +1,7 @@
 /*
  * Tomato64 migration build - Netgear R7000 (and R6900/R6700v1, same board),
- * and Netgear R8000 (and R7900, same board).
+ * Netgear R8000 (and R7900, same board) and Netgear R6400 (and R6400v2,
+ * R6700v3 and XR300, same flash layout).
  *
  * This FreshTomato build is the stepping stone to Tomato64. Its kernel grows
  * the "linux" partition to 124 MB (0x200000-0x7E00000), right over the
@@ -19,6 +20,13 @@
  *  - sets bypass_board_id=1 so CFE's NMRP/TFTP recovery accepts a normal
  *    FreshTomato .chk even though board_data no longer matches.
  *
+ * The R6400 family needs no copy: its factory board_data is at 0x7200000, far
+ * above the end of a Tomato64 image. The "linux" partition grows only up to
+ * there (0x200000-0x7200000), and Tomato64's bcm47xxpart ends its firmware
+ * partition at the factory block. So CFE always finds the real board_data, and
+ * its recovery accepts a normal FreshTomato .chk without bypass_board_id. Only
+ * the nvram repairs apply (.in_place below).
+ *
  * Runs every boot from sysinit, before init_nvram(). Every step is a no-op
  * when there is nothing to do.
  */
@@ -35,7 +43,7 @@
 #define BD_MPFR_OFF	0x100
 #define T64_MIGRATION_LOG	"/tmp/t64-migration.log"
 #define TRX_MAGIC_HDR0	0x30524448	/* "HDR0" */
-#define LINUX_START	0x200000	/* the "linux" partition starts here on both boards */
+#define LINUX_START	0x200000	/* the "linux" partition starts here on all boards */
 
 /*
  * Per-board facts. bd_size must match the kernel's board_data and
@@ -45,11 +53,13 @@
  */
 struct t64_board {
 	const char *name;
-	const char *boardrev;		/* boardnum 32 + boardtype 0x0665 + this */
+	const char *boardtype;		/* boardnum 32 + this + boardrev */
+	const char *boardrev;
 	const char *id_prefix;		/* board_data starts with this board ID */
-	const char *ids[4];		/* board IDs CFE may legitimately seed */
+	const char *ids[6];		/* board IDs CFE may legitimately seed */
 	unsigned int bd_orig;		/* factory board_data offset */
 	unsigned int bd_size;		/* board_data partition size */
+	int in_place;			/* Tomato64 leaves bd_orig alone: no copy, "board_data" is the factory block */
 	const char *et_macs[3];		/* nvram MACs to repair from board_data 0x40 */
 	const char *radio_macs[4];	/* derived per-radio MACs, rebuilt by the model defaults */
 	const char *srom_check[4];	/* SROM vars that must exist for every radio */
@@ -58,6 +68,7 @@ struct t64_board {
 static const struct t64_board t64_boards[] = {
 	{
 		.name = "R7000",
+		.boardtype = "0x0665",
 		.boardrev = "0x1301",
 		.id_prefix = "U12H270T",
 		.ids = { "U12H270T00_NETGEAR", "U12H270T10_NETGEAR", "U12H270T11_NETGEAR", NULL },
@@ -70,6 +81,7 @@ static const struct t64_board t64_boards[] = {
 	{
 		/* GMAC3 board: CFE seeds et2macaddr, FreshTomato copies it to et0macaddr */
 		.name = "R8000",
+		.boardtype = "0x0665",
 		.boardrev = "0x1101",
 		.id_prefix = "U12H315T",
 		.ids = { "U12H315T00_NETGEAR", "U12H315T30_NETGEAR", NULL },
@@ -78,6 +90,21 @@ static const struct t64_board t64_boards[] = {
 		.et_macs = { "et2macaddr", "et0macaddr", NULL },
 		.radio_macs = { "0:macaddr", "1:macaddr", "2:macaddr", NULL },
 		.srom_check = { "0:sromrev", "1:sromrev", "2:sromrev", NULL },
+	},
+	{
+		/* R6400 (T00), R6400v2 (T20, T30), R6700v3 (T77), XR300 (T78) */
+		.name = "R6400",
+		.boardtype = "0x0646",
+		.boardrev = "0x1601",
+		.id_prefix = "U12H332T",
+		.ids = { "U12H332T00_NETGEAR", "U12H332T20_NETGEAR", "U12H332T30_NETGEAR",
+		         "U12H332T77_NETGEAR", "U12H332T78_NETGEAR", NULL },
+		.bd_orig = 0x7200000,
+		.bd_size = 0x80000,
+		.in_place = 1,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
 	},
 };
 
@@ -105,11 +132,12 @@ static const struct t64_board *find_board(void)
 {
 	unsigned int i;
 
-	if (!nvram_match("boardnum", "32") || !nvram_match("boardtype", "0x0665"))
+	if (!nvram_match("boardnum", "32"))
 		return NULL;
 
 	for (i = 0; i < sizeof(t64_boards) / sizeof(t64_boards[0]); i++) {
-		if (nvram_match("boardrev", (char *)t64_boards[i].boardrev))
+		if (nvram_match("boardtype", (char *)t64_boards[i].boardtype) &&
+		    nvram_match("boardrev", (char *)t64_boards[i].boardrev))
 			return &t64_boards[i];
 	}
 
@@ -302,9 +330,14 @@ void t64_migration_init(void)
 	 *    leave both alone.
 	 */
 	copy_ok = (bd_read("board_data", copy) == 0) && bd_valid(copy);
-	orig_ok = (bd_read("board_data_orig", orig) == 0) && bd_valid(orig);
+	orig_ok = !board->in_place && (bd_read("board_data_orig", orig) == 0) && bd_valid(orig);
 
-	if (!copy_ok && orig_ok) {
+	if (board->in_place) {
+		/* "board_data" is the factory block itself: nothing to copy or restore */
+		if (!copy_ok)
+			t64log("no valid board_data found - keep your backup safe");
+	}
+	else if (!copy_ok && orig_ok) {
 		/* stock FreshTomato -> migration build: preserve before Tomato64 overwrites it */
 		if (bd_write("board_data", orig) == 0) {
 			t64log("board_data backed up: 0x%x -> 0x7E00000", board->bd_orig);
@@ -333,8 +366,9 @@ void t64_migration_init(void)
 	else
 		t64log("no valid board_data found - keep your backup safe");
 
-	t64log("board_data at 0x%x: %s", board->bd_orig, orig_ok ? "OK" : "NOT VALID");
-	t64log("board_data copy at 0x7E00000: %s", copy_ok ? "OK" : "NOT VALID");
+	t64log("board_data at 0x%x: %s", board->bd_orig, (board->in_place ? copy_ok : orig_ok) ? "OK" : "NOT VALID");
+	if (!board->in_place)
+		t64log("board_data copy at 0x7E00000: %s", copy_ok ? "OK" : "NOT VALID");
 
 	src = copy_ok ? copy : (orig_ok ? orig : NULL);
 
@@ -343,15 +377,17 @@ void t64_migration_init(void)
 		memcpy(id, src, BD_ID_LEN);
 		id[BD_ID_LEN] = '\0';
 	}
-	else
+	else if (!board->in_place)
 		strlcpy(id, board->ids[0], sizeof(id));
+	else
+		id[0] = '\0';	/* the ID tells different models apart here: do not guess */
 
 	id_ok = 0;
 	for (i = 0; board->ids[i]; i++) {
 		if (nvram_match("board_id", (char *)board->ids[i]))
 			id_ok = 1;
 	}
-	if (!id_ok)
+	if (!id_ok && id[0])
 		dirty |= set_if_changed("board_id", id);
 
 	/* 3. LAN MAC, from board_data offset 0x40 */
@@ -387,7 +423,8 @@ void t64_migration_init(void)
 	}
 
 	/* 5. Let CFE recovery (nmrpflash/TFTP) accept FreshTomato after Tomato64 */
-	dirty |= set_if_changed("bypass_board_id", "1");
+	if (!board->in_place)
+		dirty |= set_if_changed("bypass_board_id", "1");
 
 	if (dirty)
 		nvram_commit();

@@ -800,7 +800,11 @@ init_brcmnand_mtd_partitions(struct mtd_info *mtd, uint64_t size)
 		else if (nvram_match("boardnum", "32") &&
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1601")) {
-		     offset = 0x3200000;
+		    /* Tomato64 migration: JFFS after the expanded linux partition
+		     * (0x200000-0x7200000), the factory board_data (0x7200000) and
+		     * Netgear's POT/T_Meter/ML data (CFE's table ends at 0x7F00000),
+		     * up to the crash partition (0x7FE0000) */
+		    offset = 0x7F00000;
 		}
 #ifdef CONFIG_SMP
 		/* R6300V2 and R6250 */
@@ -839,7 +843,8 @@ init_brcmnand_mtd_partitions(struct mtd_info *mtd, uint64_t size)
 
 
 #ifdef CONFIG_NVRAM_128K
-	brcmnand_parts[0].size =0x4000000; /* allocate 64 Meg for JFFS */
+	/* Tomato64 migration: R6400 family, up to the crash partition; else 64 Meg for JFFS */
+	brcmnand_parts[0].size = (offset == 0x7F00000) ? 0xE0000 : 0x4000000;
 #else
 	brcmnand_parts[0].size = size - offset;
 #endif
