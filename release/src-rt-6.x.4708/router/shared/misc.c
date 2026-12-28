@@ -12,6 +12,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <stdarg.h>
@@ -193,12 +194,15 @@ char *bridge_nvram_get(unsigned int bridge, const char *suffix, char *key, const
  * @param iWan_unit  WAN unit number; 1 maps to "wan", 2..MWAN_MAX to "wanN"
  * @param sPrefix    destination buffer; must be large enough for "wanN"
  */
-void get_wan_prefix(int iWan_unit, char *sPrefix)
+void get_wan_prefix(int iWan_unit, char *sPrefix, size_t prefix_size)
 {
+	if (!sPrefix || !prefix_size)
+		return;
+
 	if ((iWan_unit > 1) && (iWan_unit <= MWAN_MAX))
-		sprintf(sPrefix, "wan%d", iWan_unit);
+		snprintf(sPrefix, prefix_size, "wan%d", iWan_unit);
 	else
-		strcpy(sPrefix, "wan");
+		strlcpy(sPrefix, "wan", prefix_size);
 }
 
 /*
@@ -213,7 +217,7 @@ static void get_wan_nvram_key(int wan_unit, const char *suffix, char *key, const
 {
 	char prefix[8];
 
-	get_wan_prefix(wan_unit, prefix);
+	get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 	get_prefix_nvram_key(prefix, suffix, key, key_size);
 }
 
@@ -238,7 +242,7 @@ int get_wan_unit(const char *sPrefix)
 	unsigned int i, ret = 1;
 
 	for (i = 1; i <= MWAN_MAX; i++) {
-		get_wan_prefix(i, wanstr);
+		get_wan_prefix(i, wanstr, sizeof(wanstr));
 
 		if (!strcmp(sPrefix, wanstr)) {
 			ret = i;
@@ -259,7 +263,7 @@ int get_wan_unit_with_value(const char *suffix, const char *value)
 		mwan_num = 1;
 
 	for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
-		get_wan_prefix(wan_unit, tmp);
+		get_wan_prefix(wan_unit, tmp, sizeof(tmp));
 		strlcat(tmp, suffix, sizeof(tmp));
 
 		if (nvram_match(tmp, value))
@@ -652,13 +656,15 @@ int wan_led(int mode) /* mode: 0 - OFF, 1 - ON */
 	    (model == MODEL_WRT310Nv1) ||
 	    (model == MODEL_WRT160Nv1) ||
 	    (model == MODEL_WNR3500L) ||
+#ifdef TCONFIG_RTNPLUS
+	    (model == MODEL_WNR3500LV2) ||
+#endif /* TCONFIG_RTNPLUS */
 	    (model == MODEL_WRT160Nv3) ||
 	    (model == MODEL_WRT320N) ||
 	    (model == MODEL_WRT610Nv2) ||
 	    (model == MODEL_E4200)
 #ifdef TCONFIG_BCMWL6
-	    || (model == MODEL_WNR3500LV2) ||
-	    (model == MODEL_WNDR4000) ||
+	    || (model == MODEL_WNDR4000) ||
 	    (model == MODEL_WNDR3400) ||
 	    (model == MODEL_F9K1102) ||
 	    (model == MODEL_E900) ||
@@ -699,7 +705,7 @@ int wan_led_off(char *prefix) /* off WAN LED only if no other WAN active */
 		mwan_num = 1;
 
 	for (i = 1; i <= mwan_num; i++) {
-		get_wan_prefix(i, wanstr);
+		get_wan_prefix(i, wanstr, sizeof(wanstr));
 
 		up = 0; /* default is 0 (LED_OFF) */
 		if (!strcmp(prefix, wanstr))
@@ -722,26 +728,12 @@ int wan_led_off(char *prefix) /* off WAN LED only if no other WAN active */
 						close(f);
 						if ((ifr.ifr_flags & IFF_UP) == 0 || (ifr.ifr_flags & IFF_RUNNING) == 0)
 							up = 0;
-						if (proto == WP_STATIC) { /* check port state for static */
+						if ((proto == WP_STATIC) || (proto == WP_DHCP)) {
+							int link = wan_phy_link(wanstr);
 
-							int a;		/* port number: 0/1/2/3/4 */
-							char b[16];	/* port state: DOWN/SPEED */
-							int c;		/* port vlan: 1/2/3/4/etc */
-							char d[4];
-							FILE *f = NULL;
-
-							strcpy(d, &ifr.ifr_name[4]); /* trim vlan */
-							int vlannum = atoi(d);
-							if ((f = popen("/usr/sbin/robocfg showports", "r")) != NULL) {
-								while (fgets(tmp, sizeof(tmp), f)) {
-									if (sscanf(tmp, "Port %d: %s %*s %*s %*s vlan: %d %*s", &a, b, &c) == 3) {
-										if ((strncmp(b, "DOWN", 4) == 0) && (c == vlannum)) {
-											logmsg(LOG_DEBUG, "*** %s: state = DOWN for vlan%d", __FUNCTION__, vlannum);
-											up = 0;
-										}
-									}
-								}
-								pclose(f);
+							if (link == 0) {
+								logmsg(LOG_DEBUG, "*** %s: physical Ethernet link DOWN for %s", __FUNCTION__, wanstr);
+								up = 0;
 							}
 						}
 					}
@@ -799,6 +791,205 @@ long check_wanup_time(char *prefix)
 
 	return wanuptime;
 }
+
+/* The physical WAN jack must not depend on the configured WAN VLAN. */
+int get_default_wan_phy_port(void)
+{
+	const char *router_name = nvram_safe_get("t_fix1");
+	int i;
+
+#ifndef TCONFIG_BCMARM
+	/*
+	 * WRT54G/GS/GL boards (0x0467, except WHR-G54S boardrev 0x13)
+	 * have their dedicated WAN jack on switch port 4. The VLAN GUI
+	 * already uses this boardtype/revision mapping. Do not depend on
+	 * t_fix1 here: a missing model-name match would wrongly select
+	 * port 0 and shift the port-state and VLAN captions.
+	 *
+	 * Keep this independent of WAN0 enable state and vlanXports, so
+	 * reassigning the WAN jack cannot move the physical display slots.
+	 */
+	if ((strtoul(nvram_safe_get("boardtype"), NULL, 0) == 0x0467) && (strtoul(nvram_safe_get("boardrev"), NULL, 0) != 0x13))
+		return 4;
+#endif
+
+#ifdef TCONFIG_BCMARM
+	/* ARM routers with WAN on Port 4 */
+	/* t_fix1 contains only the model name, not the manufacturer prefix. */
+	static const char *port4_routers[] = { "AC1450", "R6200v2", "R6250",
+	                                       "R6300v2", "RT-AC56U", "RT-AC56S", "RT-AC3100",
+	                                       "RT-AC88U", "DIR868L", "EA6200", "EA6350v1", "EA6350v2",
+	                                       "EA6400", "EA6500v2", "EA6700", "R7900", "R8000",
+	                                       "WZR-1750DHP", NULL
+	                                     };
+#else
+	/*
+	 * MIPS port-4 model names: known and suspected t_fix1 mismatches.
+	 *
+	 * get_default_wan_phy_port() compares each entry below literally with
+	 * nvram_safe_get("t_fix1"). In rc/init.c, t_fix1 is assigned from 'name';
+	 * the manufacturer and 'ver' are added separately to t_model_name.
+	 * A model name shown in the GUI is therefore not necessarily the
+	 * string stored in t_fix1. An unsuccessful match makes this function
+	 * return the default physical WAN port (0), even on port-4 routers.
+	 *
+	 * Confirmed by the current initialization code:
+	 * - E1200 v1/v2 are identified as MODEL_E1500/MODEL_E900 and both
+	 *   store boot_hw_model ("E1200") in t_fix1. A single table entry
+	 *   covers both hardware revisions (issue #71).
+	 * - "E2500 v1.0" does not match MODEL_E2500, which assigns
+	 *   name = "E2500 v1/v2/v3". The matching entry is also present,
+	 *   making "E2500 v1.0" redundant for this code path.
+	 *
+	 * Mismatches with the usual stock CFE identifiers:
+	 * - "E900 v1.0" and "E3200 v1.0": their MODEL_* cases read 'name'
+	 *   from boot_hw_model and 'ver' from boot_hw_ver independently.
+	 *   If boot_hw_model is "E900" or "E3200", respectively, and
+	 *   boot_hw_ver is "1.0", t_fix1 has no version suffix and these
+	 *   table entries cannot match. Verify the actual NVRAM values.
+	 *
+	 * Needs router-specific verification before changing the table:
+	 * - "E1500 v1.0", "E1550 v1.0": likewise use boot_hw_model for
+	 *   'name', so the suffix may only be part of t_model_name.
+	 * - "E800 v1.0": no dedicated MODEL_E800 initialization case exists.
+	 *   Check the MODEL_E900 alias, CFE values and physical mapping.
+	 *
+	 * Do not rename or remove entries based only on this source review:
+	 * actual hardware revisions, bootloader values and switch-port wiring
+	 * must be confirmed first. When a port-order issue is reported, collect
+	 * the following on the affected router:
+	 *
+	 *   nvram get t_fix1
+	 *   nvram get boot_hw_model
+	 *   nvram get boot_hw_ver
+	 *   nvram get vlan1ports
+	 *   nvram get vlan2ports
+	 *   robocfg show
+	 *
+	 * Compare the values with rc/init.c and the physical port layout,
+	 * then update the table in a separate, hardware-validated fix.
+	 * Other unverified entries are intentionally left unchanged.
+	 */
+	/* MIPS routers with WAN on Port 4 */
+	static const char *port4_routers[] = { "RT-N10P", "RT-N12 A1", "RT-N12 B1", "RT-N12 C1", "RT-N12 D1",
+	                                       "RT-N12 HP", "RT-N15U", "RT-N53", "RT-N53 A1",
+	                                       "Share Max N300 (F7D3301/F7D7301) v1",
+	                                       "Play Max / N600 HD (F7D4301/F7D8301) v1", "WNDR3400",
+	                                       "WNDR3400v2", "WNDR3400v3", "R6300 V1",
+	                                       "Share N300 (F7D3302/F7D7302) v1",
+	                                       "Play N600 (F7D4302/F7D8302) v1", "N600 DB Wireless N+",
+	                                       "Dir-620 C1", "E800 v1.0", "E900 v1.0", "E1200",
+	                                       "E1500 v1.0", "E1550 v1.0", "E2500 v1.0",
+	                                       "E2500 v1/v2/v3", "E3200 v1.0", "E4200 v1", "WNDR3700v3",
+	                                       "WNDR4000", "WNDR4500 V1", "WNDR4500 V2", NULL
+	                                     };
+#endif
+
+	for (i = 0; port4_routers[i]; ++i) {
+		if (strcmp(router_name, port4_routers[i]) == 0)
+			return 4;
+	}
+
+	return 0;
+}
+
+int get_wan_phy_port(char *prefix)
+{
+	char ifname[IFNAMSIZ], ports_var[32], ports_buf[128], tmp[128];
+	char *token, *last_token = NULL, *saveptr = NULL;
+	int vport = 0, vport_last = 0;
+
+	strlcpy(ifname, prefix_nvram_get(prefix, "ifname", tmp, sizeof(tmp)), sizeof(ifname));
+	if (!*ifname || (strcmp(ifname, "none") == 0))
+		return -1;
+
+	if (snprintf(ports_var, sizeof(ports_var), "%sports", ifname) >= (int)sizeof(ports_var))
+		return -1;
+
+	strlcpy(ports_buf, nvram_safe_get(ports_var), sizeof(ports_buf));
+	token = strtok_r(ports_buf, " \t", &saveptr);
+
+	if (token) {
+		while (*token && !isdigit((unsigned char)*token))
+			token++;
+		if (*token)
+			vport = atoi(token);
+		else
+			token = NULL;
+
+		last_token = token;
+		while ((token = strtok_r(NULL, " \t", &saveptr)) != NULL)
+			last_token = token;
+
+		if (last_token) {
+			while (*last_token && !isdigit((unsigned char)*last_token))
+				last_token++;
+			if (*last_token)
+				vport_last = atoi(last_token);
+		}
+	}
+
+	/*
+	 * A secondary WAN has no model-specific dedicated-port fallback.
+	 * A single vlanXports entry is therefore already an explicit mapping
+	 * (for example "1") and must not be rejected merely because there is
+	 * no CPU-port token in that NVRAM value.
+	 */
+	if (strcmp(prefix, "wan") != 0)
+		return last_token ? vport : -1;
+
+	/*
+	 * Preserve the primary-WAN fallback for incomplete switch mappings.
+	 * This remains independent of the GUI's physical port ordering.
+	 */
+	if (!last_token || (vport_last == vport) || (vport_last == 0))
+		return get_default_wan_phy_port();
+
+	return vport;
+}
+
+
+/*
+ * Return the physical Ethernet link state for a WAN switch port.
+ *
+ *  1 = link up
+ *  0 = link down
+ * -1 = state cannot be determined
+ *
+ * Broadcom VLAN netdevs stay IFF_RUNNING while the external switch port is
+ * unplugged, so SIOCGIFFLAGS alone cannot detect a modem/cable link loss.
+ */
+int wan_phy_link(char *prefix)
+{
+	char line[128], state[16], tmp[32];
+	int port, wan_port;
+	FILE *f;
+
+	/* Wireless-client WANs have no physical switch carrier to monitor. */
+	if (*prefix_nvram_get(prefix, "sta", tmp, sizeof(tmp)))
+		return -1;
+
+	wan_port = get_wan_phy_port(prefix);
+	if (wan_port < 0)
+		return -1;
+
+	if ((f = popen("/usr/sbin/robocfg showports 2>/dev/null", "r")) == NULL)
+		return -1;
+
+	while (fgets(line, sizeof(line), f)) {
+		if (sscanf(line, "Port %d: %15s", &port, state) != 2)
+			continue;
+		if (port != wan_port)
+			continue;
+
+		pclose(f);
+		return (strncmp(state, "DOWN", 4) == 0) ? 0 : 1;
+	}
+
+	pclose(f);
+	return -1;
+}
+
 
 int check_wanup(char *prefix)
 {
@@ -875,43 +1066,12 @@ int check_wanup(char *prefix)
 			logmsg(LOG_DEBUG, "*** %s: !IFF_UP || !IFF_RUNNING", __FUNCTION__);
 		}
 
-		if (proto == WP_STATIC) {
-			/* Ethernet WAN port state checker (static IF is always UP and RUNNING)
-			   ifr.ifr_name = vlan2, vlan3 etc
-			   nvram get vlan2ports
-			   4 5
-			   nvram get vlan3ports
-			   1 5
-			   robocfg showports
-			   Switch: enabled
-			   Port 0: 1000FD enabled stp: none vlan: 1 jumbo: off mac: 00:00:80:00:00:00
-			   Port 1:   DOWN enabled stp: none vlan: 3 jumbo: off mac: 00:00:00:00:00:00
-			   Port 2:   DOWN enabled stp: none vlan: 1 jumbo: off mac: 00:00:00:00:00:00
-			   Port 3:   DOWN enabled stp: none vlan: 1 jumbo: off mac: 00:00:00:00:00:00
-			   Port 4:  100FD enabled stp: none vlan: 2 jumbo: off mac: 00:00:00:00:00:00
-			   Port 8:   DOWN enabled stp: none vlan: 1 jumbo: off mac: 00:00:00:00:00:00
-			*/
+		if ((proto == WP_STATIC) || (proto == WP_DHCP)) {
+			int link = wan_phy_link(prefix);
 
-			int a;		/* port number: 0/1/2/3/4 */
-			char b[16];	/* port state: DOWN/SPEED */
-			int c;		/* port vlan: 1/2/3/4/etc */
-			char d[4];
-			FILE *f;
-
-			strcpy(d, &ifr.ifr_name[4]); /* trim vlan */
-			int vlannum = atoi(d);
-			logmsg(LOG_DEBUG, "*** %s: %s vlan num: %d", __FUNCTION__, prefix, vlannum);
-
-			if ((f = popen("/usr/sbin/robocfg showports", "r")) != NULL) {
-				while (fgets(tmp, sizeof(tmp), f)) {
-					if (sscanf(tmp, "Port %d: %s %*s %*s %*s vlan: %d %*s", &a, b, &c) == 3) {
-						if ((strncmp(b, "DOWN", 4) == 0) && (c == vlannum)) {
-							logmsg(LOG_DEBUG, "*** %s: port state = DOWN for vlan%d", __FUNCTION__, vlannum);
-							up = 0;
-						}
-					}
-				}
-				pclose(f);
+			if (link == 0) {
+				logmsg(LOG_DEBUG, "*** %s: physical Ethernet link DOWN for %s", __FUNCTION__, prefix);
+				up = 0;
 			}
 		}
 	}
@@ -932,6 +1092,141 @@ state:
 	return up;
 }
 
+#ifdef TCONFIG_DNSCRYPT
+int dnscrypt_cache_ready(void)
+{
+	struct stat st;
+
+	if (!mkdir(DNSCRYPT_DIR, 0700))
+		return 1;
+
+	return !lstat(DNSCRYPT_DIR, &st) && S_ISDIR(st.st_mode) && st.st_uid == geteuid() && !(st.st_mode & 0077);
+}
+
+const char *dnscrypt_list_path(void)
+{
+	if (f_exists(DNSCRYPT_LIST_ALT))
+		return DNSCRYPT_LIST_ALT;
+
+	return f_exists(DNSCRYPT_LIST_CACHE) && dnscrypt_cache_ready() ? DNSCRYPT_LIST_CACHE : "/etc/dnscrypt-resolvers.csv";
+}
+
+/* name<address<provider<public key<DNSSEC<no logs */
+static int dnscrypt_parse(const char *name, const char *data, dnscrypt_saved_t *s)
+{
+	char *p, *id;
+	size_t i, n;
+
+	if (!str_isalnum_extra(name, "._-", 1, 40) || strlcpy(s->data, data, sizeof(s->data)) >= sizeof(s->data))
+		return 0;
+
+	p = s->data;
+	id = strsep(&p, "<");
+	s->address = strsep(&p, "<");
+	s->provider = strsep(&p, "<");
+	s->key = strsep(&p, "<");
+	s->dnssec = strsep(&p, "<");
+	s->nolog = strsep(&p, "<");
+	if (!s->nolog || p || strcmp(id, name) ||
+	    !*s->address || strlen(s->address) > 53 || s->address[strspn(s->address, "0123456789abcdefABCDEF.:[]")] ||
+	    !str_isalnum_extra(s->provider, "._-", 1, 253) ||
+	    (strcmp(s->dnssec, "yes") && strcmp(s->dnssec, "no")) ||
+	    (strcmp(s->nolog, "yes") && strcmp(s->nolog, "no")))
+		return 0;
+
+	n = strlen(s->key);
+	if (n != 64 && n != 79)
+		return 0;
+	for (i = 0; i < n; ++i) {
+		if (n == 79 && i % 5 == 4) {
+			if (s->key[i] != ':')
+				return 0;
+		}
+		else if (!isxdigit((unsigned char)s->key[i]))
+			return 0;
+	}
+	return 1;
+}
+
+int dnscrypt_saved(const char *name, dnscrypt_saved_t *s)
+{
+	return dnscrypt_parse(name, nvram_safe_get("dnscrypt_resolver_data"), s);
+}
+
+/* Resolve the submitted name locally. Never accept a key from the form.
+ * An unrelated Save after reboot must not restore an older ROM key */
+int dnscrypt_snapshot(const char *name, char *out)
+{
+	dnscrypt_saved_t saved;
+	char line[512], *col[14], *p;
+	FILE *fp;
+	int i, n, ok;
+
+	*out = 0;
+	if (f_exists(DNSCRYPT_LIST_ALT) || (nvram_match("dnscrypt_resolver", name) && dnscrypt_saved(name, &saved)))
+		return 1;
+
+	if (!(fp = fopen(dnscrypt_list_path(), "r")))
+		return 0;
+
+	ok = 0;
+	if (fgets(line, sizeof(line), fp)) {
+		while (fgets(line, sizeof(line), fp)) {
+			p = line;
+			for (i = 0; i < 14 && p; ++i)
+				col[i] = strsep(&p, ",");
+			if (i != 14 || p || strcmp(col[0], name))
+				continue;
+
+			n = snprintf(out, DNSCRYPT_DATA_SIZE, "%s<%s<%s<%s<%s<%s", name, col[10], col[11], col[12], col[7], col[8]);
+			ok = n > 0 && n < DNSCRYPT_DATA_SIZE && dnscrypt_parse(name, out, &saved);
+			break;
+		}
+	}
+	fclose(fp);
+
+	return ok;
+}
+#endif /* TCONFIG_DNSCRYPT */
+
+/* DNS backend priority: DNSCrypt, Stubby, ctrld; do not change NVRAM */
+int dns_backend_active(void)
+{
+#ifdef TCONFIG_DNSCRYPT
+	if (nvram_get_int("dnscrypt_proxy"))
+		return DNS_BACKEND_DNSCRYPT;
+#endif
+#ifdef TCONFIG_STUBBY
+	if (nvram_get_int("stubby_proxy"))
+		return DNS_BACKEND_STUBBY;
+#endif
+#ifdef TCONFIG_CTRLD
+	if (nvram_get_int("ctrld_proxy"))
+		return DNS_BACKEND_CTRLD;
+#endif
+	return DNS_BACKEND_NONE;
+}
+
+int dns_backend_no_resolv(void)
+{
+	switch (dns_backend_active()) {
+#ifdef TCONFIG_DNSCRYPT
+	case DNS_BACKEND_DNSCRYPT:
+		return nvram_match("dnscrypt_priority", "2");
+#endif
+#ifdef TCONFIG_STUBBY
+	case DNS_BACKEND_STUBBY:
+		return nvram_match("stubby_priority", "2");
+#endif
+#ifdef TCONFIG_CTRLD
+	case DNS_BACKEND_CTRLD:
+		return nvram_match("ctrld_priority", "2");
+#endif
+	default:
+		return 0;
+	}
+}
+
 const dns_list_t *get_dns(char *prefix)
 {
 	static dns_list_t dns;
@@ -950,17 +1245,7 @@ const dns_list_t *get_dns(char *prefix)
 		snprintf(s, sizeof(s), " %s", prefix_nvram_get(prefix, "get_dns", tmp, sizeof(tmp)));
 	else {
 		strlcpy(s, prefix_nvram_get(prefix, "dns", tmp, sizeof(tmp)), sizeof(s));
-		if ((!prefix_nvram_get_int(prefix, "addget", tmp, sizeof(tmp)))
-#ifdef TCONFIG_DNSCRYPT
-		    || (nvram_get_int("dnscrypt_proxy") && nvram_get_int("dnscrypt_priority") == 2) /* just to be sure */
-#endif
-#ifdef TCONFIG_STUBBY
-		    || (nvram_get_int("stubby_proxy") && nvram_get_int("stubby_priority") == 2) /* just to be sure */
-#endif
-		) {
-			/* do nothing */
-		}
-		else {
+		if (prefix_nvram_get_int(prefix, "addget", tmp, sizeof(tmp)) && !dns_backend_no_resolv()) {
 			/* add received DNS servers to the static DNS server list */
 			logmsg(LOG_DEBUG, "*** %s: adding received servers (%s) to the static DNS server list", __FUNCTION__, prefix_nvram_get(prefix, "get_dns", tmp, sizeof(tmp)));
 			snprintf(s + strlen(s), sizeof(s) - strlen(s), " %s", prefix_nvram_get(prefix, "get_dns", tmp, sizeof(tmp)));
@@ -1312,18 +1597,29 @@ int nvram_get_file(const char *key, const char *fname, int max)
 	int n;
 	char *p;
 	unsigned char *b;
+	unsigned int decoded_max;
+	size_t input_len;
 	int r;
+
+	if (max < 0)
+		return 0;
 
 	r = 0;
 	p = nvram_safe_get(key);
-	n = strlen(p);
-	if (n <= max) {
-		if ((b = malloc(base64_decoded_len(n) + 128)) != NULL) {
-			n = base64_decode(p, b, n);
-			if (n > 0)
-				r = (f_write(fname, b, n, 0, 0644) == n);
-			free(b);
-		}
+	input_len = strlen(p);
+	if ((input_len > (size_t)max) || (input_len > INT_MAX))
+		return 0;
+
+	n = (int)input_len;
+	decoded_max = base64_decoded_len(n);
+	if ((decoded_max == 0) && (n != 0))
+		return 0;
+
+	if ((b = malloc(decoded_max ? (size_t)decoded_max : 1)) != NULL) {
+		n = base64_decode(p, b, n);
+		if ((n > 0) && ((unsigned int)n <= decoded_max))
+			r = (f_write(fname, b, n, 0, 0644) == n);
+		free(b);
 	}
 	return r;
 /*
@@ -1345,22 +1641,33 @@ int nvram_set_file(const char *key, const char *fname, int max)
 {
 	char *in;
 	char *out;
-	long len;
+	unsigned long file_len;
+	unsigned int encoded_max;
 	int n;
 	int r;
 
-	if ((len = f_size(fname)) > max)
+	if (max < 0)
 		return 0;
 
-	max = (int)len;
+	file_len = f_size(fname);
+	if ((file_len == (unsigned long)-1) || (file_len > (unsigned long)max))
+		return 0;
+
+	max = (int)file_len;
+	encoded_max = base64_encoded_len(max);
+	if ((encoded_max == 0) && (max != 0))
+		return 0;
+
 	r = 0;
 	if (f_read_alloc(fname, &in, max) == max) {
-		if ((out = malloc(base64_encoded_len(max) + 128)) != NULL) {
+		if ((out = malloc((size_t)encoded_max + 1)) != NULL) {
 			n = base64_encode((unsigned char *)in, out, max);
-			out[n] = 0;
-			nvram_set(key, out);
+			if ((n >= 0) && ((unsigned int)n <= encoded_max)) {
+				out[n] = '\0';
+				nvram_set(key, out);
+				r = 1;
+			}
 			free(out);
-			r = 1;
 		}
 		free(in);
 	}
@@ -1411,19 +1718,30 @@ void chld_reap(int sig)
 	while (waitpid(-1, NULL, WNOHANG) > 0) {}
 }
 
-void gen_urandom(char *buf1, unsigned char *buf2, size_t buf_sz, const unsigned int addtid)
+int gen_urandom(char *buf1, unsigned char *buf2, size_t buf_sz, const unsigned int addtid)
 {
-	unsigned long long sn = 0;
+	unsigned long long sn;
+
+	if (!buf_sz || (!buf1 && !buf2))
+		return 0;
 
 	if (buf1) {
-		f_read("/dev/urandom", &sn, sizeof(sn));
+		if (f_read("/dev/urandom", &sn, sizeof(sn)) != (int)sizeof(sn)) {
+			buf1[0] = '\0';
+			return 0;
+		}
+
 		if (addtid)
 			snprintf(buf1, buf_sz, "TID%llx", sn);
 		else
 			snprintf(buf1, buf_sz, "%llu", sn & 0x7FFFFFFFFFFFFFFFULL);
 	}
 	else {
-		memset((char *)buf2, 0, buf_sz);
-		f_read("/dev/urandom", buf2, buf_sz);
+		if ((buf_sz > INT_MAX) || (f_read("/dev/urandom", buf2, (int)buf_sz) != (int)buf_sz)) {
+			memset(buf2, 0, buf_sz);
+			return 0;
+		}
 	}
+
+	return 1;
 }

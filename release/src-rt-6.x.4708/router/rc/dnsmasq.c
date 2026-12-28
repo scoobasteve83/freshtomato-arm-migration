@@ -97,8 +97,12 @@ static void write_basic_config(FILE *f)
 
 	/* domain from NVRAM */
 	if (((nv = nvram_get("wan_domain")) != NULL) || ((nv = nvram_get("wan_get_domain")) != NULL)) {
-		if (*nv)
-			fprintf(f, "domain=%s\n", nv);
+		if (*nv) {
+			if (strpbrk(nv, "\r\n"))
+				logmsg(LOG_WARNING, "dnsmasq: ignoring invalid domain containing a line break");
+			else
+				fprintf(f, "domain=%s\n", nv);
+		}
 	}
 
 	/* determine min-port */
@@ -153,9 +157,9 @@ static void write_basic_config(FILE *f)
 #endif
 	}
 
-	/* DNSCrypt/Stubby */
+	/* Encrypted DNS backends */
 #ifdef TCONFIG_DNSCRYPT
-	if (nvram_get_int("dnscrypt_proxy")) {
+	if (dns_backend_active() == DNS_BACKEND_DNSCRYPT) {
 		fprintf(f, "server=127.0.0.1#%s\n", nvram_safe_get("dnscrypt_port"));
 		if (nvram_match("dnscrypt_priority", "1"))
 			fprintf(f, "strict-order\n");
@@ -165,12 +169,25 @@ static void write_basic_config(FILE *f)
 	}
 #endif
 #ifdef TCONFIG_STUBBY
-	if (nvram_get_int("stubby_proxy")) {
+	if (dns_backend_active() == DNS_BACKEND_STUBBY) {
 		fprintf(f, "server=127.0.0.1#%s\n", nvram_safe_get("stubby_port"));
 		if (nvram_match("stubby_priority", "1"))
 			fprintf(f, "strict-order\n");
 
 		if (nvram_match("stubby_priority", "2"))
+			fprintf(f, "no-resolv\n");
+	}
+#endif
+
+#ifdef TCONFIG_CTRLD
+	if (dns_backend_active() == DNS_BACKEND_CTRLD) {
+		int port = nvram_get_int("ctrld_port");
+		if (port < 1 || port > 65535)
+			port = 5354;
+		fprintf(f, "server=127.0.0.1#%d\n", port);
+		if (nvram_match("ctrld_priority", "1"))
+			fprintf(f, "strict-order\n");
+		if (nvram_match("ctrld_priority", "2"))
 			fprintf(f, "no-resolv\n");
 	}
 #endif
@@ -195,7 +212,7 @@ static void write_basic_config(FILE *f)
 #if defined(TCONFIG_DNSSEC) || defined(TCONFIG_STUBBY)
 	if (nvram_get_int("dnssec_enable")) {
 #ifdef TCONFIG_STUBBY
-		if ((!nvram_get_int("stubby_proxy")) || (nvram_match("dnssec_method", "0"))) {
+		if ((dns_backend_active() != DNS_BACKEND_STUBBY) || (nvram_match("dnssec_method", "0"))) {
 #endif
 #ifdef TCONFIG_DNSSEC
 			fprintf(f, "conf-file=%s\n"
@@ -245,7 +262,7 @@ static void write_wan_dns(FILE *f, const int mwan_num)
 		nv = NULL;
 
 		memset(wan_prefix, 0, sizeof(wan_prefix));
-		get_wan_prefix(wan_unit, wan_prefix);
+		get_wan_prefix(wan_unit, wan_prefix, sizeof(wan_prefix));
 
 		/* allow RFC1918 responses for server domain (fix connect PPTP/L2TP WANs) */
 		proto = get_wanx_proto(wan_prefix);
@@ -348,7 +365,7 @@ static void write_dhcp_ranges(FILE *f, int *do_dhcpd_hosts, int *do_dns_ptr, cha
 			if (!do_dns) { /* if not using dnsmasq for dns */
 				for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
 					memset(wan_prefix, 0, sizeof(wan_prefix));
-					get_wan_prefix(wan_unit, wan_prefix);
+					get_wan_prefix(wan_unit, wan_prefix, sizeof(wan_prefix));
 
 					/* skip inactive WAN connections
 					 * TBD: need to check if there is no WANs active do we need skip here also?!?
@@ -361,7 +378,7 @@ static void write_dhcp_ranges(FILE *f, int *do_dhcpd_hosts, int *do_dns_ptr, cha
 					if (dns->count == 0 && nvram_get_int("dhcpd_llndns")) {
 						/* no DNS might be temporary. use a low lease time to force clients to update. */
 						dhcp_lease = 2;
-						strlcpy(sdhcp_lease, "2m", sizeof(sdhcp_lease));
+						strlcpy(sdhcp_lease, "2m", buf_sz);
 						do_dns = 1;
 					}
 					else {
@@ -438,7 +455,7 @@ static FILE *write_static_hosts(void)
 			fprintf(hf, "%s %s\n", router_ip, hostname);
 #endif
 		for (i = 1; i <= mwan_num; i++) {
-			get_wan_prefix(i, tmp);
+			get_wan_prefix(i, tmp, sizeof(tmp));
 			p = get_wanip(tmp);
 			if ((!*p) || (strcmp(p, "0.0.0.0") == 0))
 				p = "127.0.0.1";
@@ -952,7 +969,7 @@ void start_dnsmasq(void) {
 	FILE *hf = NULL;
 	int mwan_num, do_dhcpd_hosts = 0;
 	int do_dns = nvram_get_int("dhcpd_dmdns");
-	char sdhcp_lease[32];
+	char sdhcp_lease[32] = "";
 
 	if (serialize_restart("dnsmasq", 1))
 		return;
@@ -1019,6 +1036,10 @@ void start_dnsmasq(void) {
 	stop_stubby();
 	start_stubby();
 #endif
+#ifdef TCONFIG_CTRLD
+	stop_ctrld();
+	start_ctrld();
+#endif
 
 	/* default to some values we like, but allow the user to override them */
 	eval("dnsmasq", "-c", "4096", "--log-async");
@@ -1044,6 +1065,9 @@ void stop_dnsmasq(void)
 #endif
 #ifdef TCONFIG_STUBBY
 	stop_stubby();
+#endif
+#ifdef TCONFIG_CTRLD
+	stop_ctrld();
 #endif
 }
 

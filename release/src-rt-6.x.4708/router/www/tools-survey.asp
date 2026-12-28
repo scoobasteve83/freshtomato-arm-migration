@@ -12,9 +12,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Tools: Wireless Survey</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -36,42 +36,27 @@ if (nvram.web_css.match(/at-/g)) {
 var SVG_NS = 'http://www.w3.org/2000/svg';
 var observers = {};
 
+function validInterfaceName(name) {
+	return /^[A-Za-z0-9_.:-]+$/.test(String(name || ''));
+}
+
 function internalWiFI(interface) {
-	return new Promise(function(resolve, reject) {
-		var cmd = new XmlHttp();
-		cmd.onCompleted = function(text, xml) {
-			resolve(text);
-		};
-		cmd.onError = function(x) {
-			var error = 'ERROR: '+x.replace(/\x0a/g, ' ');
-			reject(error);
-		};
-		var c = '/usr/sbin/wl -i '+interface+' status';
-		cmd.post('shell.cgi', 'action=execute&command='+encodeURIComponent(c.replace(/\r/g, '')));
-	});
+	if (!validInterfaceName(interface)) return Promise.reject('ERROR: invalid wireless interface name');
+	return runShell('/usr/sbin/wl -i '+interface+' status');
 }
 
 function runShell(command) {
 	return new Promise(function(resolve, reject) {
 		var cmd = new XmlHttp();
 		cmd.onCompleted = function(text, xml) {
-			resolve(text);
+			resolve(decodeText(text));
 		};
 		cmd.onError = function(x) {
-			var error = 'ERROR: '+x.replace(/\x0a/g, ' ');
+			var error = 'ERROR: '+String(x).replace(/\x0a/g, ' ');
 			reject(error);
 		};
 		cmd.post('shell.cgi', 'action=execute&command='+encodeURIComponent(String(command || '').replace(/\r/g, '')));
 	});
-}
-
-function decodeWlStatus(text) {
-	return String(text || '')
-		.replace(/\r/g, '')
-		.replace(/\x0a/g, ' ')
-		.replace(/\\x([0-9A-Fa-f]{2})/g, function(match, p1) {
-			return String.fromCharCode(parseInt(p1, 16));
-		});
 }
 
 function parseWlScanResults(text) {
@@ -159,6 +144,8 @@ function fetchShellScanResults() {
 	var cmds = [];
 	for (var i = 0; i < ifnames.length; i++) {
 		var ifn = ifnames[i];
+		if (!validInterfaceName(ifn))
+			continue;
 		cmds.push(runShell('/usr/sbin/wl -i '+ifn+' scan >/dev/null 2>&1; sleep 2; /usr/sbin/wl -i '+ifn+' scanresults'));
 	}
 
@@ -169,7 +156,7 @@ function fetchShellScanResults() {
 		var merged = [];
 		var seen = {};
 		for (var i = 0; i < texts.length; i++) {
-			var parsed = parseWlScanResults(decodeWlStatus(texts[i]));
+			var parsed = parseWlScanResults(texts[i]);
 			for (var j = 0; j < parsed.length; j++) {
 				var row = parsed[j];
 				if (!row || !row[0] || seen[row[0]])
@@ -219,7 +206,7 @@ function refreshInternalWiFi() {
 			return Promise.resolve();
 		}
 		return internalWiFI(ifname).then(function(text) {
-			assign(decodeWlStatus(text));
+			assign(text);
 		}, function(err) {
 			console.error('Error fetching wl status for '+label+':', err);
 			assign('');
@@ -448,10 +435,10 @@ function renderNoData() {
 ref.refresh = function(text) {
 	var prevScan = wlscandata;
 	try {
-		eval(text);
+		wlscandata = decodeArray(text, 'wlscandata');
 	}
 	catch (ex) {
-		console.error('wlscan refresh eval failed:', ex);
+		console.error('Invalid wlscan response:', ex);
 		wlscandata = prevScan;
 	}
 
@@ -689,16 +676,16 @@ sg.populate = function(style, sshow, filter) {
 			e.ssid = s[1];
 
 		e.control = s[3];
-		e.channel = s[10];
-		e.channel = e.channel+'<br><small>'+s[9]+' GHz<\/small><br><small>'+s[4]+' MHz<\/small>';
+		e.channel = escapeHTML(''+s[10]);
+		e.channel = e.channel+'<br><small>'+escapeHTML(''+s[9])+' GHz<\/small><br><small>'+escapeHTML(''+s[4])+' MHz<\/small>';
 		e.rssi = s[2];
 		if (s[9] == 2.4)
 			e.snr = Number(e.rssi) + Math.abs(wl0.noise);
 		else
 			e.snr = Number(e.rssi) + Math.abs(wl1.noise);
 		e.mhz = s[4];
-		e.cap = s[7]+ '<br>'+s[8];
-		e.rates =s[6].replace('11', '');
+		e.cap = escapeHTML(''+s[7])+'<br>'+escapeHTML(''+s[8]);
+		e.rates = escapeHTML((''+s[6]).replace('11', ''));
 		if (e.rssi != -999) {
 			if (e.rssi >= -50)
 				e.qual = 100;
@@ -743,7 +730,7 @@ sg.populate = function(style, sshow, filter) {
 			if (m <= 10)
 				seen += '<br> <b><small>NEW ('+m+'m)<\/small><\/b>';
 		}
-		mac = e.bssid;
+		mac = escapeHTML(''+e.bssid);
 		var chan = e.channel.split('<');
 		if (style == 0)
 			var density = 100;
@@ -779,13 +766,14 @@ sg.populate = function(style, sshow, filter) {
 			e.col = '<div><\/div>';
 		}
 /* OUI-BEGIN */
-		if (mac.match(/^(..):(..):(..)/))
-			mac = '<div style="display:none" id="gW_'+i+'">&nbsp; <img src="spin.svg" alt="" style="vertical-align:middle"><\/div><a href="javascript:searchOUI(\''+RegExp.$1+'-'+RegExp.$2+'-'+RegExp.$3+'\','+i+')" title="OUI Search">'+mac+'<\/a>';
+		var oui = e.bssid.match(/^([0-9A-Fa-f]{2}):([0-9A-Fa-f]{2}):([0-9A-Fa-f]{2})/);
+		if (oui)
+			mac = '<div style="display:none" id="gW_'+i+'">&nbsp; <img src="spin.svg" alt="" style="vertical-align:middle"><\/div><a href="javascript:searchOUI(\''+oui[1]+'-'+oui[2]+'-'+oui[3]+'\','+i+')" title="OUI Search">'+mac+'<\/a>';
 /* OUI-END */
 
-		sg.insert(-1, e, [ '<small>'+seen+'<\/small>', ''+e.col, ''+e.ssid, mac, (e.rssi < 0 ? e.rssi+'' : ''), ''+e.snr,
+		sg.insert(-1, e, [ '<small>'+seen+'<\/small>', ''+e.col, escapeHTML(''+e.ssid), mac, (e.rssi < 0 ? e.rssi+'' : ''), ''+e.snr,
 		          (e.qual < 0 ? '' : '<small>'+e.qual+'<\/small><br><img src="bar'+MIN(MAX(Math.floor(e.qual / 12), 1), 6)+'.gif" id="bar_'+i+'" alt="">'),
-		          ''+e.control+'/'+e.channel, '<small>'+e.cap, '<\/small>'+e.rates], false);
+		          escapeHTML(''+e.control)+'/'+e.channel, '<small>'+e.cap, '<\/small>'+e.rates], false);
 	}
 	drawBaseCoordinates();
 	s = '';

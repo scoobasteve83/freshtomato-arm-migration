@@ -475,6 +475,10 @@ table.tomato-grid tr.odd {
 	background-color: var(--tomato-panel-background);
 }
 
+#log-table tr.odd.pre-ntp td {
+	background-image: linear-gradient(rgba(255, 0, 0, 0.06), rgba(255, 0, 0, 0.06));
+}
+
 table.bwmg tr td,
 table.tomato-grid tr td {
 	font-size: inherit !important;
@@ -785,7 +789,8 @@ table.fields tr td {
 	width: 140px;
 }
 
-.fields input[type="button"]:first-child {
+.fields input[type="button"]:first-child,
+.fields input.file-picker-button {
 	margin-left: 0px;
 }
 
@@ -2505,6 +2510,10 @@ td.adblock-td2 {
 .clear-search-btn {
 	top: 51%;
 	font-size: 26px;
+}
+
+#pingb, #ping-save-label {
+	margin-left: 20px;
 }
 
 /* SVG */

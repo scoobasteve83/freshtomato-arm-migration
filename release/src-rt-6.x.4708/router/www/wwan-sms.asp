@@ -14,9 +14,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Status: WWAN SMS</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -31,9 +31,14 @@ var ref = new TomatoRefresh('wwansms.cgi', 'mwan_num='+wannum_selection, 10, 'ww
 
 ref.refresh = function(text) {
 	try {
-		eval(text);
+		if (/^\s*wwansms_error\s*=/.test(text)) wwansms_error = decodeText(text+';', 'wwansms_error');
+		else {
+			wwansms = decodeText(text, 'wwansms');
+			wwansms_error = '';
+		}
 	}
 	catch (ex) {
+		return;
 	}
 	smsGrid.removeAllData();
 	smsGrid.populate();
@@ -57,7 +62,7 @@ smsGrid.populate = function() {
 	error_div = E('notice');
 	if (wwansms_error) {
 		error_div.style.display = 'inline-block';
-		error_div.innerHTML = '<b>Error occurred!<\/b><br><br>Error message: '+wwansms_error;
+		error_div.innerHTML = '<b>Error occurred!<\/b><br><br>Error message: '+escapeHTML(''+wwansms_error);
 	}
 	else {
 		error_div.style.display = 'none';

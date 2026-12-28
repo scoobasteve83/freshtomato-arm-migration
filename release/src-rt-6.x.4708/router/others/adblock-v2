@@ -4,13 +4,16 @@
 
 . nvram_ops
 
-ver="v2.72b - 04/23" # rs232
+ver="v2.72k - 11/17" # rs232, pedro
 PID=$$
 pidfile="/var/run/adblock.pid"
+lockdir="/var/run/adblock.lock"
+lockHeld=0
 export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/home/root
 pre=$(date +%s)
 alias only="sed -e 's/^[ \t]*//' | grep -Ev '^($|#|!)' | sort"
 DELAY=0
+hold=30
 
 hashblack() {
 	hb="=B+ $(NG adblock_blacklist | tr '>' '\n' | grep -E ^1 | cut -d/ -f3- | sort | cut -f1 -d'<') $(NG adblock_enable) $(NG adblock_path) $(NG adblock_limit) =BC+ $(NG adblock_blacklist_custom | only ) =BCF+"
@@ -36,17 +39,131 @@ DNS_TIME="/tmp/dnsmasq.time"
 
 dnsrestart() { pr=$(cat /proc/uptime | cut -f1 -d' ') ; service dnsmasq restart &>/dev/null && { echo $(cat /proc/uptime | cut -f1 -d ' ' ) $pr | awk '{print $1 - $2 "s"}' > ${DNS_TIME} ; [ ${LOGL} -ge 6 -a -f ${DNS_TIME} ] && { sleep 1; logi "dnsmasq restart time = $(cat $DNS_TIME)" ;} ;} ;}
 
-( [ -f $pidfile ] && [ $# -eq 0 -o $1 == start -o $1 == update -o $1 == delay ] ) && {
-	# If the pidfile is older than $hold min this is very likely and issue = remove it.
-	[ $((($(date +%s) - $(date -r ${pidfile} +%s))/60)) -gt $hold ] && {
-		rm -f $pidfile
-		for process in $(ps | grep [a]dblock | grep -v "status\|$PID" | awk '{print $1}'); do (kill -9 $process) &>/dev/null ; done
-		dnsrestart
-	}
-	logn "Adblock/DNS-filtering is already loading. Skipping call..."
-	echo "Adblock/DNS-filtering is already loading. Skipping call..."
-	exit
+adblockPidIsRunning() {
+	case "$1" in
+		''|0|*[!0-9]*) return 1 ;;
+	esac
+	[ "$1" != "$PID" ] || return 1
+	[ -r "/proc/$1/cmdline" ] || return 1
+	# Accept both the firmware's adblock and locally named test copies.
+	tr '\000' '\n' < "/proc/$1/cmdline" 2>/dev/null |
+		grep -Eq '(^|/)(adblock|adblock-v2[^/]*)$'
 }
+
+adblockProcStart() {
+	# /proc/PID/stat field 22 is starttime; fields 1-2 contain pid/comm.
+	# Remove through the last ")" so spaces inside comm do not shift fields.
+	[ -r "/proc/$1/stat" ] || return 1
+	sed 's/^.*) //' "/proc/$1/stat" 2>/dev/null | awk '{print $20}'
+}
+
+adblockLockOwnerAlive() {
+	case "$1" in ''|0|*[!0-9]*) return 1 ;; esac
+	case "$2" in ''|0|*[!0-9]*) return 1 ;; esac
+	[ "$(adblockProcStart "$1")" = "$2" ]
+}
+
+releaseAdblockLock() {
+	[ "$lockHeld" -eq 1 ] || return 0
+	# Only the original owner is allowed to remove the shared PID/lock.
+	read lockPid lockStart < "$lockdir/owner" 2>/dev/null || return 0
+	[ "$lockPid" = "$PID" ] && [ "$lockStart" = "$myStart" ] || return 0
+	rm -f "$pidfile" "$lockdir/owner"
+	rmdir "$lockdir" 2>/dev/null
+	lockHeld=0
+}
+
+acquireAdblockLock() {
+	myStart=$(adblockProcStart "$PID")
+	[ -n "$myStart" ] || { loge "Cannot read own process starttime; refusing update."; return 1; }
+
+	# Compatibility with old firmware processes which do not use lockdir.
+	if [ -f "$pidfile" ] && [ ! -d "$lockdir" ]; then
+		legacyPid=$(cat "$pidfile" 2>/dev/null)
+		if adblockPidIsRunning "$legacyPid"; then
+			logn "Adblock/DNS-filtering is already loading (legacy PID $legacyPid). Skipping call..."
+			return 1
+		fi
+		logw "Removing orphaned legacy Adblock PID file ($legacyPid)."
+		rm -f "$pidfile" || return 1
+	fi
+
+	lockAttempts=0
+	while [ "$lockAttempts" -lt 3 ]; do
+		lockAttempts=$((lockAttempts + 1))
+		if mkdir "$lockdir" 2>/dev/null; then
+			if ! printf '%s %s\n' "$PID" "$myStart" > "$lockdir/owner"; then
+				rmdir "$lockdir" 2>/dev/null
+				loge "Unable to write Adblock lock owner."
+				return 1
+			fi
+			lockHeld=1
+			if ! printf '%s\n' "$PID" > "$pidfile"; then
+				loge "Unable to create Adblock PID file."
+				releaseAdblockLock
+				return 1
+			fi
+			trap 'releaseAdblockLock' EXIT
+			trap 'exit 129' HUP
+			trap 'exit 130' INT
+			trap 'exit 143' TERM
+			return 0
+		fi
+
+		[ -d "$lockdir" ] || {
+			loge "Cannot create Adblock lock directory $lockdir."
+			return 1
+		}
+		lockPid="" lockStart=""
+		read lockPid lockStart < "$lockdir/owner" 2>/dev/null || :
+		if adblockLockOwnerAlive "$lockPid" "$lockStart"; then
+			logn "Adblock/DNS-filtering is already loading (PID $lockPid). Skipping call..."
+			return 1
+		fi
+
+		# A newly created, not-yet-populated lock must not be stolen.
+		lockAge=$(( $(date +%s) - $(date -r "$lockdir" +%s) ))
+		[ "$lockAge" -ge 5 ] || {
+			logw "Adblock lock is initializing or ambiguous; refusing concurrent update."
+			return 1
+		}
+
+		# An orphaned lock can be removed without killing any process or
+		# restarting dnsmasq. Rename before deletion to avoid path reuse.
+		staleLock="${lockdir}.stale.${PID}"
+		[ ! -e "$staleLock" ] || {
+			loge "Cannot recover Adblock lock: stale cleanup path already exists."
+			return 1
+		}
+		if mv "$lockdir" "$staleLock" 2>/dev/null; then
+			logw "Recovered orphaned Adblock lock (previous PID ${lockPid:-unknown})."
+			rm -rf "$staleLock"
+			rm -f "$pidfile"
+		else
+			logw "Adblock lock changed during recovery; refusing update."
+			return 1
+		fi
+	done
+	loge "Unable to acquire Adblock lock after stale recovery."
+	return 1
+}
+
+stopRunningAdblock() {
+	adpid=$(cat "$pidfile" 2>/dev/null)
+	adblockPidIsRunning "$adpid" || return 0
+	logn "Stopping running Adblock process $adpid"
+	kill -9 "$adpid" 2>/dev/null
+}
+
+# Lock only commands that may rebuild or start a list, not read-only GUI status.
+case "$1" in
+	''|start|update|delay)
+		acquireAdblockLock || {
+			echo "Adblock update skipped: another instance or an ambiguous lock is present."
+			exit 1
+		}
+		;;
+esac
 
 ( ls -1tr /tmp/adblock.debug.output.* | head -n -10 | while read file; do rm -f $file; done ) 2>/dev/null # Keep maximum 10 debug files
 
@@ -54,22 +171,33 @@ USERAGENT="Mozilla/5.0 (X11; Linux x86_64; rv:10.0) Gecko/20100101 Firefox/109.0
 [ $LOGL -eq 7 ] && Q=" " || Q="-q"
 alias yget="wget --no-check-certificate -T 15 $Q -U \"$USERAGENT\" --header \"Cache-Control: no-cache\""
 
-alias domain="sed 's/[#!].*//' | grep -Eo '((([a-zA-Z]{1,2})|([0-9]{1,2})|([a-zA-Z0-9]{1,2})|([a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]))\.)+[a-zA-Z]{2,6}'| grep -vEi '\.gif$|\.jpe?g$|\.png$|\.jsp?$|\.css$|\.ico$|\.aspx?$|\.php$|\.cer$|\.cfm$|\.cgi$|\.x?html?$|\.py$|\.rss$|\.vb$|\.sh$|\.json$'"
+alias domain="sed 's/[#!].*//' | sed -E 's#(https?://[^/?[:space:]]*)[/?][^[:space:]]*#\1#g' | grep -Eo '((([a-zA-Z]{1,2})|([0-9]{1,2})|([a-zA-Z0-9]{1,2})|([a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]))\.)+([a-zA-Z]{2,63}|xn--[a-zA-Z0-9-]{1,59})'| grep -vEi '\.gif$|\.jpe?g$|\.png$|\.jsp?$|\.css$|\.ico$|\.aspx?$|\.php$|\.cer$|\.cfm$|\.cgi$|\.x?html?$|\.rss$|\.vb$|\.json$'"
 alias notin="grep -Ev '^#.*|^!.*|^::|^\s*?$|^([a-f0-9:]+:+)+[a-f0-9]+'"
 alias number="sed ':a;s/\B[0-9]\{3\}\>/,&/;ta'"
-hold=30
 [ $(NG adblock_path | wc -c) -gt 0 ] && {
 	NG adblock_path | grep -Eq '^/jffs' && logw "Custom path is pointing to JFFS, this is not ideal. Consider using alternative storages like USB/CIFS/etc."
 	DPATH="$(NG adblock_path | sed 's/\/$//')/adblock" ; mkdir -p "$DPATH"; } || DPATH="/etc"
 
-sizeLimit=$(NG adblock_limit)
-setlimit() {
-	[ $(NG adblock_limit | wc -c ) -le 1 ] && {
-		NS adblock_limit=$(echo $(($(cat /proc/meminfo | grep MemTotal | awk '{print $2}') * $([ $DPATH == '/etc' ] && echo 650 || echo 1000) / 10)))
-		NC
-		logi "The nvram adblock_limit variable is now reset to the default value of $(NG adblock_limit)"
-	}
+readlimit() {
 	sizeLimit=$(NG adblock_limit)
+
+	# Treat only a positive decimal integer as a configured byte limit.
+	# Empty, zero, malformed and out-of-range values are "not configured".
+	case "$sizeLimit" in
+		''|*[!0-9]*) sizeLimit="" ;;
+		*) [ "$sizeLimit" -gt 0 ] 2>/dev/null || sizeLimit="" ;;
+	esac
+}
+
+readlimit
+setlimit() {
+	readlimit
+	[ -z "$sizeLimit" ] && {
+		sizeLimit=$(($(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo) * $([ "$DPATH" == '/etc' ] && echo 650 || echo 1000) / 10))
+		NS adblock_limit="$sizeLimit"
+		NC
+		logi "The nvram adblock_limit variable is now reset to the default value of $sizeLimit"
+	}
 }
 
 PREFIX="/tmp/adblock" ; mkdir -p $PREFIX && cd $PREFIX
@@ -97,10 +225,7 @@ white="\033[1;37m"
 grey="\033[0;5;238m"
 green="\033[48;2;32m"
 yellow="\033[48;2;33m"
-latest=0
 itest=0
-current=$(echo $ver | cut -c-6)
-UURL="https://bitbucket.org/rs232-/freshtomato-arm/downloads/adblock.rs232"
 extra="$(NG adblock_path | sed 's/\/$//')/adblock.extra" ; [ -s "$extra" ] && { [ $(ls -l $extra | cut -c4,7,10) != "xxx" ] && { chmod +x $extra ;} ; . "$extra"; }
 
 checkList() { # 0=fetch_local / 1=download / 2=issues / 3=duplicated
@@ -150,20 +275,115 @@ checkList() { # 0=fetch_local / 1=download / 2=issues / 3=duplicated
 checkRam() {
 	# 0=Not-good-skip / 1=OK-proceed / 2=NoInfo
 	urinameh=$(echo "${4}".header)
-	freeram=$(( $(grep MemFree /proc/meminfo | awk '{print $2}') * 1024 )) # in Bits
-	listSize=$( [ -s "$PREFIX/${urinameh}" ] && { grep -Evi 'Content-Length: 0$'  "$PREFIX/${urinameh}" | grep -i 'Content-Length' | awk '{print $2}' ; } ) # in Bytes
-	[ -z $listSize ] && listSize=0
+
+	# Prefer the kernel's estimate of memory available without swapping.
+	# Older FreshTomato kernels may not expose MemAvailable, so fall back
+	# to reclaimable free/cache/buffer memory while excluding Shmem.
+	availableKb=$(awk '/^MemAvailable:/ { print $2; found=1; exit } END { if (!found) print 0 }' /proc/meminfo)
+	[ "$availableKb" -gt 0 ] || availableKb=$(awk '
+		/^MemFree:/  { free=$2 }
+		/^Buffers:/  { buffers=$2 }
+		/^Cached:/   { cached=$2 }
+		/^Shmem:/    { shmem=$2 }
+		END {
+			available=free + buffers + cached - shmem
+			if (available < 0) available=0
+			print available
+		}' /proc/meminfo)
+	freeram=$(( availableKb * 1024 )) # Bytes
+
+	# Redirect chains can contain multiple Content-Length headers. Use the
+	# final numeric value only; an absent size remains non-fatal.
+	listSize=$( [ -s "$PREFIX/${urinameh}" ] && {
+		grep -i 'Content-Length:' "$PREFIX/${urinameh}" | tr -d '\r' |
+		awk '$2 ~ /^[0-9]+$/ && $2 > 0 { size=$2 } END { if (size) print size }'
+	} )
+	[ -z "$listSize" ] && listSize=0
+
 	logd "[$1] checkRam(X) - list header content assessment"
-	[ $listSize -eq 0 ] && { logd "[$1] checkRam(X0) = The list headers don't provide enough info to perform a proper check. Skipping the checkRam() and proceed"; RTN=0; } || RTN=255
+	[ "$listSize" -eq 0 ] && { logd "[$1] checkRam(X0) = The list headers don't provide enough info to perform a proper check. Skipping the checkRam() and proceed"; RTN=0; } || RTN=255
 	rtn
+
+	# Keep the existing v2 sizing policy: projected content plus 20%
+	# processing headroom must remain below adblock_limit.
+	currentSize=0
+	[ -f "$TM" ] && currentSize=$(wc -c < "$TM")
+	requiredSize=$(( currentSize + listSize ))
+	requiredSize=$(( requiredSize + requiredSize / 5 ))
+
 	logd "[$1] checkRam(Y) - listSize Vs sizeLimit"
-	[ -f $TM ] && { [ $(( ( $(echo $(wc -c < $TM)) + $listSize ) * (100 + 20) / 100 )) -lt $sizeLimit ] && RTN=255 || { loge "[$1] checkRam(Y1) = listSize Vs sizeLimit = Low confidence this list would fit within the sizeLimit. Skipping it..."; RTN=1; } ; } # 20% extra is allowed
-	rtn
-	logd "[$1] checkRam(Z) - listSize Vs free RAM"
-	[ -z ${listSize} ] && { logd "[$1] checkRam(Z1) - Header Content Lenght missing, unable to conclude negatively, proceed"; RTN=1; } || {
-		[ $(( $freeram )) -gt $(( $listSize / 100 )) ] && { logd "[$1] checkRam(Z0) = The list should fit in RAM, proceeding"; RTN=0; } || { loge "[$1] checkRam(Z1) = Low confidence this list would fit in the free RAM. Skipping it..."; RTN=1; }
-		rtn
+	[ "$requiredSize" -lt "$sizeLimit" ] && RTN=255 || {
+		loge "[$1] checkRam(Y1) = listSize Vs sizeLimit = Low confidence this list would fit within the sizeLimit. Skipping it..."
+		RTN=1
 	}
+	rtn
+
+	# The list is processed mostly as a stream, so requiring multiples of
+	# its full size would be unnecessarily restrictive. Reserve the same
+	# 20% headroom already used by the blockfile sizing policy.
+	requiredRam=$(( listSize + listSize / 5 ))
+	logd "[$1] checkRam(Z) - listSize Vs available RAM"
+	[ "$freeram" -gt "$requiredRam" ] && {
+		logd "[$1] checkRam(Z0) = The list plus 20% processing headroom should fit in available RAM, proceeding"
+		RTN=0
+	} || {
+		loge "[$1] checkRam(Z1) = Insufficient available RAM: list requires about $(echo "$requiredRam"|number) Bytes including 20% headroom; $(echo "$freeram"|number) Bytes are available. Skipping it..."
+		RTN=1
+	}
+	rtn
+}
+
+# Lightweight diagnostics: log tmpfs pressure and intermediate file sizes.
+buildStats() {
+	local stage="$1" free_kb shmem_kb tmp_avail tmp_used tm_bytes tm_lines
+	# Only collect routine metrics when debug logging is enabled.
+	# Failures keep a one-off snapshot at ERROR priority.
+	case "$stage" in
+		failed:*) ;;
+		*) [ "$LOGL" -ge 7 ] || return 0 ;;
+	esac
+	free_kb=$(awk '/^MemFree:/ { print $2; exit }' /proc/meminfo)
+	shmem_kb=$(awk '/^Shmem:/ { print $2; exit }' /proc/meminfo)
+	tmp_used=$(df -k /tmp | awk 'NR==2 {print $3}')
+	tmp_avail=$(df -k /tmp | awk 'NR==2 {print $4}')
+	tm_bytes=0
+	tm_lines=0
+	[ -f "$TM" ] && {
+		tm_bytes=$(wc -c < "$TM")
+		tm_lines=$(wc -l < "$TM")
+	}
+	case "$stage" in
+		failed:*) loge "BUILD[$stage]: temp=${tm_bytes}B/${tm_lines}lines MemFree=${free_kb}KiB Shmem=${shmem_kb}KiB tmpfs_used=${tmp_used}KiB tmpfs_avail=${tmp_avail}KiB" ;;
+		*) logd "BUILD[$stage]: temp=${tm_bytes}B/${tm_lines}lines MemFree=${free_kb}KiB Shmem=${shmem_kb}KiB tmpfs_used=${tmp_used}KiB tmpfs_avail=${tmp_avail}KiB" ;;
+	esac
+}
+
+buildFailed() {
+	loge "BUILD FAILED at $1 (rc=$2). Keeping previous blockfile; no dnsmasq restart."
+	buildStats "failed:$1"
+	erroradd
+	return 1
+}
+
+# Fail closed before an operation needs another large tmpfs file.
+# The floor is deliberately conservative for 256 MiB routers with no swap.
+# These checks do not replace the kernel's memory allocator and cannot
+# eliminate brief allocation spikes inside an individual command.
+buildSpaceGuard() {
+	local stage="$1" extra_bytes="${2:-0}" free_kb memfree_kb need_kb
+	free_kb=$(df -Pk "$PREFIX" 2>/dev/null | awk 'NR==2 {print $4}')
+	memfree_kb=$(awk '/^MemFree:/ {print $2; exit}' /proc/meminfo)
+	case "$free_kb:$memfree_kb:$extra_bytes" in
+		*[!0-9:]*|:*|*::*|*:) buildFailed "space-stat:$stage" 1; return 1 ;;
+	esac
+	# 16 MiB tmpfs reserve, plus the expected temporary output.
+	need_kb=$(( (extra_bytes + 1023) / 1024 + 16384 ))
+	if [ "$free_kb" -lt "$need_kb" ] || [ "$memfree_kb" -lt 32768 ]; then
+		loge "BUILD GUARD[$stage]: tmpfs_free=${free_kb}KiB required=${need_kb}KiB MemFree=${memfree_kb}KiB (minimum 32768KiB)."
+		buildFailed "low-memory:$stage" 1
+		return 1
+	fi
+	return 0
 }
 
 download() {
@@ -268,9 +488,9 @@ download() {
 		adExit 5
 	fi
 
-	# If so proceed
+	# If so proceed. Keep the currently working FINAL in place until the
+	# replacement has been fully built and staged successfully.
 	COUNT=0
-	rm -f ${FINAL}
 	for i in $(echo "$BLACKLIST" | grep -Ev '^$' | tr " " "_" | tr ">" "\n"); do
 		ENBL=$(echo "$i" | cut -d "<" -f1)
 		URL=$(echo "$i" | cut -d "<" -f2 | sed -e 's/_$//' -e 's/^[ \t]*//')
@@ -354,7 +574,7 @@ download() {
 								erroradd
 							} || {
 								logi "[$COUNT][$SUBLIST][$u] Found $(echo $ENTRIES|number) entries"
-								parsefile "$D/${urinamed}.list" "$u" "$COUNT" "$SUBLIST"
+								parsefile "$D/${urinamed}.list" "$u" "$COUNT" "$SUBLIST" || return 1
 							}
 						}
 					done
@@ -366,13 +586,16 @@ download() {
 					erroradd
 				} || {
 					logi "[$COUNT][$URL] Found $(echo $ENTRIES|number) entries"
-					parsefile "$D/${uriname}.list" "$URL" "$COUNT"
+					parsefile "$D/${uriname}.list" "$URL" "$COUNT" || return 1
 				}
 			}
 		} || {
 			logi "[$COUNT][$URL][$uriname] Disabled."
 		}
 	done
+
+	buildStats "lists-extracted"
+	buildSpaceGuard "lists-extracted" 0 || return 1
 
 	# CUSTOM BLACKLIST
 	[ $(echo $CUSTOM | wc -c) -gt 2 ] && {
@@ -426,14 +649,14 @@ download() {
 
 	# Whitelist domains from list providers defined
 	logi "Whitelisting domains defined in Blacklist URL"
-	for i in $(echo $BLACKLIST | tr "<" "\n" | grep -E 'https?' | grep -Eo '((([a-zA-Z]{1,2})|([0-9]{1,2})|([a-zA-Z0-9]{1,2})|([a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]))\.)+[a-zA-Z]{2,6}\s*/\s*' | tr "/" " "); do
+	for i in $(echo $BLACKLIST | tr "<" "\n" | grep -E 'https?' | grep -Eo '((([a-zA-Z]{1,2})|([0-9]{1,2})|([a-zA-Z0-9]{1,2})|([a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]))\.)+([a-zA-Z]{2,63}|xn--[a-zA-Z0-9-]{1,59})\s*/\s*' | tr "/" " "); do
 		subsed="$subsed ${i}"
 	done
 
 	# Whitelist domains defined in Group-of-lists content
 	[[ -f $PREFIX/white.url ]] && {
 		logd "Whitelisting domains found in Group-of-lists URLs"
-		for i in $(grep -Eo '((([a-zA-Z]{1,2})|([0-9]{1,2})|([a-zA-Z0-9]{1,2})|([a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]))\.)+[a-zA-Z]{2,6}\s*/\s*' $PREFIX/white.url | tr "/" " "); do
+		for i in $(grep -Eo '((([a-zA-Z]{1,2})|([0-9]{1,2})|([a-zA-Z0-9]{1,2})|([a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]))\.)+([a-zA-Z]{2,63}|xn--[a-zA-Z0-9-]{1,59})\s*/\s*' $PREFIX/white.url | tr "/" " "); do
 			subsed="$subsed ${i}"
 		done
 	}
@@ -450,13 +673,94 @@ download() {
 	}
 	
 	# Remove references to localhost
-	subsed="$subsed ^localhost" # localhost to be fixed, used to be: "^address=\/localhost\/.*"
+	subsed="$subsed ^localhost$" # exact hostname only; do not whitelist unrelated localhost.* domains
 	[ $LOGL -eq 7 ] && echo $subsed >/tmp/adblock.subsed
 
-	# Whitelisting phase A = Removing whitelisted domains (full match) and formatting the file for dnsmasq
-	sed -i -e "/$(echo $subsed | sed 's/ /\\|/g')/d" -e '/^$/d' -e "s/.*/local=\/&\//" $TM 2>/dev/null
+	# Whitelisting phase A = Remove normal whitelist roots and their subdomains.
+	# Treat whitelist entries as domain data, not as regular expressions.
+	# Strict (%domain) entries are intentionally handled by phases B/C below.
+	echo "$subsed" | tr " " "\n" | grep -v '^%' | domain | sort -u > "$PREFIX/adblock.white"
+	[ -s "$PREFIX/adblock.white" ] && {
+		# awk writes a second file on the same tmpfs. Never start unless
+		# at least one complete input-sized copy plus the reserve fits.
+		buildSpaceGuard "whitelist-awk" "$(wc -c < "$TM")" || return 1
+		rm -f "$PREFIX/adblock.white.stats"
+		awk -v metrics="$PREFIX/adblock.white.stats" '
+		     NR == FNR { white[$0] = 1; next }
+		     {
+		       input++
+		       d = $0
+		       while (d != "") {
+		         if (d in white) {
+		           excluded++
+		           next
+		         }
+		         p = index(d, ".")
+		         if (p == 0)
+		           break
+		         d = substr(d, p + 1)
+		       }
+		       print
+		       emitted++
+		     }
+		     END {
+		       printf "%d %d %d\n", input, excluded, emitted > metrics
+		       close(metrics)
+		     }' "$PREFIX/adblock.white" "$TM" > "$TM1"
+		rc=$?
+		if [ "$rc" -ne 0 ]; then
+			buildFailed "whitelist-awk" "$rc"
+			return 1
+		fi
+		if ! read -r whitelist_input whitelist_excluded whitelist_emitted < "$PREFIX/adblock.white.stats"; then
+			buildFailed "whitelist-stats" 1
+			return 1
+		fi
+		written_lines=$(wc -l < "$TM1")
+		if [ "$whitelist_input" -ne "$((whitelist_excluded + whitelist_emitted))" ] ||
+		   [ "$written_lines" -ne "$whitelist_emitted" ]; then
+			loge "Whitelist mismatch: input=$whitelist_input excluded=$whitelist_excluded emitted=$whitelist_emitted written=$written_lines"
+			buildFailed "whitelist-counts" 1
+			return 1
+		fi
+		logd "Whitelist A: input=$whitelist_input excluded=$whitelist_excluded emitted=$whitelist_emitted"
+		mv -f "$TM1" "$TM"
+		rc=$?
+		if [ "$rc" -ne 0 ]; then
+			buildFailed "whitelist-mv" "$rc"
+			return 1
+		fi
+	}
+	rm -f "$PREFIX/adblock.white" "$PREFIX/adblock.white.stats"
+	# Phase A only removes matched domains; the next sed pass should
+	# preserve every remaining non-empty, non-localhost input line.
+	# The wrapper "local=/.../" adds eight bytes per retained line.
+	pre_sed_lines=$(wc -l < "$TM") || { buildFailed "whitelist-sed-input-stat" 1; return 1; }
+	pre_sed_bytes=$(wc -c < "$TM") || { buildFailed "whitelist-sed-input-size" 1; return 1; }
+	sed_removed=$(awk '/^$/ || /^localhost$/ { n++ } END { print n+0 }' "$TM") || {
+		buildFailed "whitelist-sed-input-count" 1
+		return 1
+	}
+	expected_sed_lines=$((pre_sed_lines - sed_removed))
+	# sed -i writes a new copy while the old one still occupies tmpfs.
+	# Estimate the expanded output, not merely the original input size.
+	projected_sed_bytes=$((pre_sed_bytes + expected_sed_lines * 8))
+	buildSpaceGuard "whitelist-sed" "$projected_sed_bytes" || return 1
+	sed -i -e '/^localhost$/d' -e '/^$/d' -e "s/.*/local=\\/&\\//" "$TM"
+	rc=$?
+	if [ "$rc" -ne 0 ]; then
+		buildFailed "whitelist-sed" "$rc"
+		return 1
+	fi
+	post_sed_lines=$(wc -l < "$TM") || { buildFailed "whitelist-sed-output-stat" 1; return 1; }
+	if [ "$post_sed_lines" -ne "$expected_sed_lines" ]; then
+		loge "Whitelist sed line mismatch: input=$pre_sed_lines removed=$sed_removed expected=$expected_sed_lines actual=$post_sed_lines"
+		buildFailed "whitelist-sed-counts" 1
+		return 1
+	fi
+	logd "Whitelist sed: input=$pre_sed_lines removed=$sed_removed emitted=$post_sed_lines"
 	# Whitelisting phase B = Add exceptions for whitelisted subdomains whose parent domain is blacklisted
-	whitish=$(echo $subsed | tr " " "\n" | grep -E '^[0-9a-z]|^%[0-9a-z]' | sed 's/^%//' | grep -E '^[^.]+\.([^.]+\.)+[^.]*$' | sort -u | while read k; do for p in $(w=$(echo $k | grep -Eo '\.\w.*+' | cut -c2-50) && cat $TM | grep "$w" | grep -Eo $w | sort -u ); do [ ! -z $k ] && { echo "$k";} ; done ;done)
+	whitish=$(echo $subsed | tr " " "\n" | grep -E '^[0-9a-z]|^%[0-9a-z]' | sed 's/^%//' | grep -E '^[^.]+\.([^.]+\.)+[^.]*$' | sort -u | while read k; do for p in $(w=$(echo "$k" | cut -d. -f2- | cut -c1-50) && grep -F "$w" "$TM" | grep -Fo "$w" | sort -u ); do [ ! -z "$k" ] && { echo "$k";} ; done ;done)
 	[ $LOGL -eq 7 ] && echo $whitish >/tmp/adblock.whitish
 	echo ${whitish} | grep -vq ^$ && { echo ${whitish} | tr " " "\n" | grep -v ^$ | while read l; do echo "server=/$l/#" >> $TM ; done ;}
 	# Whitelisting phase C = Handle strict whitelisted domains (don't allow any subdomain resolution)
@@ -464,20 +768,50 @@ download() {
 	[ $LOGL -eq 7 ] && echo $whitis >/tmp/adblock.whitis
 	echo ${whitis} | grep -vq ^$ && { echo ${whitis} | tr " " "\n" | while read l; do echo "local=/.$l/" >> $TM ; done ;}
 
+	buildStats "after-whitelist"
+
 	# DE-DUPLICATION
+	buildSpaceGuard "before-dedup" "$(wc -c < "$TM")" || return 1
 	logn "Removing duplicates"
 	pred=$(wc -l < $TM)
-	[ $DPATH != '/etc' ] && {
-		# Let's use external storage to halve the RAM needed for deduplication
-		mv -f $TM $D
-		awk '!seen[$0]++' $D/adblock.temp > $TM
-		rm -f $D/adblock.temp
-	} || {
-		# No external storage available? No problem we'll use what we have
-		awk '!seen[$0]++' $TM > $TM1 && mv -f $TM1 $TM
-	}
+	if [ "$DPATH" != '/etc' ]; then
+		# Keep the original input until awk has completed successfully.
+		mv -f "$TM" "$D/adblock.temp" || {
+			buildFailed "dedup-input-mv" "$?"
+			return 1
+		}
+		awk '!seen[$0]++' "$D/adblock.temp" > "$TM1"
+		rc=$?
+		if [ "$rc" -ne 0 ]; then
+			buildFailed "dedup-awk" "$rc"
+			return 1
+		fi
+		mv -f "$TM1" "$TM" || {
+			buildFailed "dedup-output-mv" "$?"
+			return 1
+		}
+		rm -f "$D/adblock.temp"
+	else
+		awk '!seen[$0]++' "$TM" > "$TM1"
+		rc=$?
+		if [ "$rc" -ne 0 ]; then
+			buildFailed "dedup-awk" "$rc"
+			return 1
+		fi
+		mv -f "$TM1" "$TM" || {
+			buildFailed "dedup-output-mv" "$?"
+			return 1
+		}
+	fi
+	buildStats "after-dedup"
 	redun=$(($pred - $(wc -l < $TM) ))
-	logi "Deduplication efficiency = $(printf "%.2f" $(( 10**2 * $redun * 100 / $pred ))e-2)"%" / $redun lines removed."
+	# Avoid 32-bit shell arithmetic overflow when processing large lists.
+	if [ "$pred" -gt 0 ]; then
+		efficiency=$(awk -v removed="$redun" -v total="$pred" 'BEGIN { printf "%.2f", (removed * 100) / total }')
+	else
+		efficiency="0.00"
+	fi
+	logi "Deduplication efficiency = ${efficiency}% / $redun lines removed."
 	# Applying sizeLimit
 	# Trim down to the hard limit (trim from the top) the adblock file
 	[ $(wc -c < $TM) -gt $sizeLimit	] && {
@@ -487,10 +821,25 @@ download() {
 		vi $TM -c ":1,${TRIM}d" -c ":wq"
 	}
 
-	# Cleaning after myself
-	[ $DPATH != '/etc' ] && cp -fp ${ADHEAD} ${D}
-	mv -f $TM $FINAL
-	rm -rf $PREFIX/*
+	buildStats "before-publish"
+	if [ "$DPATH" = '/etc' ]; then
+		buildSpaceGuard "before-publish" "$(wc -c < "$TM")" || return 1
+	else
+		buildSpaceGuard "before-publish" 0 || return 1
+	fi
+
+	# Publish only a complete replacement. Stage it on the destination
+	# filesystem first, then rename it into place so a failed copy/OOM does
+	# not destroy the previously working blockfile.
+	[ "$DPATH" != '/etc' ] && cp -fp "$ADHEAD" "$D"
+	if cp -fp "$TM" "$FINAL.new" && mv -f "$FINAL.new" "$FINAL"; then
+		rm -rf "$PREFIX"/*
+	else
+		rm -f "$FINAL.new"
+		loge "Unable to publish the new blockfile. Keeping the previous $FINAL in service."
+		erroradd
+		return 1
+	fi
 	# Final verification
 	[ -s "$FINAL" -a "$ENTRIES" -gt 0 ] || [ "$COUNT_CUSTOM" -ne 0 ] && {
 		logi "$FINAL is now populated with $(wc -l < $FINAL | number) lines in $(wc -c < $FINAL | number) Bytes"
@@ -521,7 +870,33 @@ parsefile() {
 	elif [ $(notin "$1" | head -500 | domain | wc -l ) -gt 0 ]; then
 		# Extract domains only
 		logi "[$3]$S[$2] Extracting domains..."
-		notin $1 | domain >> $TM
+		# Domain extraction appends data on tmpfs. Use the source byte size
+		# as a conservative output estimate; check BEFORE the large append.
+		buildSpaceGuard "before-extract-$3" "$(wc -c < "$1")" || return 1
+		# The first extraction creates $TM; do not read a nonexistent file.
+		before_bytes=0
+		if [ -f "$TM" ]; then
+			before_bytes=$(wc -c < "$TM") || {
+				buildFailed "extract-before-stat-$3" 1
+				return 1
+			}
+		fi
+		notin "$1" | domain >> "$TM"
+		parse_rc=$?
+		if [ ! -f "$TM" ]; then
+			buildFailed "extract-output-missing-$3" 1
+			return 1
+		fi
+		after_bytes=$(wc -c < "$TM") || {
+			buildFailed "extract-after-stat-$3" 1
+			return 1
+		}
+		logd "[$3]$S[$2] Extraction: $before_bytes -> $after_bytes bytes (pipeline-last-command-rc=$parse_rc)"
+		if [ "$parse_rc" -ne 0 ] || [ "$after_bytes" -lt "$before_bytes" ]; then
+			buildFailed "extract-$3" "$parse_rc"
+			return 1
+		fi
+		buildSpaceGuard "extract-$3" 0 || return 1
 	else
 		loge "[$3]$S[$2] List content not understood (unknown data). Skipping..."
 		erroradd
@@ -551,89 +926,153 @@ countdownDnsmasq() {
 	[ ! -z "$(ps | grep '[d]nsmasq.*async$' | awk '{print $2}')" -a "$(ps | grep '[d]nsmasq.*async$' | awk '{print $2}')" == "nobody" ] && echo 0 || echo 1 ;
 }
 
+discardFailedBlockfile() {
+	# Runtime recovery must not leave a rejected blockfile consuming storage
+	# or place it in $UNLOADED: that file is reserved for an intentional
+	# stop/start cache and would otherwise reload a known-problematic list.
+	rm -f "$FINAL" "$FINAL.probe" "$FINAL.recovery" "$FINAL.new"
+	[ "$DPATH" != '/etc' ] && rm -f /etc/dnsmasq.adblock
+}
+
+probeBlockfileOff() {
+	# Temporarily remove only the adblock include, without changing NVRAM.
+	# External-storage installs only need the /etc symlink removed; for the
+	# /etc case the file itself is moved aside on the same filesystem.
+	if [ "$DPATH" == '/etc' ]; then
+		mv -f "$FINAL" "$FINAL.probe" || return 1
+	else
+		rm -f /etc/dnsmasq.adblock
+	fi
+}
+
+probeBlockfileOn() {
+	if [ "$DPATH" == '/etc' ]; then
+		[ -s "$FINAL.probe" ] || return 1
+		mv -f "$FINAL.probe" "$FINAL" || return 1
+	else
+		rm -f /etc/dnsmasq.adblock
+		ln -s "$FINAL" /etc/dnsmasq.adblock 2>/dev/null || return 1
+	fi
+}
+
+discardProbedBlockfile() {
+	# probeBlockfileOff() may leave the large file as FINAL.probe on /etc,
+	# or as FINAL with only the /etc symlink removed on persistent storage.
+	discardFailedBlockfile
+}
+
 safeDnsmasqRestart() {
 	[ "$1" -eq 0 ] && { # Run only for update
 		logi "Checking $FINAL syntax"
-		# Case A = $FINAL syntax issue detected, log and exclude adblock until next reboot
-		[ -s $FINAL ] && {
-			dnsmasq --test -C $FINAL &>/tmp/adblock.dnsmasq.test && logi "No syntax errors found in $FINAL" || {
-				NS adblock_enable=0
+		# Case A = $FINAL syntax issue detected
+		[ -s "$FINAL" ] && {
+			dnsmasq --test -C "$FINAL" &>/tmp/adblock.dnsmasq.test && logi "No syntax errors found in $FINAL" || {
+				loge "Syntax error found in $FINAL. Removing the rejected generated blockfile without changing adblock_enable. More information can be found in /tmp/adblock.dnsmasq.test"
+				discardFailedBlockfile
 				dnsrestart
-				loge "Syntax error found in $FINAL. Adblock has been temporarily excluded from /etc/dnsmasq.conf to prevent dnsmasq issues. More information on this error can be found in /tmp/adblock.dnsmasq.test"
 				erroradd
 				return 1
 			}
 		}
 	}
-	SIZE=$(wc -l < $FINAL)
-	TRIM=$(echo $((( $SIZE / 100 ) * $TRIMPERC ))) # 5% of the entry filesize
-	# Case B = dnsmasq restart correctly, e.g. ignore the other conditions and exit
+
+	SIZE=$(wc -l < "$FINAL")
+	TRIM=$((SIZE * TRIMPERC / 100))
+	[ "$TRIM" -lt 1 ] && TRIM=1
+
+	# Case B = dnsmasq restarts normally with the complete blockfile.
 	logi "Invoking safeDnsmasqRestart()"
 	dnsrestart
-	# Case C = dnsmasq didn't change ownership to nobody within 20 secs. Attempt a file trim:
-	[ $(countdownDnsmasq) -eq 1 ] && {
-		i=0; while [ ! -z "$(ps | grep '[d]nsmasq.*async$' | awk '{print $2}')" -a "$(ps | grep '[d]nsmasq.*async$' | awk '{print $2}')" != "nobody" -a $i -lt 10 ]; do
-			# Attempts the trim maximum 10 times (up to 50% of the file)
-			i=$((i+1))
-			SIZEE=$(wc -l < $FINAL)
-			LINES=$((SIZEE-TRIM))
-			logw "Dnsmasq cannot handle $(echo $SIZEE | number) lines, they are still too many."
-			logn "Trimming down $FINAL by $(echo $TRIMPERC)% to $(echo $LINES | number) lines"
-			mv $FINAL "$FINAL.recovery"
-			vi "$FINAL.recovery" -c ":1,${TRIM}d" -c ":wq"
-			mv "$FINAL.recovery" $FINAL
-			dnsrestart
-			[ $(countdownDnsmasq) -eq 1 ] && continue || {
-				sizeLimit=$(wc -c < $FINAL)
-				NS adblock_limit=${sizeLimit}
-				NC
-				logi "safeDnsmasqRestart() successfully trimmed down $FINAL from $(echo $SIZE|number) to $(wc -l < $FINAL|number) lines. Now it should work."
-				return 0
-			}
-		done
-		# Case D = Shit happens; like for Case A, log and exclude adblock as a whole
-		[ $(countdownDnsmasq) -eq 1 ] && { # this is run only if 10x trim is not good enough
-			NS adblock_enable=0
-			dnsrestart
-			loge "safeDnsmasqRestart(). Something unexpected happened. Dnsmasq cannot run with adblock enabled. Adblock has been temporarily disabled."
-			erroradd
-			return
-		}
-	} || logi "safeDnsmasqRestart() completed smoothly with $FINAL = $(wc -l < $FINAL|number) lines in $(wc -c < $FINAL|number) Bytes."; return
-}
-
-upgrade_check() {
-	latest=$(yget -q -O - "$UURL" | grep -E '^ver=' | cut -c6-11)
-	echo "$latest"
-}
-
-upgrade() {
-	latest=$(upgrade_check)
-	[[ "$latest" != "$current" ]] && {
-		logo "New version detected. Upgrading..."
-		cat <<EOF > /tmp/upgrade_dblck.sh
-#!/bin/sh
-export PATH=/bin:/usr/bin:/sbin:/usr/sbin:/home/root:
-USERAGENT="Mozilla/5.0 (X11; Linux x86_64; rv:10.0) Gecko/20100101 Firefox/109.0"
-alias yget="wget --no-check-certificate -T 15 -q -U \"$USERAGENT\" --header \"Cache-Control: no-cache\""
-adblock stop
-mount | grep -q /usr/sbin/adblock && umount /usr/sbin/adblock
-[ -s "/tmp/new_adblock" ] && rm -f "/tmp/new_adblock" &>/dev/null
-yget "$UURL" -O- | tr -d "\r" > /tmp/new_adblock
-chmod +x /tmp/new_adblock
-mount --bind /tmp/new_adblock /usr/sbin/adblock
-echo "Upgrade completed. Now restarting from scratch..."
-adblock clear
-adblock update
-EOF
-		chmod +x /tmp/upgrade_dblck.sh
-		exec /tmp/upgrade_dblck.sh
+	[ "$(countdownDnsmasq)" -eq 0 ] && {
+		logi "safeDnsmasqRestart() completed smoothly with $FINAL = $(wc -l < "$FINAL"|number) lines in $(wc -c < "$FINAL"|number) Bytes."
+		return 0
 	}
+
+	# Do not assume every dnsmasq startup failure means that the blockfile is
+	# too large. First prove that dnsmasq can start when only adblock is
+	# excluded. If it still fails, trimming the list cannot fix that failure.
+	logo "Dnsmasq did not recover with the generated adblock list. Testing once without the adblock blockfile before attempting any trimming."
+	probeBlockfileOff || {
+		loge "Unable to temporarily exclude $FINAL for dnsmasq recovery diagnostics. Skipping destructive trimming."
+		erroradd
+		return 1
+	}
+
+	dnsrestart
+	[ "$(countdownDnsmasq)" -eq 1 ] && {
+		# The generated /etc/dnsmasq.conf now excludes adblock. Test that
+		# exact configuration to distinguish a parse/configuration failure
+		# (including possible Custom Configuration errors) from a runtime
+		# startup failure such as resource or bind problems.
+		if dnsmasq --test -C /etc/dnsmasq.conf &>/tmp/adblock.dnsmasq.config.test; then
+			loge "Dnsmasq also fails with adblock excluded, but /etc/dnsmasq.conf passes dnsmasq --test. This is a runtime/startup failure, not an adblock blockfile size failure. The list will not be trimmed."
+		else
+			loge "Dnsmasq also fails with adblock excluded and /etc/dnsmasq.conf fails dnsmasq --test. A dnsmasq configuration error (possibly Custom Configuration) is present. The adblock list will not be trimmed. Details: /tmp/adblock.dnsmasq.config.test"
+		fi
+		discardProbedBlockfile
+		erroradd
+		return 1
+	}
+
+	# A successful no-adblock restart may still have been a transient service
+	# failure. Restore the exact original blockfile and require it to fail a
+	# second time before modifying user data.
+	probeBlockfileOn || {
+		loge "Dnsmasq recovered without adblock, but the original blockfile could not be restored. Removing its recovery artifacts without changing adblock_enable."
+		discardProbedBlockfile
+		erroradd
+		return 1
+	}
+
+	dnsrestart
+	[ "$(countdownDnsmasq)" -eq 0 ] && {
+		logo "Dnsmasq recovered with the original adblock list on retry. No blockfile trimming was necessary."
+		return 0
+	}
+
+	# Case C = dnsmasq works without adblock but repeatedly fails with the
+	# unchanged, syntax-valid blockfile. A size/resource problem is now a
+	# reasonable diagnosis, so attempt the historical 5% recovery steps.
+	logo "Dnsmasq starts without adblock but repeatedly fails with the complete blockfile. Starting ${TRIMPERC}% trim recovery (maximum 10 attempts)."
+	i=0
+	while [ "$i" -lt 10 ]; do
+		i=$((i+1))
+		SIZEE=$(wc -l < "$FINAL")
+		[ "$SIZEE" -le 1 ] && break
+		[ "$TRIM" -ge "$SIZEE" ] && TRIM=$((SIZEE-1))
+		LINES=$((SIZEE-TRIM))
+		logw "Dnsmasq still cannot handle $(echo "$SIZEE" | number) lines."
+		logn "Recovery attempt $i/10: trimming $FINAL to $(echo "$LINES" | number) lines"
+
+		mv -f "$FINAL" "$FINAL.recovery" || break
+		vi "$FINAL.recovery" -c ":1,${TRIM}d" -c ":wq"
+		mv -f "$FINAL.recovery" "$FINAL" || break
+
+		dnsrestart
+		[ "$(countdownDnsmasq)" -eq 0 ] && {
+			FINAL_LINES=$(wc -l < "$FINAL")
+			REMOVED=$((SIZE-FINAL_LINES))
+			# Use awk floating-point arithmetic: BusyBox ash can overflow when
+			# multiplying large domain counts by 100 on 32-bit targets.
+			[ "$SIZE" -gt 0 ] && REMOVED_PCT=$(awk -v removed="$REMOVED" -v total="$SIZE" 'BEGIN { printf "%.0f", int(removed * 100 / total) }') || REMOVED_PCT=0
+			logo "Dnsmasq recovered after $i trim attempt(s): adblock list reduced from $(echo "$SIZE"|number) to $(echo "$FINAL_LINES"|number) lines (about ${REMOVED_PCT}% removed). Configured adblock_limit remains ${sizeLimit}."
+			return 0
+		}
+	done
+
+	# Case D = 10x recovery (or a trim operation itself) was not enough.
+	loge "safeDnsmasqRestart(): dnsmasq still cannot run with the recovered adblock list. Removing the rejected generated blockfile without changing adblock_enable."
+	discardFailedBlockfile
+	dnsrestart
+	erroradd
+	return 1
 }
 
 adExit() {
+	[ "$1" -eq 1 ] && stopRunningAdblock
 	rm -rf $PREFIX/*
-	rm -f $pidfile
+	# EXIT trap releases only a lock owned by this invocation.
+	[ "$1" -eq 1 ] && rm -f "$pidfile"
 	if [ $1 -eq 0 ]; then
 		[ $DPATH != '/etc' ] && {
 			rm -f /etc/dnsmasq.adblock
@@ -645,7 +1084,6 @@ adExit() {
 		[ $DPATH != '/etc' ] && rm -f /etc/dnsmasq.adblock
 		rm -f $CHK_FILE
 		dnsrestart
-		for process in $(ps | grep [a]dblock | grep -v "status\|$PID" | awk '{print $1}'); do (kill -9 $process) &>/dev/null ; done
 	elif [ $1 -eq 4 ]; then
 		[ $DPATH != '/etc' ] && rm -rf $DPATH/*
 		rm -rf /tmp/adblock.*
@@ -748,7 +1186,15 @@ Adblock calls today = $(grep -E $(date +%b)" "+$(date +%d|sed 's/^0*//') /var/lo
 Adblock config loaded = $(echo $(grep -q 'conf-file=/etc/dnsmasq.adblock' /etc/dnsmasq.conf && echo "Yes 🆗" || echo "No ⛔"))
 Adblock script activity = $(echo $([ -f "/var/run/adblock.pid" ] && { [ -f ${VRFY} ] && echo "👁️ Checking...<img src=\"spin.svg\" style=\"vertical-align:middle;height:7px;width:7px\">" || echo "🌀 Loading... $([ -s $TM ] && { wc -l < $TM | number ;}) domains / $([ -s $TM ] && { wc -c < $TM | number ;} ) Bytes <img src=\"spin.svg\" style=\"vertical-align:middle;height:7px;width:7px\">" ;} || echo "idle"))"
 	[ -s "$FINAL" -a $(grep 'conf-file=/etc/dnsmasq.adblock' /etc/dnsmasq.conf | wc -l) -eq 1 ] && {
-		filp=$(($(wc -c < $FINAL) * 100 / $([ $(echo $sizeLimit | wc -c 2>/dev/null ) -gt 0 ] && echo $sizeLimit || echo 99999999)))
+		# readlimit() already validates sizeLimit. An empty value means
+		# that the GUI limit was cleared and will be initialized on next run.
+		# Never pass an empty denominator to shell arithmetic.
+		if [ -n "$sizeLimit" ]; then
+			# Avoid 32-bit shell arithmetic overflow for blockfiles > ~21 MiB.
+			filp=$(awk -v bytes="$(wc -c < "$FINAL")" -v limit="$sizeLimit" 'BEGIN { printf "%.0f", int(bytes * 100 / limit) }')
+		else
+			filp=0
+		fi
 		lre=$(grep 'error' $ADHELPER | awk '{print $2}')
 		[ $lre -gt 0 ] && { echo "Last run errors = $lre ⚠️"; } || { echo "Last run errors = $lre"; }
 		echo -e "Last run processing time = $(grep 'runtime' $ADHELPER | cut -d: -f2)
@@ -810,7 +1256,6 @@ elif [ "$1" == "help" ]; then
   │     ${white}start${black}  Same as no parameter: will load        │
   │      ${white}stop${black}  Will unload the script                 │
   │    ${white}update${black}  Update lists while script is running   │
-  │   ${white}upgrade${black}  Upgrades the script to latest version  │
   │                                                   │
   │      ${white}test  example.com${black} Verify domain resolution   │
   │                                                   │  
@@ -826,18 +1271,8 @@ elif [ "$1" == "help" ]; then
   "
 	exit
 elif [ "$1" == "upgrade" ]; then
-	[ $# -eq 2 ] && { [ $2 == "silent" ] && {
-		upgrade
-		logi "Silent upgrade running..."
-		exit
-	}; }
-	latest=$(upgrade_check)
-	[[ "$latest" != "$current" ]] && {
-		echo -e "Current script version: ${yellow}$current${black} / Latest version: ${green}$latest${black}"
-		read -n1 -p ""$'Do you want to perform an upgrade?\ny/n\n' -s ans
-		[ $ans == "y" ] && upgrade || exit
-	} || echo -e "Already on the latest version = ${white}$latest${black}"
-	exit
+	echo "Feature Deprecated, reference Issue #347"
+	exit 0
 elif [ "$1" == "trace" ]; then
 	[ $(ls -1t /tmp/adblock.debug.output.* 2>/dev/null | wc -l ) -gt 0 ] && {
 		echo $(ls -1t /tmp/adblock.debug.output.* | head -n 1)
@@ -901,7 +1336,6 @@ elif [ "$1" == "snapshot" ]; then
 	exit
 elif [ "$1" == "update" -o "$1" == "start" -o "$1" == "delay" -o $# -eq 0 ]; then
 	if [ "$ENABLE" -eq "1" ]; then {
-		[ ! -f $pidfile ] && echo $PID > $pidfile
 		[ "$1" == "delay" ] && DELAY=1
 		[ $(NG adblock_blacklist | tr ">" "\n" | grep ^1 | wc -l) -gt 0 ] && {
 		[[ $(NP mwan_ckdst) -eq 1 && $(NG mwan_ckdst | tr ',' '\n' | domain | wc -l) -gt 0 ]] && { itarget=$(NG mwan_ckdst | tr ',' '\n' | domain | head -1); } || { itarget="google.com"; }
@@ -937,9 +1371,9 @@ elif [ "$1" == "update" -o "$1" == "start" -o "$1" == "delay" -o $# -eq 0 ]; the
 		[ "$1" == "update" ] && {
 			logn "Updating lists"
 			rm -f ${UNLOADED}
-			download
+			download || adExit 5
 		} || {
-			[ -s $UNLOADED ] && { mv $UNLOADED $FINAL ; logn "Using saved version of the blockfile for quick start-up" ; } || download
+			[ -s $UNLOADED ] && { mv $UNLOADED $FINAL ; logn "Using saved version of the blockfile for quick start-up" ; } || { download || adExit 5; }
 		}
 		cronAdd
 	}

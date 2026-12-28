@@ -12,14 +12,14 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Wireguard</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
 <script src="isup.jsx?_http_id=<% nv(http_id); %>"></script>
-<script src="tomato.js?rel=<% version(); %>"></script>
-<script src="wireguard.js?rel=<% version(); %>"></script>
-<script src="interfaces.js?rel=<% version(); %>"></script>
-<script src="qrcode.js?rel=<% version(); %>"></script>
-<script src="html5-qrcode.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
+<script src="wireguard.js?r=@GIT_HASH@"></script>
+<script src="interfaces.js?r=@GIT_HASH@"></script>
+<script src="qrcode.js?r=@GIT_HASH@"></script>
+<script src="html5-qrcode.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -245,18 +245,6 @@ function mapConfigToFields(event) {
 	if (config.interface.mtu)
 		E('_wg'+unit+'_mtu').value = config.interface.mtu;
 
-	if (config.interface.preup)
-		E('_wg'+unit+'_preup').value = config.interface.preup;
-
-	if (config.interface.postup)
-		E('_wg'+unit+'_postup').value = config.interface.postup;
-
-	if (config.interface.predown)
-		E('_wg'+unit+'_predown').value = config.interface.predown;
-
-	if (config.interface.postdown)
-		E('_wg'+unit+'_postdown').value = config.interface.postdown;
-
 	if (config.interface.keepalive)
 		E('_wg'+unit+'_ka').value = 25; /* default for keepalive, user may change */
 	else
@@ -325,6 +313,11 @@ function clearAllFields(unit) {
 }
 
 function validateConfig(config) {
+	if (config.has_exec_hooks) {
+		alert('This WireGuard configuration contains PreUp/PostUp/PreDown/PostDown commands. For security, executable hooks cannot be imported from a configuration file. Review and enter any required commands manually in the Scripts tab.');
+		return false;
+	}
+
 	if (!config.interface.privkey) {
 		alert('The interface requires a PrivateKey');
 		return false;
@@ -357,7 +350,8 @@ function mapConfig(contents) {
 	var unit = event.target.unit;
 	var config = {
 		'interface': {},
-		'peers': []
+		'peers': [],
+		'has_exec_hooks': false
 	}
 
 	var target;
@@ -422,28 +416,11 @@ function mapConfig(contents) {
 				target.table = value;
 				break;
 			case 'preup':
-				if (!target.preup)
-					target.preup = value;
-				else
-					target.preup = [target.preup, value].join('\n');
-				break;
 			case 'postup':
-				if (!target.postup)
-					target.postup = value;
-				else
-					target.postup = [target.postup, value].join('\n');
-				break;
 			case 'predown':
-				if (!target.predown)
-					target.predown = value;
-				else
-					target.predown = [target.predown, value].join('\n');
-				break;
 			case 'postdown':
-				if (!target.postdown)
-					target.postdown = value;
-				else
-					target.postdown = [target.postdown, value].join('\n');
+				/* wg-quick executes these values as shell commands. */
+				config.has_exec_hooks = true;
 				break;
 			case 'publickey':
 				target.pubkey = value;
@@ -627,7 +604,7 @@ StatusRefresh.prototype.initPage = function(delay, refresh) {
 StatusRefresh.prototype.refresh = function(text) {
 	var cmdresult;
 	var output;
-	eval(text);
+	cmdresult = decodeText(text);
 
 	if ((cmdresult == 'Unable to access interface: No such device\n') || (cmdresult == 'Unable to access interface: Protocol not supported\n'))
 		output = 'Wireguard device wg'+this.unit+' is down';
@@ -1427,7 +1404,7 @@ function updateStatus(unit) {
 	cmd.onCompleted = function(text, xml) {
 		var cmdresult;
 		var output;
-		eval(text);
+		cmdresult = decodeText(text);
 		if (cmdresult == 'Unable to access interface: No such device\n' || cmdresult == 'Unable to access interface: Protocol not supported\n') {
 			output = 'ERROR: Wireguard device wg'+unit+' does not exist!';
 		}
@@ -2179,7 +2156,7 @@ function init() {
 				{ title: 'Router &rarr; Peer Keepalive', name: t+'_ka', type: 'text', maxlen: 2, size: 4, suffix: '&nbsp;<small>0=disable, 10-99s range, 25 is a common setting<\/small>', value: nvram[t+'_ka'] },
 				{ title: 'Redirect Internet traffic', name: t+'_rgwr', type: 'select', options: [[1,'All'],[2,'Routing Policy'],[3,'Routing Policy (strict)']], value: nvram[t+'_rgwr'] },
 					{ title: 'Priority', indent: 2, name: t+'_prio', type: 'text', maxlen: 5, size: 5, placeholder: (100 + i), suffix: '&nbsp;<small>(1 - 32766) lower number = higher priority<\/small>', value: nvram[t+'_prio'] },
-					{ title: 'Import Config from File', indent: 2, custom: '<input type="file" class="import-file" id="'+t+'_config_file" accept=".conf" name="Browse File"><input type="button" id="'+t+'_config_import" value="Import" onclick="loadConfig('+i+')">' },
+					{ title: 'Import Config from File', indent: 2, custom: filePicker(t+'_config_file', 'Browse File', '.conf')+'<input type="button" id="'+t+'_config_import" value="Import" onclick="loadConfig('+i+')">' },
 				{ title: '', custom: '<div>Note: before importing the configuration, set the correct "Type of VPN" above.<\/div>' }
 			]);
 			W('<br><\/div>');
@@ -2248,6 +2225,7 @@ function init() {
 			/* scripts tab start */
 			W('<div id="'+t+'-wg-scripts">');
 			W('<div class="section-title">Custom Interface Scripts<\/div>');
+			W('<div class="fields"><div class="about"><b>Security warning:<\/b> These commands are executed directly as root when the WireGuard interface changes state. Only enter commands you understand and trust; do not blindly copy PreUp/PostUp/PreDown/PostDown entries from an untrusted configuration file.<\/div><\/div>');
 			createFieldTable('', [
 				{ title: 'Pre-Up Script', name: t+'_preup', type: 'textarea', placeholder: script_warn, value: nvram[t+'_preup'] },
 				{ title: 'Post-Up Script', name: t+'_postup', type: 'textarea', placeholder: script_warn, value: nvram[t+'_postup'] },

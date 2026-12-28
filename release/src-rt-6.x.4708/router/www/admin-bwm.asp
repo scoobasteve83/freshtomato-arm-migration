@@ -12,10 +12,10 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Admin: Bandwidth Monitoring</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
-<script src="admin-stats.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
+<script src="admin-stats.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -106,7 +106,7 @@ statsAdminSetup('rstats', 'bwm', 'Bandwidth Monitoring');
 <div class="section" id="restore-section">
 	<form id="restore-form" method="post" action="restorestats.cgi?_http_id=<% nv(http_id); %>&_what=bwm" enctype="multipart/form-data">
 		<div>
-			<input type="file" id="restore-name" name="restore-name">
+			<script>document.write(filePicker('restore-name', 'restore-name'));</script>
 			<input type="button" name="f_restore_button" id="restore-button" value="Restore" onclick="restoreButton()">
 		</div>
 	</form>

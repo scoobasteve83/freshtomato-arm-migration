@@ -53,6 +53,13 @@
 #define LOGMSG_NVDEBUG	"wan_debug"
 
 
+static void pppd_write_quoted(FILE *fp, const char *option, const char *value)
+{
+	fprintf(fp, "%s ", option);
+	f_write_quoted(fp, value, FWQUOTE_SPACE_CRLF);
+	fputc('\n', fp);
+}
+
 static int config_pppd(int wan_proto, int num, char *prefix)
 {
 	FILE *fp;
@@ -82,15 +89,20 @@ static int config_pppd(int wan_proto, int num, char *prefix)
 		logerr(__FUNCTION__, __LINE__, ppp_optfile);
 		return -1;
 	}
+	if (fchmod(fileno(fp), 0600) != 0) {
+		logerr(__FUNCTION__, __LINE__, ppp_optfile);
+		fclose(fp);
+		return -1;
+	}
 
 #ifdef TCONFIG_USB
 	if (wan_proto != WP_PPP3G)
 #endif
-		fprintf(fp, "user \"%s\"\n"		/* Don't rely on pap/chap secrets (useless) */
-		            "password \"%s\"\n"		/* Don't rely on pap/chap secrets (useless) */
-		            "lcp-echo-adaptive\n",	/* Suppress LCP echo-requests if traffic was received */
-		            prefix_nvram_get(prefix, "ppp_username", tmp, sizeof(tmp)),
-		            prefix_nvram_get(prefix, "ppp_passwd", tmp, sizeof(tmp)));
+	{
+		pppd_write_quoted(fp, "user", prefix_nvram_get(prefix, "ppp_username", tmp, sizeof(tmp))); /* Don't rely on pap/chap secrets (useless) */
+		pppd_write_quoted(fp, "password", prefix_nvram_get(prefix, "ppp_passwd", tmp, sizeof(tmp))); /* Don't rely on pap/chap secrets (useless) */
+		fprintf(fp, "lcp-echo-adaptive\n"); /* Suppress LCP echo-requests if traffic was received */
+	}
 
 	fprintf(fp, "unit %d\n"			/* unit as WAN NUM, let's try to have persistent names */
 	            "linkname %s\n"		/* link name for WAN ID */
@@ -146,10 +158,10 @@ static int config_pppd(int wan_proto, int num, char *prefix)
 		            prefix_nvram_get_int(prefix, "mtu", tmp, sizeof(tmp)),
 		            prefix_nvram_get_int(prefix, "mtu", tmp, sizeof(tmp)));
 		if ((p = prefix_nvram_get(prefix, "ppp_service", tmp, sizeof(tmp))) && (*p))
-			fprintf(fp, "rp_pppoe_service '%s'\n", p);
+			pppd_write_quoted(fp, "rp_pppoe_service", p);
 
 		if ((p = prefix_nvram_get(prefix, "ppp_ac", tmp, sizeof(tmp))) && (*p))
-			fprintf(fp, "rp_pppoe_ac '%s'\n", p);
+			pppd_write_quoted(fp, "rp_pppoe_ac", p);
 
 		if (prefix_nvram_match(prefix, "ppp_mlppp", "1", tmp, sizeof(tmp)))
 			fprintf(fp, "mp\n"); /* Enable multilink operation */
@@ -163,6 +175,12 @@ static int config_pppd(int wan_proto, int num, char *prefix)
 
 		if ((cfp = fopen(ppp3g_chatfile, "w")) == NULL) {
 			logerr(__FUNCTION__, __LINE__, ppp3g_chatfile);
+			return -1;
+		}
+		if (fchmod(fileno(cfp), 0600) != 0) {
+			logerr(__FUNCTION__, __LINE__, ppp3g_chatfile);
+			fclose(cfp);
+			fclose(fp);
 			return -1;
 		}
 		fprintf(cfp, "ABORT \"NO CARRIER\"\n"
@@ -211,9 +229,9 @@ static int config_pppd(int wan_proto, int num, char *prefix)
 		            ppp3g_chatfile);
 
 		if (strlen(nvram_get(strlcat_r(prefix, "_ppp_username", tmp, sizeof(tmp)))) > 0)
-			fprintf(fp, "user \"%s\"\n", nvram_get(strlcat_r(prefix, "_ppp_username", tmp, sizeof(tmp))));
+			pppd_write_quoted(fp, "user", nvram_get(strlcat_r(prefix, "_ppp_username", tmp, sizeof(tmp))));
 		if (strlen(nvram_get(strlcat_r(prefix, "_ppp_passwd", tmp, sizeof(tmp)))) > 0)
-			fprintf(fp, "password \"%s\"\n", nvram_get(strlcat_r(prefix, "_ppp_passwd", tmp, sizeof(tmp))));
+			pppd_write_quoted(fp, "password", nvram_get(strlcat_r(prefix, "_ppp_passwd", tmp, sizeof(tmp))));
 
 		/* Clear old gateway */
 		if (strlen(prefix_nvram_get(prefix, "gateway", tmp, sizeof(tmp))) > 0)
@@ -286,7 +304,7 @@ static void stop_ppp(char *prefix)
 #endif
 
 	for (i = 1; i <= mwan_num; i++) {
-		sprintf(ifname, (i == 1 ? "wan" : "wan%u"), i);
+		snprintf(ifname, sizeof(ifname), (i == 1 ? "wan" : "wan%u"), i);
 		if (get_wanx_proto(ifname) == WP_L2TP) {
 			not_allwan_l2tp = 0;
 			break;
@@ -544,7 +562,7 @@ static int config_l2tp(void) /* shared xl2tpd.conf for all WAN */
 
 	/* LACS */
 	for (i = 1; i <= mwan_num; ++i) {
-		get_wan_prefix(i, ifname);
+		get_wan_prefix(i, ifname, sizeof(ifname));
 		if (!strcmp(prefix_nvram_get(ifname, "proto", tmp, sizeof(tmp)), "l2tp")) {
 			snprintf(ppp_optfile, sizeof(ppp_optfile), "/tmp/ppp/%s_options", ifname);
 
@@ -951,6 +969,9 @@ void start_wan_if(char *prefix)
 		break;
 	}
 
+	/* Monitor physical carrier for Ethernet DHCP WANs. */
+	start_wanlink(prefix);
+
 	/* Get current WAN hardware address */
 	strlcpy(ifr.ifr_name, wan_ifname, IFNAMSIZ);
 	if (ioctl(sd, SIOCGIFHWADDR, &ifr) == 0)
@@ -978,7 +999,7 @@ void start_wan(void)
 	}
 	else {
 		for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
-			get_wan_prefix(wan_unit, prefix);
+			get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 			start_wan_if(prefix);
 			logmsg(LOG_DEBUG, "*** MultiWAN: %s: (unit: %d), prefix = %s", __FUNCTION__, wan_unit, prefix);
 		}
@@ -1184,7 +1205,7 @@ void start_wan_done(char *wan_ifname, char *prefix)
 	/*
 	 * FIX boot with only secondary etc wan active (assume current wan is primary if previous is not up)
 	 */
-	get_wan_prefix(nvram_get_int("wan_primary"), pw); /* Get current primary wan name */
+	get_wan_prefix(nvram_get_int("wan_primary"), pw, sizeof(pw)); /* Get current primary wan name */
 	if (!check_wanup(pw)) { /* If primary wan offline, set current as primary */
 		snprintf(tmp, sizeof(tmp), "%d", get_wan_unit(prefix));
 		nvram_set("wan_primary", tmp);
@@ -1292,8 +1313,10 @@ void start_wan_done(char *wan_ifname, char *prefix)
 #endif
 		}
 
+#ifdef TCONFIG_UPNP
 		stop_upnp();
 		start_upnp();
+#endif /* TCONFIG_UPNP */
 		start_bwlimit();
 	} /* is_primary */
 
@@ -1311,12 +1334,14 @@ void stop_wan_if(char *prefix)
 
 	char tmp[100];
 
+#ifdef TCONFIG_UPNP
 	int mwan_num = mwan_active_num();
 
 	if ((strcmp(prefix, "wan") == 0) && (mwan_num <= 1)) { /* check for "wan" prefix AND zero/one active wan */
 		stop_upnp();
 		logmsg(LOG_DEBUG, "*** %s: stop miniupnp (Case: Single-WAN)", __FUNCTION__);
 	}
+#endif /* TCONFIG_UPNP */
 
 	mwan_table_del(prefix);
 
@@ -1330,6 +1355,7 @@ void stop_wan_if(char *prefix)
 #endif
 
 	/* Kill any WAN client daemons or callbacks */
+	stop_wanlink(prefix);
 	stop_redial(prefix);
 	stop_l2tp(prefix); /* Special case for xl2tpd */
 	stop_ppp(prefix); /* One for all */
@@ -1394,7 +1420,9 @@ void stop_wan(void)
 	stop_tinc();
 #endif
 	stop_bwlimit();
+#ifdef TCONFIG_UPNP
 	stop_upnp(); /* miniupnp - case: stop always (x wan(s)/restart) */
+#endif /* TCONFIG_UPNP */
 
 #ifdef TCONFIG_OPENVPN
 	stop_ovpn_all();
@@ -1417,7 +1445,7 @@ void stop_wan(void)
 	clear_resolv();
 
 	for (i = 1; i <= mwan_num; i++) {
-		get_wan_prefix(i, buf);
+		get_wan_prefix(i, buf, sizeof(buf));
 		stop_wan_if(buf);
 	}
 

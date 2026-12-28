@@ -1,6 +1,6 @@
 /*
 * proc-llist.h
-* Copyright (c) 2009, 2020 Red Hat Inc.
+* Copyright (c) 2009, 2020, 2026 Red Hat Inc.
 * All Rights Reserved.
 *
 * This software may be freely redistributed and/or modified under the
@@ -26,7 +26,9 @@
 #define PROC_HEADER
 
 #include "config.h"
+#include <stdbool.h>
 #include <sys/types.h>	/* Ensure types in _lnode are defined on all systems */
+#include "gcc-attributes.h"
 
 
 /* This is the node of the linked list. Any data elements that are per
@@ -38,26 +40,26 @@ typedef struct _lnode{
   char *cmd;		// command run by user
   unsigned long inode;	// inode of socket
   char *capabilities;	// Text of partial capabilities
-  char *bounds;		// Text for bounding set
-  char *ambient;	// Text for ambient set
+  bool bounds;		// Show the bounding set marker
+  bool ambient;		// Show the ambient set marker
   struct _lnode* next;	// Next node pointer
 } lnode;
 
-/* This is the linked list head. Only data elements that are 1 per
- * event goes here. */
 typedef struct {
-  lnode *head;		// List head
-  lnode *cur;		// Pointer to current node
-  unsigned int cnt;	// How many items in this list
+	lnode *head;
+	lnode *tail;
 } llist;
 
-void list_create(llist *l);
-static inline lnode *list_get_cur(llist *l) { return l->cur; }
-void list_append(llist *l, lnode *node);
-void list_clear(llist* l);
+/* Append takes ownership of the node and its strings. */
+void list_append(llist *l, lnode *node)
+	__attr_access ((__read_write__, 1))
+	__attr_access ((__read_write__, 2));
+void list_clear(llist *l)
+	__attr_access ((__read_write__, 1));
 
-/* Given a message type, find the matching node */
-lnode *list_find_inode(llist *l, unsigned long i);
+/* Find the first matching socket owner at or after the given node. */
+const lnode *list_find_inode(const lnode *node, unsigned long inode)
+	__attr_access ((__read_only__, 1))
+	__attribute_pure__;
 
 #endif
-

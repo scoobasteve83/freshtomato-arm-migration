@@ -6,20 +6,20 @@
 	For use with Tomato Firmware only.
 	No part of this file may be used without permission.
 	MMC admin module by Augusto Bott
-	Modified by Tomasz S�odkowicz for SDHC/MMC driver v2.0.1
+	Modified by Tomasz Słodkowicz for SDHC/MMC driver v2.0.1
 -->
 <html>
 <head>
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Admin: SDHC/MMC</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <!-- / / / -->
 
-<script src="debug.js?rel=<% version(); %>"></script>
+<script src="debug.js?r=@GIT_HASH@"></script>
 
 <script>
 

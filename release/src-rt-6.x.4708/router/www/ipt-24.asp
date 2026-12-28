@@ -16,19 +16,19 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] IP Traffic: Last 24 Hours</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 <script src="wireless.jsx?_http_id=<% nv(http_id); %>"></script>
-<script src="bwm-hist.js?rel=<% version(); %>"></script>
-<script src="interfaces.js?rel=<% version(); %>"></script>
+<script src="bwm-hist.js?r=@GIT_HASH@"></script>
+<script src="interfaces.js?r=@GIT_HASH@"></script>
 
 <script>
 //	<% jsdefaults(); %>
 //	<% devlist(); %>
 </script>
 
-<script src="bwm-common.js?rel=<% version(); %>"></script>
+<script src="bwm-common.js?r=@GIT_HASH@"></script>
 
 <script>
 var cprefix = 'ipt_';
@@ -55,7 +55,7 @@ ref.refresh = function(text) {
 		this.refreshTime = 1500;
 		speed_history = {};
 		try {
-			eval(text);
+			speed_history = decodeData(text, 'o:speed_history').speed_history;
 
 			var i;
 			for (i in speed_history) {

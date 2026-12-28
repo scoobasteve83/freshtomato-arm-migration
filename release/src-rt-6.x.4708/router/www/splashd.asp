@@ -15,9 +15,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Captive Portal</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -177,7 +177,7 @@ function init() {
 <div class="section" id="upload-section">
 	<form id="upload-form" method="post" action="uploadsplash.cgi?_http_id=<% nv(http_id); %>" enctype="multipart/form-data">
 		<div>
-			<input type="file" id="upload-name" name="upload_name">
+			<script>document.write(filePicker('upload-name', 'upload_name'));</script>
 			<input type="button" name="f_upload_button" id="upload-button" value="Upload" onclick="uploadButton()">
 		</div>
 	</form>

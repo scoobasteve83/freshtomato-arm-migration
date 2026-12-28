@@ -19,6 +19,7 @@
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <vector>
 #else
 #include <stdbool.h> // bool
 #endif
@@ -55,6 +56,9 @@ struct tr_torrent;
 struct tr_torrent_metainfo;
 struct tr_variant;
 
+// Interop contract, shared with separately-built clients. A third-party RPC client works
+// against all of them only while they spell these the same way.
+// `libtransmission-app/interop-names.h` inventories every such name, in that header and this one.
 #define TR_RPC_SESSION_ID_HEADER "X-Transmission-Session-Id"
 #define TR_RPC_RPC_VERSION_HEADER "X-Transmission-Rpc-Version"
 
@@ -118,6 +122,12 @@ enum : int8_t
 /** @brief buffer variant of `tr_getDefaultConfigDir()`. See `tr_strv_to_buf()`. */
 size_t tr_getDefaultConfigDirToBuf(char const* appname, char* buf, size_t buflen);
 
+// The appname the interactive clients pass to `tr_getDefaultConfigDir()`.
+// Interop contract, shared with separately-built clients. It lets a user's settings
+// and torrents survive replacing one client with another.
+// The daemon deliberately does not use it, and defaults to its own dir.
+#define TR_CONFIG_DIR_NAME "transmission"
+
 /**
  * @brief returns Transmission's default download directory.
  *
@@ -145,6 +155,8 @@ inline auto constexpr TrDefaultPeerLimitGlobal = 200U;
 #define TR_DEFAULT_PEER_LIMIT_TORRENT_STR "50"
 inline auto constexpr TrDefaultPeerLimitTorrent = 50U;
 
+// Interop contract, shared with separately-built clients. These three make up the RPC
+// URL a user gives a third-party client. See TR_RPC_SESSION_ID_HEADER above.
 inline auto constexpr TrHttpServerDefaultBasePath = std::string_view{ TR_DEFAULT_RPC_URL_STR };
 inline auto constexpr TrHttpServerRpcRelativePath = std::string_view{ "rpc" };
 inline auto constexpr TrHttpServerWebRelativePath = std::string_view{ "web/" };
@@ -254,6 +266,28 @@ void tr_sessionClose(tr_session* session, size_t timeout_secs = 15);
  * during the session.
  */
 char const* tr_sessionGetConfigDir(tr_session const* session);
+
+/**
+ * @brief Return whether another session holds the lock on this session's config dir.
+ *
+ * True does not stop the session. It keeps running, but never writes the config dir,
+ * so nothing it does is saved.
+ *
+ * False means either this session acquired the lock or locking was unavailable.
+ * It does not prove that this session has exclusive ownership of the directory.
+ */
+[[nodiscard]] bool tr_sessionConfigDirIsContended(tr_session const* session);
+
+/**
+ * @brief Return whether another process holds the lock on `config_dir` right now.
+ *
+ * Asks without starting a session, for a caller deciding whether to start one at all.
+ * The answer describes the instant it was taken. A caller that goes on to start a session
+ * should still check `tr_sessionConfigDirIsContended()`. That is the answer that counts.
+ */
+#ifdef __cplusplus
+[[nodiscard]] bool tr_configDirIsContended(std::string_view config_dir);
+#endif
 
 /**
  * @brief Get the default download folder for new torrents.
@@ -1227,6 +1261,14 @@ tr_peer_stat* tr_torrentPeers(tr_torrent const* torrent, size_t* peer_count);
 
 void tr_torrentPeersFree(tr_peer_stat* peer_stats, size_t peer_count);
 
+using tr_torrent_peers_func = std::function<void(std::vector<tr_peer_stat>)>;
+
+// Passes `torrent`'s peer stats to `callback` on libtransmission's thread,
+// or an empty vector if the torrent is gone by then.
+// Called from another thread, it runs after any work already queued there.
+// Has the same restrictions as `tr_sessionSetCompletenessCallback`.
+void tr_torrentPeersAsync(tr_torrent const* torrent, tr_torrent_peers_func callback);
+
 // --- tr_tracker_stat
 
 enum tr_tracker_state : uint8_t
@@ -1606,6 +1648,26 @@ struct tr_stat
     on the torrent. This is typically called by the GUI clients every
     second or so to get a new snapshot of the torrent's status. */
 tr_stat const* tr_torrentStat(tr_torrent* torrent);
+
+/** @brief A `tr_stat` that can outlive the session lock.
+
+    `stat.errorString` is null, since what it points at belongs to the torrent
+    and can change once the lock is released. `error_string` holds a copy of it.
+    A receiver that keeps `stat` must point `stat.errorString` at its own copy
+    of the text: moving a std::string can relocate its characters. */
+struct tr_stat_snapshot
+{
+    tr_stat stat = {};
+    std::string error_string;
+};
+
+using tr_torrent_stats_func = std::function<void(std::vector<tr_stat_snapshot>)>;
+
+// Stats every torrent on libtransmission's thread after any work already
+// queued there, e.g. the stop queued by tr_torrentStop(), then passes the
+// results to `callback` on that thread.
+// Has the same restrictions as `tr_sessionSetCompletenessCallback`.
+void tr_torrentStatAsync(tr_session* session, tr_torrent_stats_func callback);
 
 /** @} */
 

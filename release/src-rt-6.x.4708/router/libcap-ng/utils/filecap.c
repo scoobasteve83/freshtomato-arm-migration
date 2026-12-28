@@ -1,6 +1,6 @@
 /*
  * filecap.c - A program that lists running processes with capabilities
- * Copyright (c) 2009-10,2012,2017,2020 Red Hat Inc.
+ * Copyright (c) 2009-10,2012,2017-20,2026 Red Hat Inc.
  * All Rights Reserved.
  *
  * This software may be freely redistributed and/or modified under the
@@ -23,11 +23,14 @@
  */
 
 #include "config.h"
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include "cap-ng.h"
+#include "filecap-path.h"
+#include "proc-sanitize.h"
 #include <fcntl.h>
 #include <ftw.h>
 
@@ -39,11 +42,36 @@
 static int show_all = 0, header = 0, capabilities = 0, cremove = 0;
 static int single_file = 0;
 
+static int check_file(const char *fpath, const struct stat *sb,
+		      int typeflag_unused, struct FTW *s_unused)
+	__attr_access ((__read_only__, 1))
+	__attr_access ((__read_only__, 2));
+static int scan_path_entry(const char *entry, void *data)
+	__attr_access ((__read_only__, 1))
+	__attr_access ((__read_write__, 2));
+static int scan_path_env(const char *path_env, int nftw_flags)
+	__attr_access ((__read_only__, 1))
+	__wur;
+
 static void usage(void)
 {
 	fprintf(stderr,
 	    "usage: filecap [-a | -d | /dir | /dir/file [cap1 cap2 ...] ]\n");
 	exit(1);
+}
+
+/* Preserve the filesystem error across allocation and pathname escaping. */
+static void print_path_error(const char *message, const char *path)
+{
+	int error = errno;
+	char *safe_path = sanitize_untrusted_field(path);
+
+	if (safe_path == NULL) {
+		fprintf(stderr, "Out of memory\n");
+		exit(1);
+	}
+	fprintf(stderr, "%s %s: %s\n", message, safe_path, strerror(error));
+	free(safe_path);
 }
 
 // Returns 1 on error and 0 otherwise
@@ -64,9 +92,7 @@ static int check_file(const char *fpath,
 
 		capng_clear(CAPNG_SELECT_BOTH);
 		if (capng_get_caps_fd(fd) < 0 && errno != ENODATA) {
-			fprintf(stderr,
-				"Unable to get capabilities of %s: %s\n",
-				fpath, strerror(errno));
+			print_path_error("Unable to get capabilities of", fpath);
 			if (single_file)
 				ret = 1;
 		}
@@ -76,15 +102,22 @@ static int check_file(const char *fpath,
 			rc = capng_have_permitted_capabilities();
 		}
 		if (rc > CAPNG_NONE) {
+			/* Escape display text only; open() needs the original bytes. */
+			char *safe_path = sanitize_untrusted_field(fpath);
+
+			if (safe_path == NULL) {
+				fprintf(stderr, "Out of memory\n");
+				exit(1);
+			}
 			if (header == 0) {
 				header = 1;
 				printf("%-9s %-22s capabilities  rootid\n",
 				       "set", "file");
 			}
 
-			int rootid = capng_get_rootid();
+			uid_t rootid = capng_get_rootid();
 			printf("%s %-22s ",
-			       permitted ? "permitted" : "effective",  fpath);
+			       permitted ? "permitted" : "effective", safe_path);
 
 			if (rc == CAPNG_FULL)
 				printf("full");
@@ -93,12 +126,41 @@ static int check_file(const char *fpath,
 						CAPNG_PERMITTED);
 
 			if (rootid != CAPNG_UNSET_ROOTID)
-				printf(" %d", rootid);
+				printf(" %ju", (uintmax_t)rootid);
 			printf("\n");
+			free(safe_path);
 		}
 		close(fd);
-	}
+	} // Ignore open failure since printing a warning clutters output
+	  // There's a lot of non-root unreadble files in /usr
 	return ret;
+}
+
+/*
+ * scan_path_env - walk each PATH element while preserving empty entries.
+ *
+ * Empty PATH components mean the current working directory. strtok() drops
+ * them, which makes the default filecap scan disagree with normal PATH
+ * lookup semantics.
+ */
+struct path_scan_ctx {
+	int nftw_flags;
+};
+
+static int scan_path_entry(const char *entry, void *data)
+{
+	struct path_scan_ctx *ctx = data;
+
+	nftw(entry, check_file, 1024, ctx->nftw_flags);
+	return 0;
+}
+
+static int scan_path_env(const char *path_env, int nftw_flags)
+{
+	struct path_scan_ctx ctx;
+
+	ctx.nftw_flags = nftw_flags;
+	return filecap_foreach_path(path_env, scan_path_entry, &ctx);
 }
 
 
@@ -140,9 +202,7 @@ int main(int argc, char *argv[])
 				return 0;
 			} else if (argv[i][0] == '/') {
 				if (lstat(argv[i], &sbuf) != 0) {
-					fprintf(stderr,
-						"Error checking path %s (%s)\n",
-						argv[i], strerror(errno));
+					print_path_error("Error checking path", argv[i]);
 					exit(1);
 				}
 				// Clear all capabilities in case cap strings
@@ -168,9 +228,18 @@ int main(int argc, char *argv[])
 				if (cap >= 0) {
 					if (path == NULL)
 						usage();
-					capng_update(CAPNG_ADD,
+					/* A compiled-in name may be unsupported by
+					 * this kernel. Never replace the file's
+					 * xattr with a partially staged request.
+					 */
+					if (capng_update(CAPNG_ADD,
 						CAPNG_PERMITTED|CAPNG_EFFECTIVE,
-						cap);
+						cap) != 0) {
+						print_path_error(
+							"Could not stage capability for",
+							path);
+						return 1;
+					}
 					capabilities = 1;
 				} else if (strcmp("none", argv[i]) == 0) {
 					capng_clear(CAPNG_SELECT_BOTH);
@@ -187,14 +256,8 @@ int main(int argc, char *argv[])
 	if (path == NULL && dir == NULL && show_all == 0) {
 		path_env = getenv("PATH");
 		if (path_env != NULL) {
-			path = strdup(path_env);
-			if (!path)
+			if (scan_path_env(path_env, nftw_flags) < 0)
 				return 1;
-			for (dir=strtok(path,":"); dir!=NULL;
-						dir=strtok(NULL,":")) {
-				nftw(dir, check_file, 1024, nftw_flags);
-			}
-			free(path);
 		}
 	} else if (path == NULL && dir == NULL && show_all == 1) {
 		// Find files
@@ -211,12 +274,15 @@ int main(int argc, char *argv[])
 		struct stat fbuf;
 		int fd = open(path, O_WRONLY|O_NOFOLLOW|O_CLOEXEC);
 		if (fd < 0) {
-			fprintf(stderr,
-				"Could not open %s for writing (%s)\n", path,
-				strerror(errno));
+			print_path_error("Could not open for writing", path);
 			return 1;
 		}
-		if (have_path_stat && fstat(fd, &fbuf) == 0 &&
+		if ((fstat(fd, &fbuf))) {
+			print_path_error("Could not fstat", path);
+			close(fd);
+			return 1;
+		}
+		if (have_path_stat &&
 		    (fbuf.st_dev != path_sbuf.st_dev ||
 		     fbuf.st_ino != path_sbuf.st_ino)) {
 			fprintf(stderr,
@@ -226,9 +292,7 @@ int main(int argc, char *argv[])
 			return 1;
 		}
 		if (capng_apply_caps_fd(fd) < 0) {
-			fprintf(stderr,
-				"Could not set capabilities on %s: %s\n",
-				path, strerror(errno));
+			print_path_error("Could not set capabilities on", path);
 			rc = 1;
 		}
 		close(fd);

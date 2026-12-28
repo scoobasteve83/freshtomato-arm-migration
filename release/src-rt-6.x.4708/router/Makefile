@@ -217,11 +217,12 @@ ifeq ($(TCONFIG_BBT),)
 endif
 
 # openssl options
+USE_OPENSSL3 := $(or $(TCONFIG_OPENSSL35),$(TCONFIG_OPENSSL30))
 OPENSSL_OPTIONS := no-tests no-unit-test no-sse2 no-ssl3 no-comp no-gost no-afalgeng no-devcryptoeng no-nextprotoneg no-capieng no-blake2 no-idea no-mdc2 no-ocb no-seed no-whirlpool no-srp no-cms no-ec2m
-ifneq ($(or $(TCONFIG_OPENSSL30),$(TCONFIG_OPENSSL11)),y)
+ifneq ($(or $(USE_OPENSSL3),$(TCONFIG_OPENSSL11)),y)
  OPENSSL_OPTIONS +=  no-npn
 endif
-ifeq ($(TCONFIG_OPENSSL30),)
+ifeq ($(USE_OPENSSL3),)
  OPENSSL_OPTIONS += no-ssl2 no-heartbeats
 else
  OPENSSL_OPTIONS += no-crypto-mdebug no-fuzz-libfuzzer no-fuzz-afl no-fips no-fips-securitychecks no-padlockeng
@@ -229,15 +230,15 @@ endif
 # remove when built without KEYGEN
 ifeq ($(TCONFIG_KEYGEN),)
  OPENSSL_OPTIONS += no-camellia no-rmd160 no-rfc3779 no-md2 no-zlib no-ssl-trace no-psk no-ui-console no-filenames no-dso
- ifeq ($(TCONFIG_OPENSSL30),)
+ ifeq ($(USE_OPENSSL3),)
   OPENSSL_OPTIONS += no-hw
  endif
- ifeq ($(or $(TCONFIG_OPENSSL30),$(TCONFIG_OPENSSL11)),y)
+ ifeq ($(or $(USE_OPENSSL3),$(TCONFIG_OPENSSL11)),y)
   OPENSSL_OPTIONS += no-engine no-rc2 no-cast no-md4 no-cmac no-scrypt no-siphash no-rc5 no-dtls no-dtls1 no-dtls1_2 \
                      no-ts no-ocsp no-multiblock no-ct no-sctp no-ubsan no-rdrand no-dgram
  else
   OPENSSL_OPTIONS += no-engines no-sha0 no-smime no-krb5 no-ripemd no-gms no-gmp no-jpake no-libunbound no-store no-dtls1 enable-rc5
- endif # TCONFIG_OPENSSL30 || TCONFIG_OPENSSL11
+ endif # USE_OPENSSL3 || TCONFIG_OPENSSL11
 endif # !TCONFIG_KEYGEN
 # build with err only for beta
 ifneq ($(TOMATO_EXPERIMENTAL),1)
@@ -298,14 +299,14 @@ obj-$(TCONFIG_HAVEGED)		+= haveged
 ifeq ($(TCONFIG_WOLFSSL),y)
  export SSL_TARGET = wolfssl
 else
- ifeq ($(TCONFIG_OPENSSL30),y)
+ ifeq ($(TCONFIG_OPENSSL35),y)
+  export OPENSSLDIR = openssl-3.5
+ else ifeq ($(TCONFIG_OPENSSL30),y)
   export OPENSSLDIR = openssl-3.0
+ else ifeq ($(TCONFIG_OPENSSL11),y)
+  export OPENSSLDIR = openssl-1.1
  else
-  ifeq ($(TCONFIG_OPENSSL11),y)
-   export OPENSSLDIR = openssl-1.1
-  else
-   export OPENSSLDIR = openssl
-  endif
+  export OPENSSLDIR = openssl
  endif
  export SSL_TARGET = $(OPENSSLDIR)
 endif
@@ -326,7 +327,7 @@ ifeq ($(TCONFIG_OPENVPN),y)
  obj-y				+= openvpn_plugin_auth_nvram
 endif
 
-ifeq ($(TCONFIG_OPENSSL30),y)
+ifeq ($(USE_OPENSSL3),y)
  export LIBCURL_TARGET = libcurl
 else
  export LIBCURL_TARGET = libcurl-8.17
@@ -337,6 +338,7 @@ obj-y				+= $(if $(or $(TCONFIG_BCMARM),$(TCONFIG_BBT),$(TCONFIG_NGINX)),zlib $(
 obj-y				+= $(if $(TCONFIG_DNSSEC),$(if $(TCONFIG_HTTPS),gmp nettle)) dnsmasq
 obj-$(TCONFIG_DNSCRYPT)		+= zlib libsodium dnscrypt
 obj-$(TCONFIG_STUBBY)		+= $(SSL_TARGET) libyaml getdns
+obj-$(TCONFIG_CTRLD)		+= ctrld
 obj-$(TCONFIG_FTP)		+= $(if $(TCONFIG_FTP_SSL),$(SSL_TARGET)) vsftpd
 obj-$(TCONFIG_SDHC)		+= mmc
 obj-$(TCONFIG_L2TP)		+= xl2tpd
@@ -350,7 +352,7 @@ obj-$(TCONFIG_BBT)		+= zlib libevent $(SSL_TARGET) $(LIBCURL_TARGET) $(BT_TARGET
 obj-$(TCONFIG_MEDIA_SERVER)	+= zlib sqlite $(if $(TCONFIG_BCMARM),libiconv) libogg flac libjpeg-turbo libexif libid3tag libvorbis ffmpeg minidlna
 obj-$(TCONFIG_CONNTRACK_TOOL)	+= libmnl libnfnetlink libnetfilter_conntrack libnetfilter_log libnetfilter_queue conntrack-tools
 obj-y				+= $(IPTABLES_TARGET) $(IPROUTE_TARGET) # iptables <- conntrack-tools for ARM!
-obj-y				+= $(IPTABLES_TARGET) miniupnpd # iptables <- conntrack-tools for ARM!
+obj-$(TCONFIG_UPNP)		+= $(IPTABLES_TARGET) miniupnpd # iptables <- conntrack-tools for ARM!
 obj-$(TCONFIG_EBTABLES)		+= ebtables
 obj-$(TCONFIG_NANO)		+= libncurses nano
 obj-$(TCONFIG_ZEBRA)		+= zebra
@@ -1116,6 +1118,14 @@ cyassl-clean:
 	-@$(MAKE) -C cyassl clean
 	@rm -f cyassl/stamp-h1
 
+ifeq ($(TCONFIG_BCMARM)$(TCONFIG_KEYGEN),)
+openssl/stamp-h1: OPENSSL_OPTIONS += no-dtls no-srtp no-dgram no-ts
+# Keep ENGINE for tinc, getdns, Tor, libcurl and nginx.
+ifeq ($(TCONFIG_TINC)$(TCONFIG_STUBBY)$(TCONFIG_TOR)$(TCONFIG_BBT)$(TCONFIG_NGINX)$(TCONFIG_SAMBASRV),)
+openssl/stamp-h1: OPENSSL_OPTIONS += no-engine
+endif
+endif
+
 openssl/stamp-h1:
 ifeq ($(TCONFIG_BCMARM),)
 ifeq ($(TCONFIG_KEYGEN),y)
@@ -1182,6 +1192,10 @@ ifeq ($(TCONFIG_BCMARM),)
 	@rm -rf openssl/include
 	$(call unpatch_files,openssl)
 endif # !TCONFIG_BCMARM
+
+ifeq ($(TCONFIG_BCMARM)$(TCONFIG_KEYGEN),)
+openssl-1.1/stamp-h1: OPENSSL_OPTIONS += no-srtp
+endif
 
 openssl-1.1/stamp-h1:
 ifeq ($(TCONFIG_BCMARM),)
@@ -1266,6 +1280,47 @@ openssl-3.0-clean:
 	@rm -f openssl-3.0/stamp-h1
 	@rm -rf openssl-3.0/staged
 	$(call unpatch_files,openssl-3.0)
+
+# Keep the legacy provider in libcrypto when enabled (KEYGEN).
+openssl-3.5/stamp-h1:
+	$(call patch_files,openssl-3.5)
+	cd openssl-3.5 && \
+		CC=$(CC:$(CROSS_COMPILE)%=%) \
+		AR=$(AR:$(CROSS_COMPILE)%=%) \
+		NM=$(NM:$(CROSS_COMPILE)%=%) \
+		RANLIB=$(RANLIB:$(CROSS_COMPILE)%=%) \
+		./Configure $(HOSTCONFIG)-freshtomato $(if $(TCONFIG_OPTIMIZE_SIZE),-Os,-O3) --prefix=/usr --openssldir=/etc/ssl --libdir=lib \
+			-ffunction-sections -fdata-sections -Wl,--gc-sections \
+			shared $(OPENSSL_OPTIONS) --api=1.0.0 \
+			no-async no-aria no-sm2 no-sm3 no-sm4 no-cmp \
+			no-srtp $(if $(TCONFIG_KEYGEN),no-dgram no-ts $(if $(filter 1,$(TOMATO_EXPERIMENTAL)),,no-ssl-trace no-filenames)) \
+			no-module no-quic no-thread-pool no-docs no-ml-kem no-ml-dsa no-slh-dsa \
+			-DOPENSSL_PREFER_CHACHA_OVER_GCM
+	@$(MAKE) -C openssl-3.5 clean
+	@touch $@
+
+openssl-3.5: openssl-3.5/stamp-h1
+	$(SEP)
+	$(MAKE) -C $@ $(PARALLEL_BUILD) build_sw
+	$(MAKE) -C $@ DESTDIR=$(TOP)/openssl-3.5/staged install_sw
+
+openssl-3.5-install:
+	install -D openssl-3.5/libcrypto.so.3 $(INSTALLDIR)/openssl-3.5/usr/lib/libcrypto.so.3
+	install -D openssl-3.5/libssl.so.3 $(INSTALLDIR)/openssl-3.5/usr/lib/libssl.so.3
+	$(STRIP) $(INSTALLDIR)/openssl-3.5/usr/lib/libssl.so.3
+	$(STRIP) $(INSTALLDIR)/openssl-3.5/usr/lib/libcrypto.so.3
+	install -D openssl-3.5/apps/openssl $(INSTALLDIR)/openssl-3.5/usr/sbin/openssl35
+	$(STRIP) $(INSTALLDIR)/openssl-3.5/usr/sbin/openssl35
+	chmod 0500 $(INSTALLDIR)/openssl-3.5/usr/sbin/openssl35
+	cd $(INSTALLDIR)/openssl-3.5/usr/lib && ln -sf libcrypto.so.3 libcrypto.so
+	cd $(INSTALLDIR)/openssl-3.5/usr/lib && ln -sf libssl.so.3 libssl.so
+	cd $(INSTALLDIR)/openssl-3.5/usr/sbin && ln -sf openssl35 openssl
+
+openssl-3.5-clean:
+	-@$(MAKE) -C openssl-3.5 clean
+	@rm -f openssl-3.5/stamp-h1
+	@rm -rf openssl-3.5/staged
+	$(call unpatch_files,openssl-3.5)
 
 wolfssl/stamp-h1:
 	$(call patch_files,wolfssl)
@@ -1682,7 +1737,7 @@ pppd/Makefile:
 			--enable-microsoft-extensions --enable-plugins \
 			--disable-openssl-engine --without-openssl \
 			--disable-eaptls --disable-peap --disable-systemd \
-			--without-pam --without-pcap --without-srp --without-atm \
+			--without-pam --without-pcap \
 			--disable-cbcp --disable-mslanman \
 			$(if $(TCONFIG_OPTIMIZE_SIZE_MORE),--disable-multilink,--enable-multilink) \
 			$(if $(TCONFIG_IPV6),--enable-ipv6cp,--disable-ipv6cp)
@@ -1876,23 +1931,24 @@ zlib-clean:
 sqlite/Makefile:
 	cd sqlite && \
 		CFLAGS="-Os $(EXTRACFLAGS) -fPIC $(GCC_CMODE) -DHAVE_ISNAN -ffunction-sections -fdata-sections -I$(TOP)/zlib/staged/usr/include" \
-		LDFLAGS="-Wl,--gc-sections -L$(TOP)/zlib/staged/usr/lib" \
+		LDFLAGS="-Wl,--gc-sections -L$(TOP)/zlib/staged/usr/lib -lm" \
 		$(CONFIGURE) --prefix=/usr --enable-shared --disable-static --enable-threadsafe \
 			--disable-editline --disable-readline --disable-session --disable-fts3 \
-			--disable-fts4 --disable-fts5 --disable-rtree --soname=legacy
+			--disable-fts4 --disable-fts5 --disable-rtree --soname=legacy \
+			--disable-load-extension --disable-math
 
 sqlite: sqlite/Makefile
 	@$(SEP)
-	@$(MAKE) -C $@ all $(PARALLEL_BUILD)
-	@$(MAKE) -C $@ DESTDIR=$(TOP)/sqlite/staged install
+	@$(MAKE) -C $@ libsqlite3.so $(PARALLEL_BUILD)
+	@$(MAKE) -C $@ DESTDIR=$(TOP)/sqlite/staged install-dll install-headers install-pc
 
 sqlite-install:
 ifeq ($(or $(TCONFIG_NGINX),$(TCONFIG_MEDIA_SERVER)),y)
-	install -D sqlite/staged/usr/lib/libsqlite3.so.3.53.4 $(INSTALLDIR)/sqlite/usr/lib/libsqlite3.so.3.53.4
-	$(STRIP) $(INSTALLDIR)/sqlite/usr/lib/libsqlite3.so.3.53.4
+	install -D sqlite/staged/usr/lib/libsqlite3.so.3.55.0 $(INSTALLDIR)/sqlite/usr/lib/libsqlite3.so.3.55.0
+	$(STRIP) $(INSTALLDIR)/sqlite/usr/lib/libsqlite3.so.3.55.0
 	cd $(INSTALLDIR)/sqlite/usr/lib/ && \
-		ln -sf libsqlite3.so.3.53.4 libsqlite3.so.0 && \
-		ln -sf libsqlite3.so.3.53.4 libsqlite3.so
+		ln -sf libsqlite3.so.3.55.0 libsqlite3.so.0 && \
+		ln -sf libsqlite3.so.3.55.0 libsqlite3.so
 endif
 	@true
 
@@ -1949,7 +2005,6 @@ flac-clean:
 	$(call unpatch_files,flac)
 
 libjpeg-turbo/build/Makefile:
-	$(call patch_files,libjpeg-turbo)
 	@rm -rf libjpeg-turbo/build && rm -f libjpeg-turbo/jconfig.h && mkdir -p libjpeg-turbo/build
 	cd libjpeg-turbo/build && $(call CMAKE_CrossOptions, crosscompiled.cmake) && \
 		cmake -DCMAKE_TOOLCHAIN_FILE=crosscompiled.cmake \
@@ -1981,7 +2036,6 @@ libjpeg-turbo-clean:
 	@rm -rf libjpeg-turbo/build
 	@rm -rf libjpeg-turbo/staged
 	@rm -f libjpeg-turbo/jconfig.h
-	$(call unpatch_files,libjpeg-turbo)
 
 libexif/stamp-h1:
 	cd libexif && autoreconf -fsi && \
@@ -2349,6 +2403,7 @@ pcre-clean:
 
 pcre2/build/Makefile:
 	@rm -rf pcre2/build && mkdir -p pcre2/build
+	$(call patch_files,pcre2)
 	cd pcre2/build && $(call CMAKE_CrossOptions, crosscompiled.cmake) && \
 		cmake -DCMAKE_TOOLCHAIN_FILE=crosscompiled.cmake \
 			-DCMAKE_INSTALL_PREFIX=/usr \
@@ -2378,18 +2433,19 @@ pcre2: pcre2/build/Makefile
 	@$(MAKE) -C pcre2/build DESTDIR=$(TOP)/pcre2/staged install
 
 pcre2-install:
-	install -D pcre2/staged/usr/lib/libpcre2-8.so.0.16.0 $(INSTALLDIR)/pcre2/usr/lib/libpcre2-8.so.0.16.0
-	$(STRIP) -s $(INSTALLDIR)/pcre2/usr/lib/libpcre2-8.so.0.16.0
-	cd $(INSTALLDIR)/pcre2/usr/lib/ && ln -sf libpcre2-8.so.0.16.0 libpcre2-8.so.0 && ln -sf libpcre2-8.so.0.16.0 libpcre2-8.so
+	install -D pcre2/staged/usr/lib/libpcre2-8.so.0.17.0 $(INSTALLDIR)/pcre2/usr/lib/libpcre2-8.so.0.17.0
+	$(STRIP) -s $(INSTALLDIR)/pcre2/usr/lib/libpcre2-8.so.0.17.0
+	cd $(INSTALLDIR)/pcre2/usr/lib/ && ln -sf libpcre2-8.so.0.17.0 libpcre2-8.so.0 && ln -sf libpcre2-8.so.0.17.0 libpcre2-8.so
 ifeq ($(TCONFIG_AIO),y)
-	install -D pcre2/staged/usr/lib/libpcre2-posix.so.3.0.8 $(INSTALLDIR)/pcre2/usr/lib/libpcre2-posix.so.3.0.8
-	$(STRIP) -s $(INSTALLDIR)/pcre2/usr/lib/libpcre2-posix.so.3.0.8
-	cd $(INSTALLDIR)/pcre2/usr/lib/ && ln -sf libpcre2-posix.so.3.0.8 libpcre2-posix.so.3 && ln -sf libpcre2-posix.so.3.0.8 libpcre2-posix.so
+	install -D pcre2/staged/usr/lib/libpcre2-posix.so.3.0.10 $(INSTALLDIR)/pcre2/usr/lib/libpcre2-posix.so.3.0.10
+	$(STRIP) -s $(INSTALLDIR)/pcre2/usr/lib/libpcre2-posix.so.3.0.10
+	cd $(INSTALLDIR)/pcre2/usr/lib/ && ln -sf libpcre2-posix.so.3.0.10 libpcre2-posix.so.3 && ln -sf libpcre2-posix.so.3.0.10 libpcre2-posix.so
 endif
 
 pcre2-clean:
 	@rm -rf pcre2/build
 	@rm -rf pcre2/staged
+	$(call unpatch_files,pcre2)
 
 libxml2/static/Makefile:
 	@rm -rf libxml2/static && mkdir -p libxml2/static
@@ -2539,9 +2595,9 @@ libpng: libpng/build/Makefile
 	@$(MAKE) -C libpng/build DESTDIR=$(TOP)/libpng/staged install
 
 libpng-install:
-	install -D libpng/build/libpng16.so.16.58.0 $(INSTALLDIR)/libpng/usr/lib/libpng16.so.16.58.0
-	$(STRIP) $(INSTALLDIR)/libpng/usr/lib/libpng16.so.16.58.0
-	cd $(INSTALLDIR)/libpng/usr/lib && ln -sf libpng16.so.16.58.0 libpng16.so && ln -sf libpng16.so.16.58.0 libpng16.so.16
+	install -D libpng/build/libpng16.so.16.59.0 $(INSTALLDIR)/libpng/usr/lib/libpng16.so.16.59.0
+	$(STRIP) $(INSTALLDIR)/libpng/usr/lib/libpng16.so.16.59.0
+	cd $(INSTALLDIR)/libpng/usr/lib && ln -sf libpng16.so.16.59.0 libpng16.so && ln -sf libpng16.so.16.59.0 libpng16.so.16
 
 libpng-clean:
 	@rm -rf libpng/build
@@ -2560,13 +2616,13 @@ libzip/build/Makefile:
 			-DENABLE_COMMONCRYPTO=FALSE \
 			-DENABLE_GNUTLS=FALSE \
 			-DENABLE_OPENSSL=FALSE \
-			-DENABLE_MBEDTLS=FALSE \
 			-DENABLE_BZIP2=FALSE \
 			-DENABLE_LZMA=FALSE \
 			-DENABLE_ZSTD=FALSE \
 			-DENABLE_WINDOWS_CRYPTO=FALSE \
 			-DBUILD_TOOLS=FALSE \
 			-DBUILD_REGRESS=FALSE \
+			-DBUILD_OSSFUZZ=FALSE \
 			-DBUILD_EXAMPLES=FALSE \
 			-DBUILD_DOC=FALSE \
 			-DZLIB_INCLUDE_DIR="$(TOP)/zlib/staged/usr/include" \
@@ -2579,8 +2635,8 @@ libzip: libzip/build/Makefile
 	@$(MAKE) -C libzip/build DESTDIR=$(TOP)/libzip/staged install
 
 libzip-install:
-	install -D libzip/build/lib/libzip.so.5.5 $(INSTALLDIR)/libzip/usr/lib/libzip.so.5.5
-	cd $(INSTALLDIR)/libzip/usr/lib/ && $(STRIP) libzip.so.5.5 && ln -sf libzip.so.5.5 libzip.so && ln -sf libzip.so.5.5 libzip.so.5
+	install -D libzip/build/lib/libzip.so.5.6 $(INSTALLDIR)/libzip/usr/lib/libzip.so.5.6
+	cd $(INSTALLDIR)/libzip/usr/lib/ && $(STRIP) libzip.so.5.6 && ln -sf libzip.so.5.6 libzip.so && ln -sf libzip.so.5.6 libzip.so.5
 
 libzip-clean:
 	@rm -rf libzip/build
@@ -2763,6 +2819,12 @@ nginx/stamp-h1:
 			--with-http_v2_module \
 			--with-http_realip_module \
 			--without-http_upstream_zone_module \
+			--without-http_mirror_module \
+			--without-http_split_clients_module \
+			--without-http_empty_gif_module \
+			--without-http_browser_module \
+			--without-http_userid_module \
+			--without-http_memcached_module \
 			$(if $(TCONFIG_WOLFSSL),--with-wolfssl=$(TOP)/wolfssl/staged/usr,) \
 			$(if $(TCONFIG_BCMARM),,--with-libatomic=$(TOP)/libatomic_ops) \
 			$(if $(TCONFIG_IPV6),--with-ipv6,)
@@ -3022,7 +3084,7 @@ openvpn/Makefile:
 		$(CONFIGURE) --prefix=/usr --bindir=/usr/sbin --libdir=/usr/lib $(if $(TCONFIG_WOLFSSL),--with-crypto-library=wolfssl,--with-crypto-library=openssl --with-openssl-engine=no) \
 			--disable-selinux --disable-systemd --disable-pkcs11 --disable-dco \
 			$(if $(TOMATO_EXPERIMENTAL),,--disable-debug) --disable-plugin-auth-pam --disable-plugin-down-root --disable-unit-tests --disable-dependency-tracking \
-			$(if $(or $(TCONFIG_BCMARM),$(TCONFIG_AIO)),--enable-management,--disable-management) \
+			$(if $(or $(TCONFIG_BCMARM),$(TCONFIG_AIO)),--enable-management,--disable-management) --enable-comp-stub \
 			--enable-iproute2 ac_cv_lib_resolv_gethostbyname=no \
 			--disable-lzo --disable-lz4 $(if $(TCONFIG_BCMARM),,$(if $(TCONFIG_AIO),,--enable-small))
 	@touch openvpn/.conf
@@ -3080,6 +3142,7 @@ $(LIBCURL_TARGET)/stamp-h1:
 			--without-gnutls --without-libidn2 --without-libpsl $(if $(TCONFIG_BCMARM),,--disable-tls-srp) --without-ngtcp2 --without-nghttp3 --without-quiche --without-msh3 \
 			--without-brotli --without-nghttp2 --without-zstd --without-librtmp --disable-versioned-symbols --enable-symbol-hiding --disable-proxy --disable-ntlm \
 			--disable-ntlm-wb --disable-websockets --disable-alt-svc --disable-ares disable-libcurl-option --without-libgsasl --disable-docs --disable-dependency-tracking \
+			--disable-ipfs --disable-mqtt --disable-rtsp --disable-smb \
 			--without-ca-path $(if $(TCONFIG_STUBBY),--with-ca-bundle=/etc/ssl/certs/ca-certificates.crt)
 	@touch $@
 
@@ -3355,15 +3418,16 @@ lz4:
 		$(MAKE) LN_S="ln -sf" install DESTDIR=$(TOP)/lz4/staged
 
 lz4-install:
-	install -D lz4/lib/liblz4.so.1.10.0 $(INSTALLDIR)/lz4/usr/lib/liblz4.so.1.10.0
-	$(STRIP) $(INSTALLDIR)/lz4/usr/lib/liblz4.so.1.10.0
-	cd $(INSTALLDIR)/lz4/usr/lib && ln -sf liblz4.so.1.10.0 liblz4.so.1 && ln -sf liblz4.so.1.10.0 liblz4.so
+	install -D lz4/lib/liblz4.so.1.11.1 $(INSTALLDIR)/lz4/usr/lib/liblz4.so.1.11.1
+	$(STRIP) $(INSTALLDIR)/lz4/usr/lib/liblz4.so.1.11.1
+	cd $(INSTALLDIR)/lz4/usr/lib && ln -sf liblz4.so.1.11.1 liblz4.so.1 && ln -sf liblz4.so.1.11.1 liblz4.so
 
 lz4-clean:
 	-@$(MAKE) -C lz4 clean
 	@rm -rf lz4/staged
 
 tinc/build:
+	$(call patch_files,tinc)
 	cd tinc && \
 		$(call meson_CrossOptions, meson-cross.txt) && \
 		$(TOP)/meson/meson.py setup build \
@@ -3405,6 +3469,7 @@ tinc-install:
 tinc-clean:
 	@rm -rf tinc/build
 	@rm -f tinc/meson-cross.txt
+	$(call unpatch_files,tinc)
 
 snmp/stamp-h1:
 	$(call patch_files,snmp)
@@ -3520,6 +3585,23 @@ dnscrypt-clean:
 	@rm -rf dnscrypt/src/proxy/.deps
 	$(call unpatch_files,dnscrypt)
 
+# ctrld is built with the host Go toolchain, not the router C toolchain.
+CTRLD_GO ?= go
+CTRLD_BINARY := ctrld/ctrld-arm
+
+ctrld:
+	@$(SEP)
+	cd ctrld && \
+		CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7,softfloat \
+		$(CTRLD_GO) build -trimpath -buildvcs=false \
+			-ldflags="-s -w" -o ctrld-arm ./cmd/ctrld
+
+ctrld-install:
+	install -D $(CTRLD_BINARY) $(INSTALLDIR)/ctrld/usr/sbin/ctrld
+
+ctrld-clean:
+	rm -f $(CTRLD_BINARY)
+
 libyaml/stamp-h1:
 	cd libyaml && autoreconf -fsi && \
 		CFLAGS="-Os -Wall $(EXTRACFLAGS) -ffunction-sections -fdata-sections" \
@@ -3547,7 +3629,7 @@ getdns/build/Makefile:
 			-DCMAKE_INSTALL_PREFIX=/usr \
 			-DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_SKIP_RPATH=TRUE \
 			-DCMAKE_C_FLAGS="-Wall $(EXTRACFLAGS) -DNDEBUG $(GCC_CMODE) -ffunction-sections -fdata-sections -I$(TOP)/$(OPENSSLDIR)/staged/usr/include -I$(TOP)/libyaml/include" \
-			-DCMAKE_EXE_LINKER_FLAGS="-Wl,--gc-sections $(if $(or $(TCONFIG_OPENSSL11),$(TCONFIG_OPENSSL30)),-lpthread,) -L$(TOP)/$(OPENSSLDIR)/staged/usr/lib -L$(TOP)/libyaml/src/.libs -lssl -lcrypto -lyaml" \
+			-DCMAKE_EXE_LINKER_FLAGS="-Wl,--gc-sections $(if $(or $(TCONFIG_OPENSSL11),$(USE_OPENSSL3)),-lpthread,) -L$(TOP)/$(OPENSSLDIR)/staged/usr/lib -L$(TOP)/libyaml/src/.libs -lssl -lcrypto -lyaml" \
 			-DENABLE_STATIC=TRUE -DENABLE_SHARED=FALSE -DENABLE_GOST=FALSE \
 			-DBUILD_GETDNS_QUERY=FALSE \
 			-DBUILD_GETDNS_SERVER_MON=FALSE \
@@ -3586,7 +3668,8 @@ tor/stamp-h1:
 			--with-openssl-dir=$(TOP)/$(OPENSSLDIR)/staged/usr --with-zlib-dir=$(TOP)/zlib/staged/usr \
 			--disable-asciidoc --disable-tool-name-check --disable-unittests --disable-lzma \
 			--disable-seccomp --disable-libscrypt --disable-zstd-advanced-apis \
-			--disable-manpage --disable-html-manual --disable-dependency-tracking --disable-zstd --disable-systemd
+			--disable-manpage --disable-html-manual --disable-dependency-tracking --disable-zstd --disable-systemd \
+			--disable-module-relay --disable-system-torrc
 	@touch $@
 
 tor: tor/stamp-h1
@@ -3799,7 +3882,7 @@ iperf/stamp-h1:
 		LIBS="-lgcc_s" \
 		ac_cv_func_clock_gettime="no" \
 		ac_cv_func_daemon="no" \
-		$(CONFIGURE) --prefix=/usr --disable-profiling --without-openssl --without-sctp
+		$(CONFIGURE) --prefix=/usr --disable-profiling --without-openssl --without-sctp --disable-shared --enable-static
 	@touch $@
 
 iperf: iperf/stamp-h1
@@ -3807,14 +3890,9 @@ iperf: iperf/stamp-h1
 	$(MAKE) -C iperf
 
 iperf-install:
-	install -D iperf/src/.libs/iperf3 $(INSTALLDIR)/iperf/usr/sbin/iperf
+	install -D iperf/src/iperf3 $(INSTALLDIR)/iperf/usr/sbin/iperf
 	install -d $(INSTALLDIR)/iperf/usr/lib/
-	install iperf/src/.libs/libiperf.so.0.0.0 $(INSTALLDIR)/iperf/usr/lib/libiperf.so.0.0.0
-	$(STRIP) $(INSTALLDIR)/iperf/usr/lib/libiperf.so.0.0.0
 	$(STRIP) $(INSTALLDIR)/iperf/usr/sbin/iperf
-	cd $(INSTALLDIR)/iperf/usr/lib/ && \
-		ln -sf libiperf.so.0.0.0 libiperf.so.0 && \
-		ln -sf libiperf.so.0.0.0 libiperf.so
 
 iperf-clean:
 	-@$(MAKE) -C iperf clean
@@ -3861,7 +3939,6 @@ expat/static/Makefile:
 			-DEXPAT_BUILD_DOCS=OFF \
 			-DEXPAT_DTD=OFF \
 			-DEXPAT_NS=OFF \
-			-DEXPAT_MIN_SIZE=ON \
 			-DEXPAT_SHARED_LIBS=OFF \
 			-DEXPAT_WITH_ARC4RANDOM=OFF \
 			-DEXPAT_WITH_ARC4RANDOM_BUF=OFF \
@@ -3884,7 +3961,6 @@ expat/build/Makefile:
 			-DEXPAT_BUILD_DOCS=OFF \
 			-DEXPAT_DTD=OFF \
 			-DEXPAT_NS=OFF \
-			-DEXPAT_MIN_SIZE=ON \
 			-DEXPAT_WITH_ARC4RANDOM=OFF \
 			-DEXPAT_WITH_ARC4RANDOM_BUF=OFF \
 			-DEXPAT_WITH_GETENTROPY=OFF \
@@ -3898,8 +3974,8 @@ expat: expat/static/Makefile expat/build/Makefile
 	@$(MAKE) -C expat/build DESTDIR=$(TOP)/expat/staged install
 
 expat-install:
-	install -D expat/build/libexpat.so.1.12.4 $(INSTALLDIR)/expat/usr/lib/libexpat.so.1.12.4
-	cd $(INSTALLDIR)/expat/usr/lib && $(STRIP) libexpat.so.1.12.4 && ln -sf libexpat.so.1.12.4 libexpat.so.1
+	install -D expat/build/libexpat.so.1.14.0 $(INSTALLDIR)/expat/usr/lib/libexpat.so.1.14.0
+	cd $(INSTALLDIR)/expat/usr/lib && $(STRIP) libexpat.so.1.14.0 && ln -sf libexpat.so.1.14.0 libexpat.so.1
 
 expat-clean:
 	@rm -rf expat/static
@@ -4247,6 +4323,7 @@ libffi/stamp-h1:
 	cd libffi && \
 		CFLAGS="-Os -Wall $(EXTRACFLAGS) -ffunction-sections -fdata-sections -fPIC" \
 		LDFLAGS="-Wl,--gc-sections -fPIC" \
+		LIBS="-lpthread" \
 		$(CONFIGURE) --prefix=/usr --libdir=/usr/lib --disable-builddir --disable-docs --disable-multi-os-directory --disable-raw-api --disable-structs --disable-dependency-tracking
 	@touch $@
 
@@ -4258,9 +4335,9 @@ libffi: libffi/stamp-h1
 
 libffi-install:
 ifeq ($(TCONFIG_IRQBALANCE),y)
-	install -D $(TOP)/libffi/.libs/libffi.so.8.5.0 $(INSTALLDIR)/libffi/usr/lib/libffi.so.8.5.0
-	$(STRIP) $(INSTALLDIR)/libffi/usr/lib/libffi.so.8.5.0
-	cd $(INSTALLDIR)/libffi/usr/lib && ln -sf libffi.so.8.5.0 libffi.so.8 && ln -sf libffi.so.8.5.0 libffi.so
+	install -D $(TOP)/libffi/.libs/libffi.so.8.5.3 $(INSTALLDIR)/libffi/usr/lib/libffi.so.8.5.3
+	$(STRIP) $(INSTALLDIR)/libffi/usr/lib/libffi.so.8.5.3
+	cd $(INSTALLDIR)/libffi/usr/lib && ln -sf libffi.so.8.5.3 libffi.so.8 && ln -sf libffi.so.8.5.3 libffi.so
 endif
 	@true
 

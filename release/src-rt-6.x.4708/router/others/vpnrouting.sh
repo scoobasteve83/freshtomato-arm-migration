@@ -54,6 +54,15 @@ env_get() {
 	grep -Em1 "^$1=" $ENV_VARS | cut -d = -f2
 }
 
+valid_route_value() {
+	case "$1" in
+		1) echo "$2" | grep -Eq '^[0-9./-]+$' ;;
+		2) echo "$2" | grep -Eq '^[0-9./]+$' ;;
+		3) echo "$2" | grep -Eq '^[A-Za-z0-9._-]+$' ;;
+		*) return 1 ;;
+	esac
+}
+
 find_iface() {
 	# These FWMARKs were intentionally picked to avoid overwriting
 	# marks set by QoS. See qos.c
@@ -72,6 +81,7 @@ find_iface() {
 
 	MARK="vpnrouting$FWMARK"
 	PIDFILE="/var/run/vpnrouting$FWMARK.pid"
+	LOCKFILE="/var/lock/vpnrouting$FWMARK.lock"
 }
 
 stopRouting() {
@@ -113,13 +123,13 @@ startRouting() {
 
 	# strict - copy routes from main routing table only for this interface
 	[ "$VPN_REDIR" -eq 3 ] && \
-		ip route show table main dev $IFACE | while read ROUTE; do
+		ip route show table main dev $IFACE | grep -Ev 'proto (mdu|mwwatchdog|98|99)([[:space:]]|$)' | while read ROUTE; do
 			ip route add table $FWMARK $ROUTE dev $IFACE
 		done
 
 	# standard - copy routes from main routing table (exclude vpns and all unneeded routes)
 	[ "$VPN_REDIR" -eq 2 ] && \
-		ip route show table main | grep -Ev 'wg0|wg1|wg2|tun11|tun12|tun13|^default |^0.0.0.0/1 |^128.0.0.0/1 |proto mwwatchdog' | while read ROUTE; do
+		ip route show table main | grep -Ev 'wg0|wg1|wg2|tun11|tun12|tun13|^default |^0.0.0.0/1 |^128.0.0.0/1 |proto (mdu|mwwatchdog|98|99)([[:space:]]|$)' | while read ROUTE; do
 			ip route add table $FWMARK $ROUTE
 		done
 
@@ -153,16 +163,21 @@ startRouting() {
 
 	# example of routing_val: 1<2<8.8.8.8<1>1<1<1.2.3.4<0>1<3<domain.com<0> (enabled<type<domain_or_IP<kill_switch>)
 	for i in $(echo "$(NG vpn"$NVSERV"_routing_val)" | tr ">" "\n"); do
-		VAL1=$(echo $i | cut -d "<" -f1)
-		VAL2=$(echo $i | cut -d "<" -f2)
-		VAL3=$(echo $i | cut -d "<" -f3)
+		VAL1=$(echo "$i" | cut -d "<" -f1)
+		VAL2=$(echo "$i" | cut -d "<" -f2)
+		VAL3=$(echo "$i" | cut -d "<" -f3)
 
 		# only if rule is enabled
 		[ "$VAL1" -eq 1 ] && {
+			if ! valid_route_value "$VAL2" "$VAL3"; then
+				$LOGW "invalid routing value for type $VAL2, skipping"
+				continue
+			fi
+
 			case "$VAL2" in
 				1)	# from source
 					$LOGI "type: $VAL2 - add '$VAL3'"
-					if echo $VAL3 | grep - >/dev/null; then # range
+					if echo "$VAL3" | grep -q -- "-"; then # range
 						echo "iptables -t mangle -A PREROUTING -m iprange --src-range $VAL3 -j MARK --set-mark $FWMARK/0xf00" >> $FIREWALL_ROUTING
 					else
 						echo "iptables -t mangle -A PREROUTING -s $VAL3 -j MARK --set-mark $FWMARK/0xf00" >> $FIREWALL_ROUTING
@@ -198,34 +213,34 @@ checkRestart() {
 	[ "$RESTART_FW" -eq 1 ] && service firewall restart
 }
 
+cleanupPid() {
+	# Only the lock owner may remove its diagnostic PID file
+	[ "$(cat "$PIDFILE" 2>/dev/null)" = "$PID" ] && rm -f "$PIDFILE"
+}
+
 checkPid() {
-	local PIDNO
+	local waited=0
 
-	[ -f $PIDFILE ] && {
-		PIDNO=$(cat $PIDFILE)
-		cat "/proc/$PIDNO/cmdline" &>/dev/null
-
-		if [ $? -eq 0 ]; then
-			# priority has the last process
-			$LOGW "killing previous process ..."
-			kill -9 $PIDNO
-			echo $PID > $PIDFILE || {
-				$LOGE "could not create PID file"
-				exit 0
-			}
-		else
-			# process not found assume not running
-			echo $PID > $PIDFILE || {
-				$LOGE "could not create PID file"
-				exit 0
-			}
-		fi
-	} || {
-		echo $PID > $PIDFILE || {
-			$LOGE "could not create PID file"
-			exit 0
-		}
+	# A newer OpenVPN up/down event must not SIGKILL an older one halfway
+	# through route/ipset/DNS changes. Queue events under this per-client lock
+	exec 9>"$LOCKFILE" || {
+		$LOGE "could not open routing lock: $LOCKFILE"
+		exit 1
 	}
+	until flock -n 9; do
+		waited=$((waited + 1))
+		if [ "$waited" -ge 60 ]; then
+			$LOGE "routing lock busy for 60 seconds: $LOCKFILE"
+			exit 1
+		fi
+		sleep 1
+	done
+
+	printf '%s\n' "$PID" > "$PIDFILE" || {
+		$LOGE "could not create PID file"
+		exit 1
+	}
+	trap 'cleanupPid' EXIT
 }
 
 
@@ -256,6 +271,5 @@ VPN_REDIR=$(NG vpn"$NVSERV"_rgw)
 
 ip route flush cache
 
-rm -f $PIDFILE &>/dev/null
 
 exit 0

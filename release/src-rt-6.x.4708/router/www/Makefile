@@ -36,8 +36,8 @@ install:
 			-e "/^<!--$$/,/^-->$$/! { s,^\s\+, , }" $$F > $(INSTALLDIR)/www/$$F; \
 	done
 
-# Replace the build-time placeholder after about.asp has been copied/squashed.
-	sed -i $(INSTALLDIR)/www/about.asp -e "s,@GIT_HASH@,$(GIT_HASH),g"
+# Replace the build-time placeholder in all ASP pages after squashing.
+	sed -i $(INSTALLDIR)/www/*.asp -e "s,@GIT_HASH@,$(GIT_HASH),g"
 
 # Remove legacy ARM-only themes from MIPS images
 ifneq ($(TCONFIG_BCMARM),y)
@@ -67,7 +67,6 @@ endif
 
 # Distinguish version
 ifneq ($(TCONFIG_BCMARM),y)
-	sed -i $(INSTALLDIR)/www/status-data.jsx -e "/BCMARM-BEGIN/,/BCMARM-END/d"
 	sed -i $(INSTALLDIR)/www/status-overview.asp -e "/BCMARM-BEGIN/,/BCMARM-END/d"
 	sed -i $(INSTALLDIR)/www/admin-access.asp -e "/BCMARM-BEGIN/,/BCMARM-END/d"
 	sed -i $(INSTALLDIR)/www/admin-buttons.asp -e "/BCMARM-BEGIN/,/BCMARM-END/d"
@@ -80,7 +79,6 @@ ifneq ($(TCONFIG_BCMARM),y)
 	sed -i $(INSTALLDIR)/www/nas-samba.asp -e "/BCMARM-BEGIN/,/BCMARM-END/d"
 	sed -i $(INSTALLDIR)/www/advanced-wireless.asp -e "/BCMARM-BEGIN/,/BCMARM-END/d"
 else
-	sed -i $(INSTALLDIR)/www/status-data.jsx -e "/BCMARM-NO-BEGIN/,/BCMARM-NO-END/d"
 	sed -i $(INSTALLDIR)/www/status-overview.asp -e "/BCMARM-NO-BEGIN/,/BCMARM-NO-END/d"
 	sed -i $(INSTALLDIR)/www/admin-buttons.asp -e "/BCMARM-NO-BEGIN/,/BCMARM-NO-END/d"
 	sed -i $(INSTALLDIR)/www/qos-graphs.asp -e "/BCMARM-NO-BEGIN/,/BCMARM-NO-END/d"
@@ -221,6 +219,12 @@ ifneq ($(TCONFIG_NOCAT),y)
 	sed -i $(INSTALLDIR)/www/about.asp -e "/NOCAT-BEGIN/,/NOCAT-END/d"
 endif
 
+# Only include UPnP IGD and PCP when configured.
+ifneq ($(TCONFIG_UPNP),y)
+	rm -f $(INSTALLDIR)/www/forward-upnp.asp $(INSTALLDIR)/www/upnp.jsx
+	sed -i $(INSTALLDIR)/www/tomato.js -e "/UPNP-BEGIN/,/UPNP-END/d"
+endif
+
 # Only include DMZ forwarding when configured.
 ifneq ($(TCONFIG_DMZ),y)
 	rm -f $(INSTALLDIR)/www/forward-dmz.asp
@@ -271,7 +275,6 @@ endif
 # only add for RT-N+ routers
 ifeq ($(TCONFIG_RTNPLUS),)
 	sed -i $(INSTALLDIR)/www/status-overview.asp -e "/RTNPLUS-BEGIN/,/RTNPLUS-END/d"
-	sed -i $(INSTALLDIR)/www/status-data.jsx -e "/RTNPLUS-BEGIN/,/RTNPLUS-END/d"
 	sed -i $(INSTALLDIR)/www/basic-ipv6.asp -e "/RTNPLUS-BEGIN/,/RTNPLUS-END/d"
 	sed -i $(INSTALLDIR)/www/basic-network.asp -e "/RTNPLUS-BEGIN/,/RTNPLUS-END/d"
 	sed -i $(INSTALLDIR)/www/advanced-wlanvifs.asp -e "/RTNPLUS-BEGIN/,/RTNPLUS-END/d"
@@ -507,13 +510,22 @@ endif
 
 # Only include the dnscrypt option if is compiled in
 ifneq ($(TCONFIG_DNSCRYPT),y)
-	sed -i $(INSTALLDIR)/www/advanced-dhcpdns.asp -e "/DNSCRYPT-BEGIN/,/DNSCRYPT-END/d"
+	sed -i $(INSTALLDIR)/www/advanced-dhcpdns.asp $(INSTALLDIR)/www/tomato.js -e "/DNSCRYPT-BEGIN/,/DNSCRYPT-END/d"
 	sed -i $(INSTALLDIR)/www/about.asp -e "/DNSCRYPT-BEGIN/,/DNSCRYPT-END/d"
+endif
+
+# Only include Control D settings if ctrld is compiled in
+ifneq ($(TCONFIG_CTRLD),y)
+	sed -i $(INSTALLDIR)/www/advanced-dhcpdns.asp $(INSTALLDIR)/www/tomato.js -e "/CTRLD-BEGIN/,/CTRLD-END/d"
 endif
 
 # Only include the stubby option if is compiled in
 ifneq ($(TCONFIG_STUBBY),y)
-	sed -i $(INSTALLDIR)/www/advanced-dhcpdns.asp -e "/STUBBY-BEGIN/,/STUBBY-END/d"
+	sed -i $(INSTALLDIR)/www/advanced-dhcpdns.asp $(INSTALLDIR)/www/tomato.css -e "/STUBBY-BEGIN/,/STUBBY-END/d"
+endif
+
+ifeq ($(filter y,$(TCONFIG_DNSCRYPT) $(TCONFIG_STUBBY) $(TCONFIG_CTRLD)),)
+	sed -i $(INSTALLDIR)/www/advanced-dhcpdns.asp $(INSTALLDIR)/www/basic-ddns.asp $(INSTALLDIR)/www/status-overview.asp $(INSTALLDIR)/www/tomato.js -e "/ENCRYPTEDDNS-BEGIN/,/ENCRYPTEDDNS-END/d"
 endif
 
 # Only include the dnssec/stubby (common part) option if one of them is compiled in
@@ -526,6 +538,14 @@ ifneq ($(TCONFIG_IPERF),y)
 	rm -f $(INSTALLDIR)/www/tools-iperf.asp
 	sed -i $(INSTALLDIR)/www/tomato.js -e "/IPERF-BEGIN/,/IPERF-END/d"
 	sed -i $(INSTALLDIR)/www/about.asp -e "/IPERF-BEGIN/,/IPERF-END/d"
+endif
+
+# Only include the advanced Ping page if it is configured in
+ifeq ($(TCONFIG_ADVPING),y)
+	mv $(INSTALLDIR)/www/tools-ping-v2.asp $(INSTALLDIR)/www/tools-ping.asp || true
+else
+	rm -f $(INSTALLDIR)/www/tools-ping-v2.asp
+	sed -i $(INSTALLDIR)/www/tomato.css -e "/ADVPING-BEGIN/,/ADVPING-END/d"
 endif
 
 # Only include Adblock if it is configured in
@@ -767,8 +787,10 @@ endif
 		-e "/SNMP-BEGIN/d"	-e "/SNMP-END/d" \
 		-e "/SDHC-BEGIN/d"	-e "/SDHC-END/d" \
 		-e "/HFS-BEGIN/d"	-e "/HFS-END/d" \
+		-e "/ENCRYPTEDDNS-BEGIN/d" -e "/ENCRYPTEDDNS-END/d" \
 		-e "/DNSCRYPT-BEGIN/d"	-e "/DNSCRYPT-END/d" \
 		-e "/STUBBY-BEGIN/d"	-e "/STUBBY-END/d" \
+		-e "/CTRLD-BEGIN/d"	-e "/CTRLD-END/d" \
 		-e "/STUBBYNO-BEGIN/d"	-e "/STUBBYNO-END/d" \
 		-e "/DNSSEC-BEGIN/d"	-e "/DNSSEC-END/d" \
 		-e "/STORSEC-BEGIN/d"	-e "/STORSEC-END/d" \
@@ -788,6 +810,7 @@ endif
 		-e "/SIZEOPTMORE-BEGIN/d" -e "/SIZEOPTMORE-END/d" \
 		-e "/SIZEOPTMORE-NO-BEGIN/d" -e "/SIZEOPTMORE-NO-END/d" \
 		-e "/IPERF-BEGIN/d"	-e "/IPERF-END/d" \
+		-e "/ADVPING-BEGIN/d"	-e "/ADVPING-END/d" \
 		-e "/ADVTHEMES-BEGIN/d"	-e "/ADVTHEMES-END/d" \
 		-e "/DISCOVERY-BEGIN/d"	-e "/DISCOVERY-END/d" \
 		-e "/MDNS-BEGIN/d"	-e "/MDNS-END/d" \
@@ -800,6 +823,7 @@ endif
 		-e "/RTAC-BEGIN/d"	-e "/RTAC-END/d" \
 		-e "/RTAC-NO-BEGIN/d"	-e "/RTAC-NO-END/d" \
 		-e "/PROXY-BEGIN/d"	-e "/PROXY-END/d" \
+		-e "/UPNP-BEGIN/d"	-e "/UPNP-END/d" \
 		-e "/TFTP-BEGIN/d"	-e "/TFTP-END/d" \
 		-e "/WIREGUARD-BEGIN/d"	-e "/WIREGUARD-END/d" \
 		-e "/DDNS4CLS-BEGIN/d"	-e "/DDNS4CLS-END/d" \

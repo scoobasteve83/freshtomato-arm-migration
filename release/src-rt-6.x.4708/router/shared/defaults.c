@@ -112,6 +112,7 @@ struct nvram_tuple snmp_defaults[] = {
 };
 #endif /* TCONFIG_SNMP */
 
+#ifdef TCONFIG_UPNP
 #define BRIDGE_BLOCK_UPNP(i) \
 	{ "upnp_lan" #i,		""				},
 
@@ -172,6 +173,7 @@ struct nvram_tuple upnp_defaults[] = {
 #endif
 	{ NULL, NULL }
 };
+#endif /* TCONFIG_UPNP */
 
 #ifdef TCONFIG_BCMBSD
 struct nvram_tuple bsd_defaults[] = {
@@ -597,9 +599,11 @@ struct nvram_tuple router_defaults[] = {
 	{ "dnscrypt_proxy",		"0"				},
 	{ "dnscrypt_priority",		"2"				},	/* 0=none, 1=strict-order, 2=no-resolv */
 	{ "dnscrypt_port",		"40"				},	/* local port */
+	{ "dnscrypt_resolver_data",	""				},	/* selected resolver at boot */
 	{ "dnscrypt_resolver",		"opendns"			},	/* default resolver */
 	{ "dnscrypt_log",		"6"				},	/* log level */
 	{ "dnscrypt_manual",		"0"				},	/* Set manual resolver */
+	{ "dnscrypt_update",		"0"				},
 	{ "dnscrypt_provider_name",	""				},	/* Set manual provider name */
 	{ "dnscrypt_provider_key",	""				},	/* Set manual provider key */
 	{ "dnscrypt_resolver_address",	""				},	/* Set manual resolver address */
@@ -614,6 +618,17 @@ struct nvram_tuple router_defaults[] = {
 	{ "stubby_log",			"5"				},	/* log level */
 	{ "stubby_custom",		""				},	/* custom config */
 #endif /* TCONFIG_STUBBY */
+#ifdef TCONFIG_CTRLD
+	{ "ctrld_proxy",		"0"				},
+	{ "ctrld_priority",		"2"				},	/* 0=none, 1=strict-order, 2=no-resolv */
+	{ "ctrld_port",			"5354"				},
+	{ "ctrld_protocol",		"doh"				},
+	{ "ctrld_endpoint",		"https://1.1.1.1/dns-query"	},
+	{ "ctrld_bootstrap_ip",		""				},
+	{ "ctrld_ip_stack",		"v4"				},
+	{ "ctrld_log",			"warn"				},
+	{ "ctrld_filelog",		"0"				},	/* disabled by default */
+#endif /* TCONFIG_CTRLD */
 	{ "wan_wins",			""				},	/* x.x.x.x x.x.x.x ... */
 	{ "wan_lease",			"86400"				},	/* WAN lease time in seconds */
 	{ "wan_modem_ipaddr",		"0.0.0.0"			},	/* modem IP address (i.e. PPPoE bridged modem) */
@@ -1012,43 +1027,43 @@ struct nvram_tuple router_defaults[] = {
 /* basic-ddns */
 	{ "ddnsx0",			""				},
 	{ "ddnsx1",			""				},
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
+#if DDNS_MAX > 2
 	{ "ddnsx2",			""				},
 	{ "ddnsx3",			""				},
 #endif
 	{ "ddnsx0_ip",			"wan"				},
 	{ "ddnsx1_ip",			"wan"				},
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
+#if DDNS_MAX > 2
 	{ "ddnsx2_ip",			"wan"				},
 	{ "ddnsx3_ip",			"wan"				},
 #endif
 	{ "ddnsx0_cache",		""				},
 	{ "ddnsx1_cache",		""				},
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
+#if DDNS_MAX > 2
 	{ "ddnsx2_cache",		""				},
 	{ "ddnsx3_cache",		""				},
 #endif
 	{ "ddnsx0_save",		"1"				},
 	{ "ddnsx1_save",		"1"				},
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
+#if DDNS_MAX > 2
 	{ "ddnsx2_save",		"1"				},
 	{ "ddnsx3_save",		"1"				},
 #endif
 	{ "ddnsx0_refresh",		"28"				},
 	{ "ddnsx1_refresh",		"28"				},
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
+#if DDNS_MAX > 2
 	{ "ddnsx2_refresh",		"28"				},
 	{ "ddnsx3_refresh",		"28"				},
 #endif
 	{ "ddnsx0_cktime",		"10"				},
 	{ "ddnsx1_cktime",		"10"				},
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
+#if DDNS_MAX > 2
 	{ "ddnsx2_cktime",		"10"				},
 	{ "ddnsx3_cktime",		"10"				},
 #endif
 	{ "ddnsx0_opendns",		"0"				},	/* enable opendns as DNS for Dynamic DNS Client 1: bit 0 = WAN0, bit 1 = WAN1, bit 2 = WAN2, bit 3 = WAN3 */
 	{ "ddnsx1_opendns",		"0"				},	/* enable opendns as DNS for Dynamic DNS Client 2: bit 0 = WAN0, bit 1 = WAN1, bit 2 = WAN2, bit 3 = WAN3 */
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
+#if DDNS_MAX > 2
 	{ "ddnsx2_opendns",		"0"				},	/* enable opendns as DNS for Dynamic DNS Client 3: bit 0 = WAN0, bit 1 = WAN1, bit 2 = WAN2, bit 3 = WAN3 */
 	{ "ddnsx3_opendns",		"0"				},	/* enable opendns as DNS for Dynamic DNS Client 4: bit 0 = WAN0, bit 1 = WAN1, bit 2 = WAN2, bit 3 = WAN3 */
 #endif
@@ -1143,6 +1158,7 @@ struct nvram_tuple router_defaults[] = {
 	{ "dns_norebind",		"1"				},
 	{ "dns_fwd_local",		"0"				},
 	{ "dns_priv_override",		"0"				},
+	{ "dns_block_dotq",		"0"				},
 	{ "dnsmasq_debug",		"0"				},
 	{ "dnsmasq_custom",		""				},
 	{ "dnsmasq_static_only",	"0"				},
@@ -1242,9 +1258,11 @@ struct nvram_tuple router_defaults[] = {
 	{ "dmz_ra",			"1"				},
 #endif /* TCONFIG_DMZ */
 
+#ifdef TCONFIG_UPNP
 /* forward-upnp */
 	{ "upnp_enable",		"0"				},
 	/* all other upnp_xyz variables, see upnp_defaults */
+#endif
 
 /* qos */
 	{ "qos_enable",			"0"				},
@@ -1947,7 +1965,7 @@ struct nvram_tuple router_defaults[] = {
 
 /* Translates from, for example, wl0_ (or wl0.1_) to wl_ */
 /* Only single digits are currently supported */
-static void fix_name(const char *name, char *fixed_name)
+static void fix_name(const char *name, char *fixed_name, size_t fixed_len)
 {
 	char *pSuffix = NULL;
 
@@ -1957,14 +1975,14 @@ static void fix_name(const char *name, char *fixed_name)
 	 */
 	pSuffix = strchr(name, '_');
 
-	if ((strncmp(name, "wl", 2) == 0) && isdigit(name[2]) && (pSuffix != NULL)) {
-		strcpy(fixed_name, "wl");
-		strcpy(&fixed_name[2], pSuffix);
+	if ((strncmp(name, "wl", 2) == 0) && isdigit((unsigned char)name[2]) && (pSuffix != NULL)) {
+		strlcpy(fixed_name, "wl", fixed_len);
+		strlcat(fixed_name, pSuffix, fixed_len);
 		return;
 	}
 
 	/* No match with above rules: default to input name */
-	strcpy(fixed_name, name);
+	strlcpy(fixed_name, name, fixed_len);
 }
 
 /*
@@ -1980,7 +1998,7 @@ char *nvram_default_get(const char *name)
 	int idx;
 	char fixed_name[NVRAM_MAX_VALUE_LEN];
 
-	fix_name(name, fixed_name);
+	fix_name(name, fixed_name, sizeof(fixed_name));
 	if (strcmp(fixed_name, "wl_bss_enabled") == 0) {
 		if (name[3] == '.' || name[4] == '.') { /* Virtual interface */
 			return "0";

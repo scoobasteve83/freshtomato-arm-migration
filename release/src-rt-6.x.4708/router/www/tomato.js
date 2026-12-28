@@ -1907,6 +1907,128 @@ function useAjax() {
 	return _useAjax;
 }
 
+/* httpd sends JavaScript literals. Decode them into private data before
+ * publishing any results, including the indexed MultiWAN QoS arrays */
+function invalidReply() {
+	throw new Error('Invalid router response');
+}
+
+function decodeString(s) {
+	return s.replace(/\\(?:x([\da-fA-F]{2})|u([\da-fA-F]{4}))|['\\\r\n]/g, function(match, x, u) {
+		if (!x && !u) invalidReply();
+		return String.fromCharCode(parseInt(x || u, 16));
+	});
+}
+
+function decodeText(text, name, limit) {
+	if (limit && text.length > limit * 6 + 256) invalidReply();
+	var m = /^\s*(\w+)\s*=\s*'([\s\S]*)';\s*$/.exec(text);
+	if (!m || m[1] != (name || 'cmdresult')) invalidReply();
+	var value = decodeString(m[2]);
+	if (limit && value.length > limit) invalidReply();
+	return value;
+}
+
+/* Each required field starts with its expected type (array, string or object) */
+function decodeData(text, required, optional) {
+	var data = Object.create(null), token;
+	var lexer = /\s+|\/\/[ \t]*(?=\r?\n|$)|'[^'\r\n]*'|0x[\da-fA-F]+|[+-]?\d+|parseInt\('\d+'\)|[a-zA-Z_]\w*|./g;
+
+	function next() {
+		var m, old = token;
+		if (old === '') invalidReply();
+		do {
+			m = lexer.exec(text);
+			if (!m) {
+				token = '';
+				break;
+			}
+			token = m[0];
+			if (token == "'") invalidReply();
+		} while (/^\s|^\/\//.test(token));
+		return old;
+	}
+
+	function expect(s) {
+		if (token != s) invalidReply();
+		next();
+	}
+
+	function key() {
+		var k = next();
+		if (k.charAt(0) == "'") k = decodeString(k.slice(1, -1));
+		else if (!/^[a-zA-Z_]\w*$/.test(k)) invalidReply();
+		if (k == '__proto__' || k == 'constructor' || k == 'prototype') invalidReply();
+		return k;
+	}
+
+	function value(depth) {
+		if (depth > 12) invalidReply();
+		var t = next();
+		if (t.charAt(0) == "'") return decodeString(t.slice(1, -1));
+		if (t == 'null') return null;
+		if (/^parseInt\(/.test(t)) t = t.slice(10, -2);
+		if (t == '[' || t == '{') {
+			var array = t == '[', end = array ? ']' : '}', result = array ? [] : Object.create(null);
+			while (token != end) {
+				if (array) result.push(value(depth + 1));
+				else {
+					var k = key();
+					expect(':');
+					result[k] = value(depth + 1);
+				}
+				if (token != ',') break;
+				next();
+			}
+			expect(end);
+			return result;
+		}
+		if (!t || !isFinite(t)) invalidReply();
+		return Number(t);
+	}
+
+	next();
+	while (token) {
+		if (token == 'var') next();
+		var name = key(), target = data, field = name;
+		if (!/^[a-zA-Z_]\w*$/.test(name)) invalidReply();
+		if ((required+' ').indexOf(':'+name+' ') < 0 && !(optional && optional.test(name))) {
+			/* asp_nvram() and isup.jsx also emit the build constants */
+			if (required.indexOf('o:nvram') < 0 || !/^(MAX_BRIDGE_ID|MAX_VLAN_ID|MAXWAN_NUM|MAX_PORT_ID|OVPN_CLIENT_COUNT|OVPN_SERVER_COUNT|WG_INTERFACE_COUNT|xifs)$/.test(name)) invalidReply();
+		}
+		if (token == '.') {
+			next();
+			field = key();
+			if (name != 'isup' && name != 'stats' && name != 'nvram') invalidReply();
+			if (!(name in data)) data[name] = Object.create(null);
+			target = data[name];
+			if (!target || typeof target != 'object' || Object.getPrototypeOf(target) !== null) invalidReply();
+		}
+		else if (token == '[') {
+			next();
+			field = next();
+			expect(']');
+			target = data[name];
+			if ((name != 'qrates_in' && name != 'qrates_out') || !Array.isArray(target) || !/^[1-9]\d?$/.test(field)) invalidReply();
+		}
+		expect('=');
+		if (field in target) invalidReply();
+		target[field] = value(0);
+		expect(';');
+	}
+	required.split(' ').forEach(function(k) {
+		var v = data[k.slice(2)];
+		if (k[0] == 'a' && !Array.isArray(v)) invalidReply();
+		if (k[0] == 's' && typeof v != 'string') invalidReply();
+		if (k[0] == 'o' && (!v || typeof v != 'object' || Array.isArray(v))) invalidReply();
+	});
+	return data;
+}
+
+function decodeArray(text, name) {
+	return decodeData(text, 'a:'+name)[name];
+}
+
 function XmlHttp() {
 	if ((!useAjax()) || ((this.xob = xmlHttpObj()) == null)) return null;
 	return this;
@@ -2293,6 +2415,13 @@ function E(e) {
 	return (typeof(e) == 'string') ? document.getElementById(e) : e;
 }
 
+function filePicker(id, name, accept, change) {
+	var update = change || "E('"+id+"-name').textContent = fixFile(this.value) || 'No file chosen'";
+	return '<input type="file" id="'+id+'" name="'+name+'" style="display:none"'+(accept ? ' accept="'+accept+'"' : '')+' onchange="'+update+'">'+
+		'<input type="button" class="file-picker-button" value="Choose File" onclick="E(\''+id+'\').click()">'+
+		(change ? '' : '<span class="file-picker-name" id="'+id+'-name">No file chosen</span>');
+}
+
 function PR(e) {
 	return elem.parentElem(e, 'TR');
 }
@@ -2530,20 +2659,20 @@ function myName() {
 
 function navi() {
 	var menu = [
-		['Status', 			'status', 0, [
+		['<span class="arrow">›</span> Status', 			'status', 0, [
 			['Overview',			'overview.asp'],
 			['Device List',			'devices.asp'],
 			['Web Usage',			'webmon.asp'],
 			['Logs',			'log.asp'],
 		]],
-		['Bandwidth', 			'bwm', 0, [
+		['<span class="arrow">›</span> Bandwidth', 			'bwm', 0, [
 			['Real-Time',			'realtime.asp'],
 			['Last 24 Hours',		'24.asp'],
 			['Daily',			'daily.asp'],
 			['Weekly',			'weekly.asp'],
 			['Monthly',			'monthly.asp'],
 		]],
-		['IP Traffic',			'ipt', 0, [
+		['<span class="arrow">›</span> IP Traffic',			'ipt', 0, [
 			['Real-Time',			'realtime.asp'],
 			['Last 24 Hours',		'24.asp'],
 			['View Graphs',			'graphs.asp'],
@@ -2551,7 +2680,7 @@ function navi() {
 			['Daily',			'daily.asp'],
 			['Monthly',			'monthly.asp'],
 		]],
-		['Tools', 			'tools', 0, [
+		['<span class="arrow">›</span> Tools', 			'tools', 0, [
 			['Ping',			'ping.asp'],
 			['Traceroute',			'trace.asp'],
 			['System Commands',		'shell.asp'],
@@ -2565,7 +2694,7 @@ function navi() {
 			['Wake on LAN',			'wol.asp'],
 		]],
 		null,
-		['Basic', 			'basic', 0, [
+		['<span class="arrow">›</span> Basic', 			'basic', 0, [
 			['Network',			'network.asp'],
 /* IPV6-BEGIN */
 			['IPv6',			'ipv6.asp'],
@@ -2576,7 +2705,7 @@ function navi() {
 			['DHCP Reservation',		'static.asp'],
 			['Wireless Filter',		'wfilter.asp'],
 		]],
-		['Advanced', 			'advanced', 0, [
+		['<span class="arrow">›</span> Advanced', 			'advanced', 0, [
 			['Conntrack/Netfilter',		'ctnf.asp'],
 			['DHCP/DNS/TFTP',		'dhcpdns.asp'],
 			['Firewall',			'firewall.asp'],
@@ -2597,23 +2726,25 @@ function navi() {
 			['Virtual Wireless',		'wlanvifs.asp'],
 			['Wireless',			'wireless.asp'],
 		]],
-		['Port Forwarding', 		'forward', 0, [
+		['<span class="arrow">›</span> Port Forwarding', 		'forward', 0, [
 			['Basic',			'basic.asp'],
 /* IPV6-BEGIN */
 			['Basic IPv6',			'basic-ipv6.asp'],
 /* IPV6-END */
 			['DMZ',				'dmz.asp'],
 			['Triggered',			'triggered.asp'],
+/* UPNP-BEGIN */
 			['UPnP IGD & PCP',		'upnp.asp'],
+/* UPNP-END */
 		]],
-		['QoS',				'qos', 0, [
+		['<span class="arrow">›</span> QoS',				'qos', 0, [
 			['Basic Settings',		'settings.asp'],
 			['Classification',		'classify.asp'],
 			['View Graphs',			'graphs.asp'],
 			['View Details',		'detailed.asp'],
 			['Transfer Rates',		'ctrate.asp'],
 		]],
-		['Misc',			'misc', 0, [
+		['<span class="arrow">›</span> Misc',			'misc', 0, [
 			['Access Restriction',		'restrict.asp'],
 			['Bandwidth Limiter',		'bwlimit.asp'],
 /* NOCAT-BEGIN */
@@ -2622,13 +2753,13 @@ function navi() {
 		]],
 /* NGINX-BEGIN */
 		null,
-		['Web Server',			'web', 0, [
+		['<span class="arrow">›</span> Web Server',			'web', 0, [
 			['Nginx & PHP',			'nginx.asp'],
 			['MySQL Server',		'mysql.asp'],
 		]],
 /* NGINX-END */
 /* USB-BEGIN */
-		['USB and NAS',			'nas', 0, [
+		['<span class="arrow">›</span> USB and NAS',			'nas', 0, [
 			['USB Support',			'usb.asp'],
 /* FTP-BEGIN */
 			['FTP Server',			'ftp.asp'],
@@ -2648,7 +2779,7 @@ function navi() {
 		]],
 /* USB-END */
 /* VPN-BEGIN */
-		['VPN',					'vpn', 0, [
+		['<span class="arrow">›</span> VPN',					'vpn', 0, [
 /* OPENVPN-BEGIN */
 			['OpenVPN Server',		'server.asp'],
 			['OpenVPN Client',		'client.asp'],
@@ -2667,7 +2798,7 @@ function navi() {
 		]],
 /* VPN-END */
 		null,
-		['Administration',		'admin', 0, [
+		['<span class="arrow">›</span> Administration',		'admin', 0, [
 			['Admin Access',		'access.asp'],
 			['TomatoAnon',			'tomatoanon.asp'],
 			['Bandwidth Monitoring',	'bwm.asp'],
@@ -2774,6 +2905,8 @@ function navi() {
 		}
 	}
 	W(buf.join(''));
+	
+	for (var i=0;i<menu.length;i++){var e=E('menu_'+i);if(e&&e.style.display==='block'){var a=e.previousElementSibling;if(a)a.classList.add('open');}}
 
 	if (base.length) {
 		if ((base == 'qos') && (name == 'detailed.asp')) name = 'view.asp';
@@ -2784,7 +2917,9 @@ function navi() {
 function toggleMenu(id) {
 	var submenu = E('menu_'+id);
 	if (submenu) {
-		submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
+		var open = submenu.style.display !== 'block';
+		submenu.style.display = open ? 'block' : 'none';
+		var a = submenu.previousElementSibling; if (a) a.classList.toggle('open', open);
 
 		var links = submenu.getElementsByTagName('a');
 		for (var k = 0; k < links.length; k++) {
@@ -3009,12 +3144,13 @@ function spinOUI(x, which) {
 
 function searchOUI(n, i) {
 	if (xoboui) return;
+	if (!/^[0-9A-Fa-f]{2}(?:-[0-9A-Fa-f]{2}){2}$/.test(n)) return;
 
 	spinOUI(1, 'gW_'+i);
 
 	xoboui = new XmlHttp();
 	xoboui.onCompleted = function(text, xml) {
-		eval(text);
+		cmdresult = decodeText(text);
 		displayOUI(i);
 	}
 	xoboui.onError = function(x) {
@@ -3083,12 +3219,12 @@ function anon_update() {
 
 	/* special case */
 	if (page == 'status-overview.asp') {
-		res = '<div class="section-title">!! Attention !!</div><div class="section-centered">New version of FreshTomato <b>'+update+'</b> is now available. <a href="https://freshtomato.org/" target="_blank">Click here to download</a>.</div>';
+		res = '<div class="section-title">!! Attention !!</div><div class="section-centered">New version of FreshTomato <b>'+escapeHTML(''+update)+'</b> is now available. <a href="https://freshtomato.org/" target="_blank">Click here to download</a>.</div>';
 		E('status-nversion').innerHTML = res;
 		E('status-nversion').style.display = 'block';
 	}
 	else {
-		res = 'New version ('+update+') available <a href="https://freshtomato.org/"><b>HERE</b></a>!';
+		res = 'New version ('+escapeHTML(''+update)+') available <a href="https://freshtomato.org/"><b>HERE</b></a>!';
 		W(res);
 	}
 }
@@ -3103,7 +3239,8 @@ function calcWanPortCount() {
 		var u = (uidx > 1) ? uidx : '';
 		var proto = nvram['wan'+u+'_proto'];
 
-		if ((proto != 'disabled')
+		/* A missing NVRAM property must not be treated as an enabled WAN. */
+		if (proto && (proto != 'disabled')
 /* USB-BEGIN */
 		    && (proto != 'lte') && (proto != 'ppp3g')
 /* USB-END */
@@ -3118,11 +3255,44 @@ function ethDescClean(s) {
 	return (s || '').replace(/[%\r\n]/g, '').substring(0, 8);
 }
 
+function mappedWanDescription(i) {
+	var idx = parseInt(i, 10);
+	if (!isFinite(idx))
+		return null;
+
+	/* null/undefined means the backend could not provide a complete map.
+	 * An empty object is valid and means there are no active wired WANs.
+	 */
+	if ((typeof(etherwans) == 'undefined') || (etherwans === null))
+		return null;
+
+	var label = etherwans['port'+idx];
+	return (typeof(label) == 'string') ? label : '';
+}
+
 function portDescription(i) {
 	var idx = parseInt(i, 10);
 	if (!isFinite(idx))
 		return i;
 
+	var mapped = mappedWanDescription(idx);
+	if (mapped !== null) {
+		if (mapped.length)
+			return mapped;
+
+		/*
+		 * Preserve the established physical LAN numbering. The dedicated
+		 * primary Ethernet WAN occupies display slot 0 when WAN0 is wired;
+		 * secondary WANs merely replace the label of whichever LAN jack is
+		 * actually assigned to them, without renumbering the other LANs.
+		 */
+		var primary = mappedWanDescription(0) || '';
+		var primaryWired = /(^|\/)WAN0(\/|$)/.test(primary);
+
+		return 'LAN'+(primaryWired ? ((idx < 5) ? (idx - 1) : '4-7') : ((idx < 5) ? idx : '5-8'));
+	}
+
+	/* Legacy fallback for old/incomplete backend data. */
 	var wanCount = calcWanPortCount();
 
 	if (idx < wanCount)
@@ -3153,6 +3323,10 @@ function portCaption(i, shorten) {
 
 	if (!shorten)
 		return orig;
+
+	/* Multiple tagged WANs may legitimately share one physical trunk. */
+	if (orig && (String(orig).indexOf('WAN') == 0))
+		return String(orig).replace(/WAN/g, 'W');
 
 	/* Keep captions compact for small VLAN header icons:
 	 * "LAN0" -> "L0", "WAN1" -> "W1", "LAN4-7" -> "L7".
@@ -3223,18 +3397,97 @@ function insOvl() {
 	}
 }
 
+function showNotice(msg) {
+	msg = msg.trim();
+	elem.setInnerHTML('notice_container', '<div id="notice" style="white-space:pre-line">'+escapeHTML(msg)+'<\/div><br style="clear:both">');
+	elem.display('notice_container', msg != '');
+}
+
+function checkReplyArray(row, count, type) {
+	if (!Array.isArray(row) || row.length != count) invalidReply();
+	for (var i = 0; i < count; ++i)
+		if (typeof row[i] != type) invalidReply();
+}
+
+function checkWanDns(rows) {
+	checkReplyArray(rows, MAXWAN_NUM, 'object');
+	for (var i = 0; i < rows.length; ++i) {
+		if (!Array.isArray(rows[i])) invalidReply();
+		checkReplyArray(rows[i], rows[i].length, 'string');
+	}
+}
+
+function refreshError(ref) {
+	if (!ref.invalid) console.warn('Invalid router response: '+ref.actionURL);
+	ref.invalid = true;
+}
+
 var up = new TomatoRefresh('isup.jsx', '', 5);
 up.refresh = function(text) {
-	isup = {};
 	try {
-		eval(text);
+		/* isup.jsx also runs as an initial script. Its two initializer
+		 * guards are unnecessary when reading into a fresh record */
+		var globals = /^(ddnsx(\d*_wanip|\d+_ip_get|_msg|_last)|etherstates|etherwans|jffs2|brcmnand|cifs[12])$/;
+		var data = decodeData(text.replace(/^if \(typeof (nvram|stats) === 'undefined' \|\| \1\.length == 0\) \1 = \{ \};/gm, ''), 'o:isup o:nvram o:stats a:ddnsx_msg a:ddnsx_last', globals);
+		if (typeof data.isup.dnsmasq != 'number') invalidReply();
+		checkWanDns(data.stats.dns);
+		checkReplyArray(data.ddnsx_msg, typeof clients_num == 'number' ? clients_num : data.ddnsx_msg.length, 'string');
+		checkReplyArray(data.ddnsx_last, data.ddnsx_msg.length, 'string');
+		/* Service states also appear in generated button handlers. */
+		for (var key in data.isup)
+			if (typeof data.isup[key] != (/^(time|ntp|notice_(ip6?tables|jffs|cifs))$/.test(key) ? 'string' : 'number')) invalidReply();
+		isup = data.isup;
+		stats.dns = data.stats.dns;
+		for (key in data.nvram)
+			if (/^wan\d*_(dns|proto)$/.test(key)
+/* DNSCRYPT-BEGIN */
+			    || key == 'dnscrypt_proxy' || key == 'dnscrypt_priority'
+/* DNSCRYPT-END */
+/* STUBBY-BEGIN */
+			    || key == 'stubby_proxy' || key == 'stubby_priority'
+/* STUBBY-END */
+/* CTRLD-BEGIN */
+			    || key == 'ctrld_proxy' || key == 'ctrld_priority'
+/* CTRLD-END */
+			) nvram[key] = data.nvram[key];
+		for (var name in data)
+			if (globals.test(name)) window[name] = data[name];
 	}
 	catch (ex) {
-		//alert('ex='+ex);
-		isup = {};
+		return refreshError(this);
 	}
+	this.invalid = false;
 	if (typeof show === 'function') show();
 }
+
+function encryptedDnsBackend(settings) {
+/* DNSCRYPT-BEGIN */
+	if (+settings.dnscrypt_proxy)
+		return { name: 'dnscrypt-proxy', priority: +settings.dnscrypt_priority };
+/* DNSCRYPT-END */
+/* STUBBY-BEGIN */
+	if (+settings.stubby_proxy)
+		return { name: 'Stubby', priority: +settings.stubby_priority };
+/* STUBBY-END */
+/* CTRLD-BEGIN */
+	if (+settings.ctrld_proxy)
+		return { name: 'Ctrld', priority: +settings.ctrld_priority };
+/* CTRLD-END */
+	return null;
+}
+
+/* ENCRYPTEDDNS-BEGIN */
+function formatEncryptedDns(backend, servers) {
+	var link = '<a href="advanced-dhcpdns.asp">'+backend.name+'</a>';
+	if (backend.priority == 2)
+		return 'Only: '+link;
+	if (backend.priority == 1)
+		return 'Failover order: (1) '+link+servers.map(function(server, idx) {
+			return ' ➜ ('+(idx+2)+') '+server;
+		}).join('');
+	return 'Use all: '+[link].concat(servers).join(', ');
+}
+/* ENCRYPTEDDNS-END */
 
 // -----------------------------------------------------------------------------
 

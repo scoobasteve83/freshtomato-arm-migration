@@ -560,7 +560,7 @@ static int find_soa(struct dns_header *header, size_t qlen, char *name, int *sub
 	  soa_len = strlen(daemon->workspacename);
 
 	  /* SOA must be for the name we're interested in. */
-	  if (soa_len <= name_len && memcmp(daemon->workspacename, name + name_len - soa_len, soa_len) == 0)
+	  if (hostname_issubdomain(daemon->workspacename, name) != 0)
 	    {
 	      int prefix = name_len - soa_len;
 	      
@@ -574,7 +574,8 @@ static int find_soa(struct dns_header *header, size_t qlen, char *name, int *sub
 	      
 	      for (j = 0; j < 2; j++) /* MNAME, RNAME */
 		{
-		  if (!extract_name(header, qlen, &p, daemon->workspacename, EXTR_NAME_EXTRACT, 0))
+		  if (!extract_name(header, qlen, &p, daemon->workspacename, EXTR_NAME_EXTRACT, 0) ||
+		      (p - psave > rdlen))
 		    {
 		      if (cache)
 			blockdata_free(addr.rrblock.rrdata);
@@ -591,7 +592,8 @@ static int find_soa(struct dns_header *header, size_t qlen, char *name, int *sub
 		    }
 		}
 
-	      if (!CHECK_LEN(header, p, qlen, 20))
+	      if (!CHECK_LEN(header, p, qlen, 20) ||
+		  (p - psave + 20 > rdlen))
 		{
 		  if (cache)
 		    blockdata_free(addr.rrblock.rrdata);
@@ -1007,7 +1009,11 @@ int extract_addresses(struct dns_header *header, size_t qlen, char *name, time_t
 		      if (ipsets)
 			{
 			  if (daemon->pipe_to_parent != -1)
-			    cache_send_ipset(PIPE_OP_IPSET, ipsets, flags, &addr);
+			    {
+			      pipe_hold_alarm(1);
+			      cache_send_ipset(PIPE_OP_IPSET, ipsets, flags, &addr);
+			      pipe_hold_alarm(0);
+			    }
 			  else
 			    for (ipsets_cur = ipsets->sets; *ipsets_cur; ipsets_cur++)
 			      if (add_to_ipset(*ipsets_cur, &addr, flags, 0) == 0)
@@ -1018,7 +1024,11 @@ int extract_addresses(struct dns_header *header, size_t qlen, char *name, time_t
 		      if (nftsets)
 			{
 			  if (daemon->pipe_to_parent != -1)
-			    cache_send_ipset(PIPE_OP_NFTSET, nftsets, flags, &addr);
+			    {
+			      pipe_hold_alarm(1);
+			      cache_send_ipset(PIPE_OP_NFTSET, nftsets, flags, &addr);
+			      pipe_hold_alarm(0);
+			    }
 			  else
 			    for (nftsets_cur = nftsets->sets; *nftsets_cur; nftsets_cur++)
 			      if (add_to_nftset(*nftsets_cur, &addr, flags, 0) == 0)

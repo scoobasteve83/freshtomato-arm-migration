@@ -337,7 +337,7 @@ void wo_ovpn_genkey(char *url)
 #ifdef TCONFIG_OPENVPN
 	char buffer[128];
 	char *modeStr, *serverStr;
-	int server, dhtype, is_ecdh;
+	int server, is_ecdh;
 
 	memset(buffer, 0, sizeof(buffer));
 	strlcpy(buffer, webcgi_safeget("_mode", ""), sizeof(buffer));
@@ -352,21 +352,27 @@ void wo_ovpn_genkey(char *url)
 	memset(buffer, 0, sizeof(buffer));
 	strlcpy(buffer, webcgi_safeget("_server", ""), sizeof(buffer));
 	serverStr = js_string(buffer); /* quicky scrub */
-	if (serverStr == NULL && ((!strncmp(modeStr, "static", 6)) || (!strcmp(modeStr, "key")))) {
+	if (serverStr == NULL) {
+#ifndef TCONFIG_OPTIMIZE_SIZE_MORE
+		syslog(LOG_WARNING, "Unable to allocate server string in wo_vpn_genkey!");
+#endif
+		free(modeStr);
+		return;
+	}
+
+	if (((!strncmp(modeStr, "static", 6)) || (!strcmp(modeStr, "key"))) && (*serverStr == '\0')) {
 #ifndef TCONFIG_OPTIMIZE_SIZE_MORE
 		syslog(LOG_WARNING, "No server was set to wo_vpn_genkey but it was required by mode!");
 #endif
+		free(serverStr);
+		free(modeStr);
 		return;
 	}
 	server = atoi(serverStr);
 
 	memset(buffer, 0, sizeof(buffer));
-	strlcpy(buffer, webcgi_safeget("_dhtype", "0"), sizeof(buffer));
-	dhtype = atoi(js_string(buffer)); /* quicky scrub */
-
-	memset(buffer, 0, sizeof(buffer));
 	strlcpy(buffer, webcgi_safeget("_ecdh", "0"), sizeof(buffer));
-	is_ecdh = atoi(js_string(buffer)); /* quicky scrub */
+	is_ecdh = atoi(buffer);
 
 	memset(buffer, 0, sizeof(buffer));
 
@@ -388,9 +394,33 @@ void wo_ovpn_genkey(char *url)
 #ifdef TCONFIG_KEYGEN
 	}
 	else if (!strcmp(modeStr, "dh")) { /* Diffie-Hellman */
-		snprintf(buffer, sizeof(buffer), "openssl dhparam -out /tmp/dh.pem %s >/dev/null 2>&1 && cat /tmp/dh.pem && rm /tmp/dh.pem", (dhtype == 1 ? "2048" : "1024"));
-		syslog(LOG_WARNING, buffer);
-		web_pipecmd(buffer, WOF_NONE);
+		/* RFC 7919 public parameters, not private keys. Reproduce with
+		 * openssl genpkey -genparam -algorithm DH -pkeyopt group:ffdhe2048
+		 * (or ffdhe3072). Keep older OpenSSL builds independent of that CLI.
+		 */
+		static const char ffdhe2048[] =
+			"-----BEGIN DH PARAMETERS-----\n"
+			"MIIBCAKCAQEA//////////+t+FRYortKmq/cViAnPTzx2LnFg84tNpWp4TZBFGQz\n"
+			"+8yTnc4kmz75fS/jY2MMddj2gbICrsRhetPfHtXV/WVhJDP1H18GbtCFY2VVPe0a\n"
+			"87VXE15/V8k1mE8McODmi3fipona8+/och3xWKE2rec1MKzKT0g6eXq8CrGCsyT7\n"
+			"YdEIqUuyyOP7uWrat2DX9GgdT0Kj3jlN9K5W7edjcrsZCwenyO4KbXCeAvzhzffi\n"
+			"7MA0BM0oNC9hkXL+nOmFg/+OTxIy7vKBg8P+OxtMb61zO7X8vC7CIAXFjvGDfRaD\n"
+			"ssbzSibBsu/6iGtCOGEoXJf//////////wIBAg==\n"
+			"-----END DH PARAMETERS-----\n";
+		static const char ffdhe3072[] =
+			"-----BEGIN DH PARAMETERS-----\n"
+			"MIIBiAKCAYEA//////////+t+FRYortKmq/cViAnPTzx2LnFg84tNpWp4TZBFGQz\n"
+			"+8yTnc4kmz75fS/jY2MMddj2gbICrsRhetPfHtXV/WVhJDP1H18GbtCFY2VVPe0a\n"
+			"87VXE15/V8k1mE8McODmi3fipona8+/och3xWKE2rec1MKzKT0g6eXq8CrGCsyT7\n"
+			"YdEIqUuyyOP7uWrat2DX9GgdT0Kj3jlN9K5W7edjcrsZCwenyO4KbXCeAvzhzffi\n"
+			"7MA0BM0oNC9hkXL+nOmFg/+OTxIy7vKBg8P+OxtMb61zO7X8vC7CIAXFjvGDfRaD\n"
+			"ssbzSibBsu/6iGtCOGEfz9zeNVs7ZRkDW7w09N75nAI4YbRvydbmyQd62R0mkff3\n"
+			"7lmMsPrBhtkcrv4TCYUTknC0EwyTvEN5RPT9RFLi103TZPLiHnH1S/9croKrnJ32\n"
+			"nuhtK8UiNjoNq8Uhl5sN6todv5pC1cRITgq80Gv6U93vPBsg7j/VnXwl5B0rZsYu\n"
+			"N///////////AgEC\n"
+			"-----END DH PARAMETERS-----\n";
+
+		web_puts(!strcmp(webcgi_safeget("_dhtype", "0"), "1") ? ffdhe3072 : ffdhe2048);
 	}
 	else {
 		prepareCAGeneration(server, is_ecdh);
@@ -399,6 +429,9 @@ void wo_ovpn_genkey(char *url)
 		print_generated_keys_to_user("server");
 #endif /* TCONFIG_KEYGEN */
 	}
+
+	free(serverStr);
+	free(modeStr);
 #endif /* TCONFIG_OPENVPN */
 }
 
@@ -425,10 +458,14 @@ void wo_ovpn_genclientconfig(char *url)
 	u = js_string(buffer);
 
 	if ((serverStr == NULL) || (u == NULL)) {
-		syslog(LOG_WARNING, "No server '%s' for /%s", serverStr, u);
+		syslog(LOG_WARNING, "No server '%s' for /%s", serverStr ? serverStr : "", u ? u : "");
+		free(serverStr);
+		free(u);
 		return;
 	}
 	server = atoi(serverStr);
+	free(serverStr);
+	free(u);
 
 	userauth = atoi(getNVRAMVar("vpns%d_userpass", server));
 	useronly = userauth && atoi(getNVRAMVar("vpns%d_nocert", server));
@@ -457,11 +494,11 @@ void wo_ovpn_genclientconfig(char *url)
 	            get_wanip("wan"),
 	            atoi(getNVRAMVar("vpns%d_port", server)));
 
-	/* Proto */
-	memset(buffer, 0, sizeof(buffer));
-	strlcpy(buffer, getNVRAMVar("vpns%d_proto", server), sizeof(buffer));
-	str_replace(buffer, "-server", "-client");
-	fprintf(fp, "proto %s\n", buffer);
+	/* Proto: plain udp/tcp-client, client uses whichever family the server offers */
+	if (strncmp(getNVRAMVar("vpns%d_proto", server), "tcp", 3) == 0)
+		fprintf(fp, "proto tcp-client\n");
+	else
+		fprintf(fp, "proto udp\n");
 
 	/* Interface */
 	fprintf(fp, "dev %s\n", getNVRAMVar("vpns%d_if", server));

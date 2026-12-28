@@ -54,6 +54,16 @@ else
 	sed -i $(INSTALLDIR)/usr/sbin/mwwatchdog -e "/IPV6NO-BEGIN/,/IPV6NO-END/d"
 endif
 
+# DNSCrypt resolver list updater
+ifeq ($(TCONFIG_DNSCRYPT),y)
+	install -m 0700 dnscrypt-update.sh $(INSTALLDIR)/usr/sbin
+ifneq ($(TCONFIG_STUBBY),y)
+	sed -i $(INSTALLDIR)/usr/sbin/dnscrypt-update.sh -e "/STUBBY-BEGIN/,/STUBBY-END/d"
+endif
+else
+	rm -f $(INSTALLDIR)/usr/sbin/dnscrypt-update.sh
+endif
+
 # ntp2ip
 ifeq ($(or $(TCONFIG_DNSCRYPT),$(TCONFIG_STUBBY)),y)
 	install -m 0700 ntp2ip $(INSTALLDIR)/usr/sbin
@@ -70,6 +80,11 @@ ifneq ($(TCONFIG_BCMARM),y)
 	sed -i $(INSTALLDIR)/usr/sbin/tomatoanon -e "/BCMARM-BEGIN/,/BCMARM-END/d"
 else
 	sed -i $(INSTALLDIR)/usr/sbin/tomatoanon -e "/BCMARMNO-BEGIN/,/BCMARMNO-END/d"
+endif
+
+# Only include mtu_probe.sh script if it is required (not for MIPS R1)
+ifeq ($(or $(TCONFIG_BCMARM),$(TCONFIG_MIPSR2)),y)
+	install -m 0700 mtu_probe.sh $(INSTALLDIR)/usr/sbin/mtu_probe.sh
 endif
 
 # Adblock
@@ -197,7 +212,7 @@ endif
 
 # clean up
 	cd $(INSTALLDIR)/usr/sbin && \
-		for F in tomatoanon adblock ttb optware-install.sh entware-install.sh vpnrouting.sh mymotd switch4g mwwatchdog; do \
+		for F in tomatoanon adblock ttb optware-install.sh entware-install.sh vpnrouting.sh mymotd switch4g mwwatchdog dnscrypt-update.sh; do \
 			[ -f $(INSTALLDIR)/usr/sbin/$$F ] && sed -i $$F \
 			-e "/STUBBY-BEGIN/d"	-e "/STUBBY-END/d" \
 			-e "/STUBBYNO-BEGIN/d"	-e "/STUBBYNO-END/d" \
@@ -210,7 +225,7 @@ endif
 		done
 
 	cd $(INSTALLDIR)/usr/sbin && \
-		for F in switch3g switch4g wwansignal mwwatchdog ntp2ip tomatoanon adblock ttb mymotd sysinfo-helper linkagg webmon_bkp optware-install.sh entware-install.sh updown-client.sh vpnrouting.sh cru sysinfo stealthMode gencert.sh; do \
+		for F in switch3g switch4g wwansignal mwwatchdog dnscrypt-update.sh ntp2ip tomatoanon adblock ttb mymotd sysinfo-helper linkagg webmon_bkp optware-install.sh entware-install.sh updown-client.sh vpnrouting.sh cru sysinfo stealthMode gencert.sh; do \
 			[ -f $(INSTALLDIR)/usr/sbin/$$F ] && { \
 				sed -i $$F -e "/^#!/p" -e "/^\s*#/d"; \
 				sed -i $$F -e '/^\/\*\s*$$/,/\*\//! { s/^\s\+//; s/\s\+$$//; /^$$/d }'; \

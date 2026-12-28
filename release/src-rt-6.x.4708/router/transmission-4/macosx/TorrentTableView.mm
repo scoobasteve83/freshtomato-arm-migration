@@ -8,7 +8,6 @@
 #import "Controller.h"
 #import "FileListNode.h"
 #import "InfoOptionsViewController.h"
-#import "NSKeyedUnarchiverAdditions.h"
 #import "NSStringAdditions.h"
 #import "Torrent.h"
 #import "TorrentCell.h"
@@ -89,11 +88,10 @@ static NSTimeInterval const kToggleProgressSeconds = 0.175;
         {
             _fCollapsedGroups = [NSKeyedUnarchiver unarchivedObjectOfClass:NSMutableIndexSet.class fromData:groupData error:nil];
         }
-        else if ((groupData = [_fDefaults dataForKey:@"CollapsedGroups"])) //handle old groups
+        else if ([_fDefaults objectForKey:@"CollapsedGroups"])
         {
-            _fCollapsedGroups = [[NSKeyedUnarchiver deprecatedUnarchiveObjectWithData:groupData] mutableCopy];
+            //ancient key that was read via unrestricted NSUnarchiver; discarded rather than read (GHSA-v7mp-fpv3-jf5r)
             [_fDefaults removeObjectForKey:@"CollapsedGroups"];
-            [self saveCollapsedGroups];
         }
         if (_fCollapsedGroups == nil)
         {
@@ -128,9 +126,15 @@ static NSTimeInterval const kToggleProgressSeconds = 0.175;
 //make sure we don't lose selection on manual reloads
 - (void)reloadData
 {
-    NSArray<Torrent*>* selectedTorrents = self.selectedTorrents;
+    // remember the items, not selectedTorrents: a collapsed group's torrents have no rows
+    NSMutableArray* selectedItems = [NSMutableArray arrayWithCapacity:self.numberOfSelectedRows];
+    [self.selectedRowIndexes enumerateIndexesUsingBlock:^(NSUInteger row, BOOL*) {
+        [selectedItems addObject:[self itemAtRow:row]];
+    }];
+
     [super reloadData];
-    self.selectedTorrents = selectedTorrents;
+
+    [self selectItems:selectedItems];
 }
 
 - (void)reloadVisibleRows
@@ -289,7 +293,7 @@ static NSTimeInterval const kToggleProgressSeconds = 0.175;
             if (error)
             {
                 NSRect frame = torrentCell.fIconView.frame;
-                NSImage* resultImage = [[NSImage alloc] initWithSize:NSMakeSize(frame.size.height, frame.size.width)];
+                NSImage* resultImage = [[NSImage alloc] initWithSize:frame.size];
                 [resultImage lockFocus];
 
                 // draw fileImage
@@ -581,12 +585,7 @@ static NSTimeInterval const kToggleProgressSeconds = 0.175;
 
 - (void)setSelectedTorrents:(NSArray<Torrent*>*)selectedTorrents
 {
-    NSMutableIndexSet* selectedIndexes = [NSMutableIndexSet new];
-    for (Torrent* i in selectedTorrents)
-    {
-        [selectedIndexes addIndex:[self rowForItem:i]];
-    }
-    [self selectRowIndexes:selectedIndexes byExtendingSelection:NO];
+    [self selectItems:selectedTorrents];
 }
 
 - (NSMenu*)menuForEvent:(NSEvent*)event
@@ -955,6 +954,21 @@ static NSTimeInterval const kToggleProgressSeconds = 0.175;
 }
 
 #pragma mark - Private
+
+- (void)selectItems:(NSArray*)items
+{
+    NSMutableIndexSet* selectedIndexes = [NSMutableIndexSet new];
+    for (id item in items)
+    {
+        // selectRowIndexes: ignores the whole set if it holds -1
+        NSInteger const row = [self rowForItem:item];
+        if (row != -1)
+        {
+            [selectedIndexes addIndex:row];
+        }
+    }
+    [self selectRowIndexes:selectedIndexes byExtendingSelection:NO];
+}
 
 - (BOOL)pointInGroupStatusRect:(NSPoint)point
 {

@@ -15,19 +15,19 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] IP Traffic: Details</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
-<script src="protocols.js?rel=<% version(); %>"></script>
-<script src="bwm-hist.js?rel=<% version(); %>"></script>
-<script src="interfaces.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
+<script src="protocols.js?r=@GIT_HASH@"></script>
+<script src="bwm-hist.js?r=@GIT_HASH@"></script>
+<script src="interfaces.js?r=@GIT_HASH@"></script>
 
 <script>
 //	<% jsdefaults(); %>
 //	<% devlist(); %>
 </script>
 
-<script src="bwm-common.js?rel=<% version(); %>"></script>
+<script src="bwm-common.js?r=@GIT_HASH@"></script>
 
 <script>
 var cprefix = 'ipt_details';
@@ -72,7 +72,7 @@ ref.refresh = function(text) {
 	thistimestamp = new Date().getTime();
 
 	try {
-		eval(text);
+		iptraffic = decodeArray(text, 'iptraffic');
 	}
 	catch (ex) {
 		iptraffic = [];
@@ -179,10 +179,10 @@ grid.populate = function() {
 		udpconn += b[10];
 		hostslisted.push(b[0]);
 
-		var h = b[0];
+		var h = escapeHTML(''+b[0]);
 		if (E('_f_hostnames').checked) {
 			if(hostnamecache[b[0]] != null) {
-				h = hostnamecache[b[0]] + ((b[0].indexOf(':') != -1) ? '<br>' : ' ') + '<small>(' + b[0] + ')<\/small>';
+				h = escapeHTML(''+hostnamecache[b[0]]) + ((b[0].indexOf(':') != -1) ? '<br>' : ' ') + '<small>(' + escapeHTML(''+b[0]) + ')<\/small>';
 			}
 		}
 

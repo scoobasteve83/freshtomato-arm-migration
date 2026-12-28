@@ -12,20 +12,20 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Basic: DDNS Client</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
 <script src="isup.jsx?_http_id=<% nv(http_id); %>"></script>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
 /* DDNS2CLS-BEGIN */
-//	<% nvram("ddnsx0,ddnsx1,ddnsx0_refresh,ddnsx1_refresh,ddnsx0_save,ddnsx1_save,ddnsx0_cktime,ddnsx1_cktime,ddnsx0_opendns,ddnsx1_opendns,ddnsx_custom_if,wan_proto,wan_addget,dnscrypt_proxy,stubby_proxy,dnscrypt_priority,stubby_priority"); %>
+//	<% nvram("ddnsx0,ddnsx1,ddnsx0_refresh,ddnsx1_refresh,ddnsx0_save,ddnsx1_save,ddnsx0_cktime,ddnsx1_cktime,ddnsx0_opendns,ddnsx1_opendns,ddnsx_custom_if,wan_proto,wan_addget,dnscrypt_proxy,stubby_proxy,dnscrypt_priority,stubby_priority,ctrld_proxy,ctrld_priority"); %>
 
 var clients_num = 2;
 /* DDNS2CLS-END */
 /* DDNS4CLS-BEGIN */
-//	<% nvram("ddnsx0,ddnsx1,ddnsx2,ddnsx3,ddnsx0_refresh,ddnsx1_refresh,ddnsx2_refresh,ddnsx3_refresh,ddnsx0_save,ddnsx1_save,ddnsx2_save,ddnsx3_save,ddnsx0_cktime,ddnsx1_cktime,ddnsx2_cktime,ddnsx3_cktime,ddnsx0_opendns,ddnsx1_opendns,ddnsx2_opendns,ddnsx3_opendns,ddnsx_custom_if,wan_proto,wan_addget,dnscrypt_proxy,stubby_proxy,dnscrypt_priority,stubby_priority"); %>
+//	<% nvram("ddnsx0,ddnsx1,ddnsx2,ddnsx3,ddnsx0_refresh,ddnsx1_refresh,ddnsx2_refresh,ddnsx3_refresh,ddnsx0_save,ddnsx1_save,ddnsx2_save,ddnsx3_save,ddnsx0_cktime,ddnsx1_cktime,ddnsx2_cktime,ddnsx3_cktime,ddnsx0_opendns,ddnsx1_opendns,ddnsx2_opendns,ddnsx3_opendns,ddnsx_custom_if,wan_proto,wan_addget,dnscrypt_proxy,stubby_proxy,dnscrypt_priority,stubby_priority,ctrld_proxy,ctrld_priority"); %>
 
 var clients_num = 4;
 /* DDNS4CLS-END */
@@ -74,12 +74,12 @@ var opendns = ['208.67.222.222', '208.67.220.220'];
 var no_wan_mode;
 
 function show() {
-	var i, j, k;
+	var i, k;
 
 	for (i = 0; i < clients_num; ++i) {
 		for (k = 1; k <= MAXWAN_NUM; k++) {
-			j = (k > 1 ? k : '');
-			E('_f_ddnsx'+i+'_wanip').options[k - 1].text = 'Use WAN'+(k - 1)+' IP '+(eval('ddnsx'+j+'_wanip') != '0.0.0.0' ? eval('ddnsx'+j+'_wanip') : '');
+			var ip = window['ddnsx'+(k > 1 ? k : '')+'_wanip'];
+			E('_f_ddnsx'+i+'_wanip').options[k - 1].text = 'Use WAN'+(k - 1)+' IP '+(ip != '0.0.0.0' ? ip : '');
 		}
 		elem.setInnerHTML('str-update'+i, msgLoc(ddnsx_last[i]));
 		elem.setInnerHTML('str-response'+i, msgLoc(ddnsx_msg[i]));
@@ -90,7 +90,7 @@ function show() {
 function msgLoc(s) {
 	var r;
 
-	s = s.trim().replace(/\n+/g, ' ');
+	s = escapeHTML(s.trim().replace(/\n+/g, ' '));
 	if (r = s.match(/^(.*?): (.*)/)) {
 		r[2] = r[2].replace(/#RETRY (\d+) (\d+)/,
 			function(s, min, num) {
@@ -117,7 +117,9 @@ function mop(s) {
 
 function findDNS() {
 	var i, j, k, a;
-	var dns = [];
+/* ENCRYPTEDDNS-BEGIN */
+	var backend = encryptedDnsBackend(nvram);
+/* ENCRYPTEDDNS-END */
 
 	/* we already have stats.dns (isup.jsz) so mark opendns server (only the first one) */
 	for (k = 1; k <= MAXWAN_NUM; k++) {
@@ -130,20 +132,12 @@ function findDNS() {
 				}
 			}
 		}
-		stats.dns[k - 1] = stats.dns[k - 1].join(', ');
-	}
-
-	/* check for stubby/dnscrypt_proxy */
-	if ((nvram.dnscrypt_proxy == 1) || (nvram.stubby_proxy == 1)) {
-		for (i = 0; i < stats.dns.length; ++i) {
-			dns[i] = '<a href="advanced-dhcpdns.asp">'+(nvram.dnscrypt_proxy == 1 ? 'dnscrypt-proxy' : 'Stubby')+'<\/a>';
-			if ((nvram.dnscrypt_proxy == 1 && nvram.dnscrypt_priority == 2) || (nvram.stubby_proxy == 1 && nvram.stubby_priority == 2)) /* no-resolv */
-				stats.dns[i] = 'Only: '+dns[i];
-			else if ((nvram.dnscrypt_proxy == 1 && nvram.dnscrypt_priority == 1) || (nvram.stubby_proxy == 1 && nvram.stubby_priority == 1)) /* strict-order */
-				stats.dns[i] = 'In order of (failover) preference: '+dns[i]+(stats.dns[i] > '' ? ','+stats.dns[i] : '');
-			else
-				stats.dns[i] = 'Use all: '+dns[i]+(stats.dns[i] > '' ? ','+stats.dns[i] : '');
-		}
+/* ENCRYPTEDDNS-BEGIN */
+		if (backend)
+			stats.dns[k - 1] = formatEncryptedDns(backend, stats.dns[k - 1]);
+		else
+/* ENCRYPTEDDNS-END */
+			stats.dns[k - 1] = stats.dns[k - 1].join(', ');
 	}
 
 	/* do not show on disabled interface */
@@ -164,6 +158,7 @@ function verifyFields(focused, quiet) {
 	var data, b, e, ok = 1;
 	var op;
 	var enabled;
+	var backend = encryptedDnsBackend(nvram);
 	var used_wans = [];
 	for (i = 0; i < MAXWAN_NUM; ++i)
 		used_wans.push(0);
@@ -292,8 +287,8 @@ function verifyFields(focused, quiet) {
 				for (j = 1; j <= MAXWAN_NUM; j++) {
 					k = (j > 1) ? j : '';
 
-					/* disable 'Use as DNS' for opendns if stubby/dnscrypt-proxy is enabled; display info instead */
-					if ((nvram.dnscrypt_proxy == 1) || (nvram.stubby_proxy == 1)) {
+					/* OpenDNS cannot replace WAN DNS while an encrypted resolver is enabled */
+					if (backend) {
 						E('_f_opendns'+i).disabled = 1;
 						E('_f_opendns'+i).checked = 0;
 						elem.display('opendns_info'+i, 1);
@@ -342,8 +337,20 @@ function verifyFields(focused, quiet) {
 			}
 		}
 
+		e = E('_f_ddnsx'+i+'_wanip');
+		if (enabled && (e.value == 'failover' || e.value == '@failover')) {
+			if (no_wan_mode) {
+				ferror.set(e, 'Failover requires a WAN.', quiet);
+				ok = 0;
+			}
+			else if (op.c && E('_f_cust'+i).value.indexOf('@IP6') != -1) {
+				ferror.set(e, 'Failover supports IPv4 only.', quiet);
+				ok = 0;
+			}
+		}
+
 		/* external checker + no WAN mode + enabled: handle custom interface */
-		b = (E('_f_ddnsx'+i+'_wanip').value.indexOf('@') != -1) && no_wan_mode && enabled;
+		b = (e.value.indexOf('@') != -1) && e.value != '@failover' && no_wan_mode && enabled;
 		elem.display(E('nsx_'+i+'_custom_if'), b);
 		e = E('_f_ddnsx'+i+'_custom_if');
 		if (b) {
@@ -501,7 +508,10 @@ REMOVE-END */
 		} /* -> if (data[0] != '') */
 		s = s.join('<');
 		fom['ddnsx'+i].value = s;
-		fom['ddnsx'+i+'_cache'].disabled = (!fom['_f_force'+i].checked) && (s == nvram['ddnsx'+i]); /* disable cache if force is not checked _and_ no changes in ddnsxX */
+		/* Keep the cache only if the account and address source are unchanged */
+		fom['ddnsx'+i+'_cache'].disabled = (!fom['_f_force'+i].checked) && (s == nvram['ddnsx'+i])
+			&& (fom['ddnsx'+i+'_ip'].value == window['ddnsx'+i+'_ip_get'])
+			&& (fom['ddnsx'+i+'_ip'].value.charAt(0) != '@' || fom.ddnsx_custom_if.value == nvram.ddnsx_custom_if);
 
 		fom['_f_force'+i].checked = 0; /* reset */
 		nvram['ddnsx'+i] = s; /* update */
@@ -561,6 +571,7 @@ REMOVE-END */
 }
 
 function init() {
+	show();
 	up.initPage(250, 5);
 }
 </script>
@@ -620,7 +631,7 @@ function init() {
 
 <script>
 	var i, j, v, u, h, s, a, wan;
-	var wanIpSources = [];
+	var wanIpSources = ['failover'];
 
 	for (i = 1; i <= MAXWAN_NUM; ++i)
 		wanIpSources.push('wan'+((i > 1) ? i : ''));
@@ -639,7 +650,7 @@ function init() {
 
 		h = (v[0] == '');
 
-		s = eval('ddnsx'+i+'_ip_get');
+		s = window['ddnsx'+i+'_ip_get'];
 		a = (s != '') && (wanIpSources.indexOf(s) < 0)
 		    && (s.indexOf('@') != 0) && (s != '0.0.0.0') && (s != '10.1.1.1');
 
@@ -662,6 +673,8 @@ function init() {
 			wanIpOptions.push(['@'+j, 'External WAN'+(j - 1)+' IP checker']);
 
 		wanIpOptions.push(
+			['failover', 'Use active WAN IPv4 (failover)'],
+			['@failover', 'External active WAN IPv4 checker (failover)'],
 			['0.0.0.0','Offline (0.0.0.0)'],
 			['10.1.1.1','Offline (10.1.1.1)'],
 			['custom','Custom IP Address...']
@@ -679,7 +692,7 @@ function init() {
 				{ title: 'Wildcard', indent: 2, name: 'f_wild'+i, type: 'checkbox', value: v[3] != '0', hidden: 1 },
 			{ title: 'MX', name: 'f_mx'+i, type: 'text', maxlen: 32, size: 35, value: v[4], hidden: 1 },
 				{ title: 'Backup MX', indent: 2, name: 'f_bmx'+i, type: 'checkbox', value: v[5] != '0', hidden: 1 },
-			{ title: 'Use as DNS', name: 'f_opendns'+i, type: 'checkbox', value: (nvram['ddnsx'+i+'_opendns'] > 0), suffix: '<span id="opendns_info'+i+'">not available when using <a href="advanced-dhcpdns.asp">Stubby/dnscrypt-proxy<\/a><\/span>', hidden: 1 }
+			{ title: 'Use as DNS', name: 'f_opendns'+i, type: 'checkbox', value: (nvram['ddnsx'+i+'_opendns'] > 0), suffix: '<span id="opendns_info'+i+'">not available when using <a href="advanced-dhcpdns.asp">an encrypted DNS resolver<\/a><\/span>', hidden: 1 }
 		].concat(opendnsWanFields, [
 			{ title: 'Token', name: 'f_token'+i, type: 'text', maxlen: 255, size: 80, value: v[6], hidden: 1 },
 			{ title: 'Save state when IP changes (nvram commit)', name: 'f_ddnsx'+i+'_save', type: 'checkbox', value: nvram['ddnsx'+i+'_save'] == 1, hidden: 1 },

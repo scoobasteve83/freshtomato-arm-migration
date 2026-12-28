@@ -31,6 +31,7 @@
 
 #include <stdarg.h>
 #include <arpa/inet.h>
+#include <sys/file.h>
 
 
 static int web_lanport;
@@ -201,19 +202,19 @@ int ipt_addr(char *addr, int maxlen, const char *s, const char *dir, int af, int
 	int r = 0;
 
 	if ((s) && (*s) && (*dir)) {
-		if (sscanf(s, "%[0-9.]-%[0-9.]", p, p) == 2) {
+		if (sscanf(s, "%91[0-9.]-%91[0-9.]", p, p) == 2) {
 			snprintf(addr, maxlen, "-m iprange --%s-range %s", dir, s);
 			r = IPT_V4;
 		}
 #ifdef TCONFIG_IPV6
-		else if (sscanf(s, "%[0-9A-Fa-f:]-%[0-9A-Fa-f:]", p, p) == 2) {
+		else if (sscanf(s, "%91[0-9A-Fa-f:]-%91[0-9A-Fa-f:]", p, p) == 2) {
 			snprintf(addr, maxlen, "-m iprange --%s-range %s", dir, s);
 			r = IPT_V6;
 		}
 #endif
 		else {
 			snprintf(addr, maxlen, "-%c %s", dir[0], s);
-			if (sscanf(s, "%[^/]/", p)) {
+			if (sscanf(s, "%91[^/]/", p)) {
 #ifdef TCONFIG_IPV6
 				r = host_addrtypes(p, strict ? af : (IPT_V4 | IPT_V6));
 #else
@@ -921,6 +922,7 @@ static void nat_table(void)
 		ipt_triggered(IPT_TABLE_NAT);
 	}
 
+#ifdef TCONFIG_UPNP
 	if (nvram_get_int("upnp_enable") & 3) {
 		ipt_write(":upnp - [0:0]\n"
 		          ":pupnp - [0:0]\n");
@@ -937,6 +939,7 @@ static void nat_table(void)
 			}
 		}
 	}
+#endif /* TCONFIG_UPNP */
 
 #ifdef TCONFIG_TOR
 	/* TOR */
@@ -1027,7 +1030,7 @@ static void nat_table(void)
 #endif
 
 	for (j = 1; j <= mwan_count; j++) {
-		get_wan_prefix(j, name);
+		get_wan_prefix(j, name, sizeof(name));
 		proto = get_wanx_proto(name);
 		if ((proto != WP_PPPOE) && (proto != WP_DHCP) && (proto != WP_STATIC))
 			continue;
@@ -1204,7 +1207,7 @@ static void filter_input(void)
 	 */
 	if (nvram_invmatch("wan_dhcp_pass", "0")) {
 		for (mwan = 1; mwan <= mwan_count; mwan++) {
-			get_wan_prefix(mwan, buf);
+			get_wan_prefix(mwan, buf, sizeof(buf));
 			if (using_dhcpc(buf)) {
 				ipt_write("-A INPUT -p udp --sport 67 --dport 68 -j %s\n", chain_in_accept);
 				break;
@@ -1306,6 +1309,12 @@ static void filter_forward(void)
 	if (ipv6_enabled)
 		ip6t_write("-A FORWARD -m rt --rt-type 0 -j DROP\n");
 #endif
+
+	/* Prevent LAN clients from bypassing local DNS via DoT or DoQ */
+	if (nvram_get_int("dns_block_dotq")) {
+		ip46t_write(ipv6_enabled, "-A FORWARD -i br+ -p tcp --dport 853 -j REJECT\n");
+		ip46t_write(ipv6_enabled, "-A FORWARD -i br+ -p udp --dport 853 -j REJECT\n");
+	}
 
 	if (nvram_match("cstats_enable", "1"))
 		ipt_account();
@@ -1472,6 +1481,7 @@ static void filter_forward(void)
 	}
 #endif
 
+#ifdef TCONFIG_UPNP
 	/* miniupnp - prepare filter table */
 	if (nvram_get_int("upnp_enable") & 3) {
 		/* IPv4 - upnp chain for filter */
@@ -1490,6 +1500,7 @@ static void filter_forward(void)
 		}
 #endif
 	}
+#endif /* TCONFIG_UPNP */
 
 	if (is_anywanup()) {
 		if ((nvram_match("multicast_pass", "1")) || (nvram_match("udpxy_enable", "1")))
@@ -1717,11 +1728,37 @@ int start_firewall(void)
 	char *c;
 	char *wanface[MWAN_MAX];
 	int n, enable_rp_filter;
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+	int ks_lockfd, ks_restore_ok = 1;
+#endif
 	unsigned int mwan;
 	int wanproto;
 	char *iptrestore_argv[] = { "iptables-restore", (char *)ipt_fname, NULL };
 #ifdef TCONFIG_IPV6
 	char *ip6trestore_argv[] = { "ip6tables-restore", (char *)ip6t_fname, NULL };
+#endif
+
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+	/*
+	 * Kernel lock shared with ks_helper.sh: never allow FQDN rule updates
+	 * to overlap the complete firewall rebuild. A dead process releases it
+	 * The shell helper invokes the built-in BusyBox flock applet
+	 */
+	ks_lockfd = open("/var/run/ks-firewall.guard", O_RDWR | O_CREAT, 0600);
+	/* No O_CLOEXEC: some supported firmware kernels are old */
+	if (ks_lockfd >= 0 && fcntl(ks_lockfd, F_SETFD, FD_CLOEXEC) != 0) {
+		close(ks_lockfd);
+		ks_lockfd = -1;
+	}
+	if (ks_lockfd < 0 || flock(ks_lockfd, LOCK_EX) != 0) {
+		syslog(LOG_ERR, "Kill-Switch: cannot obtain ks-firewall.guard");
+		if (ks_lockfd >= 0)
+			close(ks_lockfd);
+
+		return 0;
+	}
+	/* Old instances cannot modify the new generation after this point */
+	killall("ks_helper.sh", SIGTERM);
 #endif
 
 	simple_lock("firewall");
@@ -1732,7 +1769,7 @@ int start_firewall(void)
 	memset(wanfaces, 0, sizeof(wanfaces));
 
 	for (mwan = 1; mwan <= mwan_count; mwan++) {
-		get_wan_prefix(mwan, s);
+		get_wan_prefix(mwan, s, sizeof(s));
 		wanup[mwan - 1] = check_wanup(s);
 	}
 
@@ -1849,7 +1886,7 @@ int start_firewall(void)
 	}
 
 	for (mwan = 1; mwan <= mwan_count; mwan++) {
-		get_wan_prefix(mwan, buf);
+		get_wan_prefix(mwan, buf, sizeof(buf));
 		memcpy(&wanfaces[mwan - 1], get_wanfaces(buf), sizeof(wanfaces[mwan - 1]));
 		wanface[mwan - 1] = wanfaces[mwan - 1].iface[0].name;
 	}
@@ -1922,6 +1959,9 @@ int start_firewall(void)
 		notice_set("iptables", "Unable to create iptables restore file!");
 		simple_unlock("firewall");
 		simple_unlock("restrictions");
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+		close(ks_lockfd);
+#endif
 		return 0;
 	}
 
@@ -1933,6 +1973,9 @@ int start_firewall(void)
 			ipt_file = NULL;
 			simple_unlock("firewall");
 			simple_unlock("restrictions");
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+			close(ks_lockfd);
+#endif
 			return 0;
 		}
 		modprobe("nf_conntrack_ipv6");
@@ -1965,17 +2008,23 @@ int start_firewall(void)
 	if (debug_only) {
 		simple_unlock("firewall");
 		simple_unlock("restrictions");
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+		kill_switch_discard_staged();
+		close(ks_lockfd);
+#endif
 		return 0;
 	}
 #endif
 
 	save_webmon();
 
+#ifdef TCONFIG_UPNP
 	if (nvram_get_int("upnp_enable") & 3) {
 		f_write("/etc/upnp/save", NULL, 0, 0, 0);
 		if (killall("miniupnpd", SIGUSR2) == 0)
 			f_wait_notexists("/etc/upnp/save", 5);
 	}
+#endif /* TCONFIG_UPNP */
 
 	/* Quite a few functions will blindly attempt to manipulate iptables, colliding with us.
 	 * Retry a few times with increasing wait time to resolve collision.
@@ -1996,6 +2045,9 @@ int start_firewall(void)
 		}
 	}
 	if (n < 5) {
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+		ks_restore_ok = 0;
+#endif
 		snprintf(s, sizeof(s), "%s.error", ipt_fname);
 		rename(ipt_fname, s);
 		syslog(LOG_CRIT, "Error while loading rules. See %s file.", s);
@@ -2019,6 +2071,9 @@ int start_firewall(void)
 			}
 		}
 		if (n < 5) {
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+			ks_restore_ok = 0;
+#endif
 			snprintf(s, sizeof(s), "%s.error", ip6t_fname);
 			rename(ip6t_fname, s);
 			syslog(LOG_CRIT, "Error while loading rules. See %s file.", s);
@@ -2031,10 +2086,12 @@ int start_firewall(void)
 	}
 #endif
 
+#ifdef TCONFIG_UPNP
 	if (nvram_get_int("upnp_enable") & 3) {
 		f_write("/etc/upnp/load", NULL, 0, 0, 0);
 		killall("miniupnpd", SIGUSR2);
 	}
+#endif /* TCONFIG_UPNP */
 
 	simple_unlock("restrictions");
 	sched_restrictions();
@@ -2112,7 +2169,16 @@ int start_firewall(void)
 	allow_fastnat("firewall", can_enable_fastnat);
 	try_enabling_fastnat();
 
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+	/* Generate state only after restore and user firewall scripts have finished */
+	kill_switch_commit(ks_restore_ok);
+#endif
 	simple_unlock("firewall");
+
+#if defined(TCONFIG_OPENVPN) || defined(TCONFIG_WIREGUARD)
+	close(ks_lockfd);
+	kill_switch_activate();
+#endif
 
 	return 0;
 }

@@ -161,6 +161,10 @@ config TCONFIG_PROXY
 	bool "udpxy and igmpproxy"
 	default n
 
+config TCONFIG_UPNP
+	bool "UPnP IGD, NAT-PMP and PCP support (miniupnpd)"
+	default y
+
 config TCONFIG_MDNS
 	bool "MDNS Support"
 	default n
@@ -230,6 +234,9 @@ choice
 	prompt "TLS/SSL provider"
 	optional
 
+config TCONFIG_OPENSSL35
+	bool "OpenSSL 3.5.x"
+
 config TCONFIG_OPENSSL30
 	bool "OpenSSL 3.0.x"
 
@@ -269,6 +276,11 @@ config TCONFIG_DNSCRYPT
 
 config TCONFIG_STUBBY
 	bool "Stubby - DNS-over-TLS resolver"
+	default n
+
+config TCONFIG_CTRLD
+	bool "ctrld - encrypted DNS resolver"
+	depends on TCONFIG_BCMARM
 	default n
 
 config TCONFIG_TOR
@@ -435,6 +447,10 @@ config TCONFIG_NANO
 	bool "NANO - user-friendly file editor"
 	default n
 
+config TCONFIG_ADVPING
+	bool "Advanced Ping tool"
+	default y
+
 config TCONFIG_IPERF
 	bool "IP Bandwidth monitoring utility"
 	default n
@@ -481,6 +497,9 @@ config TCONFIG_WNDR4500V1
 
 config TCONFIG_WNDR4500V2
 	bool "Flag to distinguish Netgear WNDR4500 v2 from R6300 v1 and WNDR4500 v1"
+
+config TCONFIG_EA6500V1
+	bool "Linksys EA6500 v1"
 
 endchoice
 

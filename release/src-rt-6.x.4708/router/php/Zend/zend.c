@@ -97,6 +97,8 @@ ZEND_API void (*zend_post_shutdown_cb)(void) = NULL;
 
 /* This callback must be signal handler safe! */
 void (*zend_on_timeout)(int seconds);
+/* Called right before _exit() on a hard timeout or a hard memory limit, so it must be signal handler safe too */
+ZEND_API void (*zend_on_hard_exit)(void) = NULL;
 
 static void (*zend_message_dispatcher_p)(zend_long message, const void *data);
 static zval *(*zend_get_configuration_directive_p)(zend_string *name);
@@ -736,6 +738,8 @@ static void compiler_globals_ctor(zend_compiler_globals *compiler_globals) /* {{
 		compiler_globals->map_ptr_base = ZEND_MAP_PTR_BIASED_BASE(base);
 		memset(base, 0, compiler_globals->map_ptr_last * sizeof(void*));
 	}
+
+	compiler_globals->interned_strings_fallible = false;
 }
 /* }}} */
 
@@ -827,6 +831,7 @@ static void executor_globals_ctor(zend_executor_globals *executor_globals) /* {{
 	executor_globals->pid = 0;
 	executor_globals->oldact = (struct sigaction){0};
 #endif
+	memset(&executor_globals->delayed_oom, 0, sizeof(executor_globals->delayed_oom));
 }
 /* }}} */
 
@@ -1333,6 +1338,8 @@ ZEND_API void zend_deactivate(void) /* {{{ */
 		zend_map_ptr_reset();
 	}
 
+	zend_mm_oom_info_dtor(&EG(delayed_oom));
+
 #if GC_BENCH
 	gc_bench_print();
 #endif
@@ -1413,7 +1420,7 @@ ZEND_API ZEND_COLD void zend_error_zstr_at(
 	}
 
 	/* Report about uncaught exception in case of fatal errors */
-	if (EG(exception)) {
+	if (EG(exception) && EXPECTED(EG(delayed_oom).state != ZEND_OOM_STATE_HANDLING)) {
 		zend_execute_data *ex;
 		const zend_op *opline;
 
@@ -1893,6 +1900,9 @@ ZEND_API zend_result zend_execute_scripts(int type, zval *retval, int file_count
 		}
 		if (op_array) {
 			zend_execute(op_array, retval);
+			if (ZEND_HAS_OOM()) {
+				zend_handle_delayed_oom();
+			}
 			zend_exception_restore();
 			if (UNEXPECTED(EG(exception))) {
 				if (Z_TYPE(EG(user_exception_handler)) != IS_UNDEF) {

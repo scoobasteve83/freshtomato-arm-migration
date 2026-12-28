@@ -12,10 +12,10 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Admin: JFFS</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
 <script src="isup.jsx?_http_id=<% nv(http_id); %>"></script>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -30,12 +30,8 @@ function show() {
 /* JFFS2NAND-END */
 	elem.setInnerHTML('msg_container', (((statfs.mnt) || (statfs.size > 0)) ? scaleSize(statfs.size) : '')+((statfs.mnt) ? ' / '+scaleSize(statfs.free) : ' / (not mounted)'));
 
-	if (isup.notice_jffs != '') {
-		elem.setInnerHTML('notice_container', '<div id="notice">'+isup.notice_jffs.replace(/\n/g, '<br>')+'<\/div><br style="clear:both">');
-		E('format').disabled = 0;
-	}
-
-	elem.display('notice_container', isup.notice_jffs != '');
+	if (isup.notice_jffs != '') E('format').disabled = 0;
+	showNotice(isup.notice_jffs);
 }
 
 function formatJffs() {

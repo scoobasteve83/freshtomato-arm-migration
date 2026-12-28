@@ -126,7 +126,10 @@ Introduced in 7.8. See curl_global_init(3).
 Introduced in 7.8. See curl_global_init(3).
 
 ## CURL_GLOBAL_WIN32
-Introduced in 7.8.1. See curl_global_init(3).
+Introduced in 7.8.1. Deprecated since 8.23.0.
+
+## CURL_GLOBAL_WINSOCK
+Introduced in 8.23.0. See curl_global_init(3).
 
 ## CURL_HAS_DECLSPEC_ATTRIBUTE
 Introduced in 8.13.0.
@@ -525,7 +528,7 @@ Introduced in 7.10. See curl_version_info(3).
 Introduced in 7.56.0. See curl_version_info(3).
 
 ## CURL_VERSION_NTLM
-Introduced in 7.10.6. See curl_version_info(3).
+Introduced in 7.10.6. Deprecated since 8.23.0.
 
 ## CURL_VERSION_NTLM_WB
 Introduced in 7.22.0. Deprecated since 8.8.0.
@@ -627,7 +630,7 @@ Introduced in 7.38.0. See CURLOPT_HTTPAUTH(3).
 Introduced in 7.10.6. See CURLOPT_HTTPAUTH(3).
 
 ## CURLAUTH_NTLM
-Introduced in 7.10.6. See CURLOPT_HTTPAUTH(3).
+Introduced in 7.10.6. Deprecated since 8.23.0.
 
 ## CURLAUTH_NTLM_WB
 Introduced in 7.22.0. Deprecated since 8.8.0.
@@ -2967,10 +2970,10 @@ Introduced in 7.19.4. See CURLINFO_PROTOCOL(3).
 Introduced in 7.19.4. See CURLINFO_PROTOCOL(3).
 
 ## CURLPROTO_SMB
-Introduced in 7.40.0. See CURLINFO_PROTOCOL(3).
+Introduced in 7.40.0. Deprecated since 8.23.0.
 
 ## CURLPROTO_SMBS
-Introduced in 7.40.0. See CURLINFO_PROTOCOL(3).
+Introduced in 7.40.0. Deprecated since 8.23.0.
 
 ## CURLPROTO_SMTP
 Introduced in 7.20.0. See CURLINFO_PROTOCOL(3).

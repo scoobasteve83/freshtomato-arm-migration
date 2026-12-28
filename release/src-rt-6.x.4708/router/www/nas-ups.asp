@@ -9,15 +9,15 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] NAS: UPS Monitor</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
 //	<% nvram("usb_apcupsd"); %>
 
-var ref = new TomatoRefresh('/ext/cgi-bin/tomatoups.cgi', '', 3, 'nas_ups');
+var ref = new TomatoRefresh('/ext/cgi-bin/tomatoups.cgi?_http_id='+escapeCGI(nvram.http_id), '', 3, 'nas_ups');
 
 ref.refresh = function(text) {
 	E('ups-status').innerHTML = text;

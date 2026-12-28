@@ -46,7 +46,9 @@
 #ifdef TCONFIG_ADBLOCK
 #define SVCOP_ADBLOCK		(SVCOP_SPECIAL | 0x03)
 #endif
+#ifdef TCONFIG_UPNP
 #define SVCOP_UPNP		(SVCOP_SPECIAL | 0x04)
+#endif /* TCONFIG_UPNP */
 #ifdef TCONFIG_BT
 #define SVCOP_BITTORRENT	(SVCOP_SPECIAL | 0x05)
 #endif
@@ -101,6 +103,9 @@
 #define SVCOP_NET		(SVCOP_SPECIAL | 0x22)
 #define SVCOP_UPGRADE		(SVCOP_SPECIAL | 0x23)
 #define SVCOP_UPGRADE_FINALIZE	(SVCOP_SPECIAL | 0x24)
+#ifdef TCONFIG_CTRLD
+#define SVCOP_CTRLD		(SVCOP_SPECIAL | 0x25)
+#endif
 
 #define SVC_OP(_stop, _start)	{ _stop, _start }
 
@@ -123,7 +128,9 @@ enum svc_op_id {
 #ifdef TCONFIG_SNMP
 	SVCOP_SNMP_NVRAM,
 #endif
+#ifdef TCONFIG_UPNP
 	SVCOP_UPNP_NVRAM,
+#endif /* TCONFIG_UPNP */
 #ifdef TCONFIG_BCMBSD
 	SVCOP_BSD_NVRAM,
 #endif
@@ -196,6 +203,7 @@ enum svc_proc_id {
 	P_BSD,
 	P_CROND,
 	P_CSTATS,
+	P_CTRLD,
 	P_DHCP6C,
 	P_DNSCRYPT_PROXY,
 	P_DNSMASQ,
@@ -205,7 +213,9 @@ enum svc_proc_id {
 	P_HTTPD,
 	P_IRQBALANCE,
 	P_MINIDLNA,
+#ifdef TCONFIG_UPNP
 	P_MINIUPNPD,
+#endif /* TCONFIG_UPNP */
 	P_MYSQLD,
 	P_NAS,
 	P_NFSD,
@@ -256,6 +266,7 @@ static const char * const svc_proc_name[] = {
 	"bsd",
 	"crond",
 	"cstats",
+	"ctrld",
 	"dhcp6c",
 	"dnscrypt-proxy",
 	"dnsmasq",
@@ -265,7 +276,9 @@ static const char * const svc_proc_name[] = {
 	"httpd",
 	"irqbalance",
 	"minidlna",
+#ifdef TCONFIG_UPNP
 	"miniupnpd",
+#endif /* TCONFIG_UPNP */
 	"mysqld",
 	"nas",
 	"nfsd",
@@ -338,6 +351,9 @@ static const struct svc_entry svc_table[] = {
 #ifdef TCONFIG_DNSCRYPT
 	{ "dnscrypt",		SVCF_LIST,							P_DNSCRYPT_PROXY,	0,	SVCOP_DNSCRYPT		},
 	{ "dnscrypt_proxy",	0,								P_DNSCRYPT_PROXY,	0,	SVCOP_DNSCRYPT		},
+#endif
+#ifdef TCONFIG_CTRLD
+	{ "ctrld",		SVCF_LIST,							P_CTRLD,		0,	SVCOP_CTRLD		},
 #endif
 	{ "dnsmasq",		SVCF_LIST,							P_DNSMASQ,		0,	SVCOP_DNSMASQ		},
 #ifdef TCONFIG_FANCTRL
@@ -433,9 +449,11 @@ static const struct svc_entry svc_table[] = {
 #endif
 	{ "upgrade",		SVCF_NO_STATUS,							P_NONE,			0,	SVCOP_UPGRADE		},
 	{ "upgradefinalize",	SVCF_NO_STATUS,							P_NONE,			0,	SVCOP_UPGRADE_FINALIZE	},
+#ifdef TCONFIG_UPNP
 	{ "upnp",		SVCF_LIST,							P_MINIUPNPD,		0,	SVCOP_UPNP		},
 	{ "miniupnpd",		0,								P_MINIUPNPD,		0,	SVCOP_UPNP		},
 	{ "upnp_nvram",		SVCF_NO_STATUS,							P_NONE,			0,	SVCOP_UPNP_NVRAM	},
+#endif /* TCONFIG_UPNP */
 #ifdef TCONFIG_UPS
 	{ "ups",		SVCF_LIST,							P_APCUPSD,		0,	SVCOP_UPS		},
 #endif
@@ -480,7 +498,9 @@ static const struct svc_op svc_ops[] = {
 #ifdef TCONFIG_SNMP
 	SVC_OP(del_snmp_defaults, add_snmp_defaults),
 #endif
+#ifdef TCONFIG_UPNP
 	SVC_OP(del_upnp_defaults, add_upnp_defaults),
+#endif /* TCONFIG_UPNP */
 #ifdef TCONFIG_BCMBSD
 	SVC_OP(del_bsd_defaults, add_bsd_defaults),
 #endif

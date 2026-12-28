@@ -25,13 +25,17 @@ ifeq ($(TOMATO_EXPERIMENTAL),1)
 endif
 
 OBJS = rc.o init.o interface.o network.o wan.o services.o dhcp.o \
-       firewall.o ppp.o telssh.o wnas.o listen.o redial.o \
+       firewall.o ppp.o telssh.o wnas.o listen.o redial.o wanlink.o \
        led.o qos.o forward.o misc.o mtd.o buttons.o restrict.o \
        gpio.o sched.o bwlimit.o arpbind.o tomatoanon.o mwan.o pbr.o \
        dnsmasq.o format.o
 
 # Tomato64 migration build (R7000 family)
 OBJS += t64_migration.o
+
+ifeq ($(TCONFIG_CTRLD),y)
+ OBJS += ctrld.o
+endif
 
 ifeq ($(TCONFIG_RTNPLUS),y)
  OBJS += blink.o blink_br.o
@@ -169,6 +173,7 @@ endif
 	@cd $(INSTALLDIR)/sbin && ln -sf rc reboot
 	@cd $(INSTALLDIR)/sbin && ln -sf rc halt
 	@cd $(INSTALLDIR)/sbin && ln -sf rc redial
+	@cd $(INSTALLDIR)/sbin && ln -sf rc wanlink
 
 	@cd $(INSTALLDIR)/sbin && ln -sf rc mwanroute
 

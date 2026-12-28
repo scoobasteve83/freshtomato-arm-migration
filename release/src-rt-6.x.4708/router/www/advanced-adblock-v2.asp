@@ -12,9 +12,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Advanced: Adblock (DNS filtering)</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 <script>
 
 //	<% nvram("adblock_enable,adblock_blacklist,adblock_blacklist_custom,adblock_whitelist,adblock_path,adblock_limit,adblock_logs"); %>
@@ -35,7 +35,7 @@ adblockg.exist = function(f, v) {
 }
 
 adblockg.dataToView = function(data) {
-	return [(data[0] != '0') ? '&#x2b50' : '',data[1],data[2]];
+	return [(data[0] != '0') ? '&#x2b50' : '', escapeHTML(''+data[1]), escapeHTML(''+data[2])];
 }
 
 adblockg.fieldValuesToData = function(row) {
@@ -45,9 +45,10 @@ adblockg.fieldValuesToData = function(row) {
 }
 
 adblockg.verifyFields = function(row, quiet) {
-	var ok = 1;
+	var f = fields.getAll(row);
 
-	return ok;
+	return v_nodelim(f[1], quiet, 'Blacklist URL', 1) &&
+	       v_nodelim(f[2], quiet, 'Description', 1);
 }
 
 function bytesToMB(b){
@@ -68,14 +69,7 @@ function verifyFields(focused, quiet) {
 }
 
 var ref = new TomatoRefresh(' ', ' ', 3, 'advanced_adblock_refresh');
-	ref.refresh = function(text) {
-	try {
-		eval(text);
-	}
-	catch (ex) {
-	}
-	adblockStatus();
-}
+ref.refresh = adblockStatus;
 
 adblockg.resetNewEditor = function() {
 	var f;
@@ -145,7 +139,9 @@ function adblockMe(str) {
 }
 
 function displayStatus() {
-	elem.setInnerHTML(E('adblock-status'), cmdresult);
+	/* Only restore the progress bars, spinner and code tags emitted by status-gui */
+	var html = cmdresult.replace(/<(?!\/?code>|\/div>|div class="progress-(?:wrapper|container|bar)"(?: style="(?:width:400px(?:;float:left;display:flex;flex:1)?|background-color:#[\da-fA-F]{6};width: *\d+%)")?>|img src="spin\.svg" style="vertical-align:middle;height:7px;width:7px">)/g, '&lt;');
+	elem.setInnerHTML(E('adblock-status'), html);
 	cmdresult = '';
 }
 
@@ -155,7 +151,7 @@ function adblockStatus() {
 
 	cmd2 = new XmlHttp();
 	cmd2.onCompleted = function(text, xml) {
-		eval(text);
+		cmdresult = decodeText(text);
 		displayStatus();
 		cmd2 = null;
 	}

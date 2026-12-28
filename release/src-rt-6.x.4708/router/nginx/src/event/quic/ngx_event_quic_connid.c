@@ -34,7 +34,7 @@ ngx_quic_create_server_id(ngx_connection_t *c, u_char *id)
     if (ngx_quic_bpf_attach_id(c, id) != NGX_OK) {
         ngx_log_error(NGX_LOG_ERR, c->log, 0,
                       "quic bpf failed to generate socket key");
-        /* ignore error, things still may work */
+        return NGX_ERROR;
     }
 #endif
 
@@ -47,22 +47,21 @@ ngx_quic_create_server_id(ngx_connection_t *c, u_char *id)
 static ngx_int_t
 ngx_quic_bpf_attach_id(ngx_connection_t *c, u_char *id)
 {
-    int        fd;
-    uint64_t   cookie;
-    socklen_t  optlen;
+    uint64_t   key;
+    ngx_int_t  rc;
 
-    fd = c->listening->fd;
+    rc = ngx_quic_bpf_get_worker_key(c, &key);
 
-    optlen = sizeof(cookie);
+    if (rc == NGX_DECLINED) {
+        /* BPF not applicable for this listener, leave DCID as random */
+        return NGX_OK;
+    }
 
-    if (getsockopt(fd, SOL_SOCKET, SO_COOKIE, &cookie, &optlen) == -1) {
-        ngx_log_error(NGX_LOG_ERR, c->log, ngx_socket_errno,
-                      "quic getsockopt(SO_COOKIE) failed");
-
+    if (rc != NGX_OK) {
         return NGX_ERROR;
     }
 
-    ngx_quic_dcid_encode_key(id, cookie);
+    ngx_quic_dcid_encode_key(id, key);
 
     return NGX_OK;
 }
@@ -81,6 +80,20 @@ ngx_quic_handle_new_connection_id_frame(ngx_connection_t *c,
     ngx_quic_connection_t  *qc;
 
     qc = ngx_quic_get_connection(c);
+
+    if (qc->path->cid->len == 0) {
+        /*
+         * RFC 9000, 19.15.  NEW_CONNECTION_ID Frames
+         *
+         *  An endpoint that is sending packets with a zero-length
+         *  Destination Connection ID MUST treat receipt of
+         *  a NEW_CONNECTION_ID frame as a connection error of type
+         *  PROTOCOL_VIOLATION.
+         */
+        qc->error = NGX_QUIC_ERR_PROTOCOL_VIOLATION;
+        qc->error_reason = "new connection id from client with zero-length id";
+        return NGX_ERROR;
+    }
 
     if (f->seqnum < qc->max_retired_seqnum) {
         /*
@@ -331,7 +344,8 @@ ngx_quic_next_client_id(ngx_connection_t *c)
     {
         cid = ngx_queue_data(q, ngx_quic_client_id_t, queue);
 
-        if (!cid->used) {
+        if (!cid->used || cid->len == 0) {
+            /* a zero-length client id is used on all paths */
             return cid;
         }
     }

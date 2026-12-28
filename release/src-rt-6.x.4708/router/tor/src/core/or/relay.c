@@ -880,11 +880,23 @@ connection_ap_process_end_not_open(
   /* This end cell is now valid. */
   circuit_read_valid_data(circ, msg->length);
 
-  control_reason = reason | END_STREAM_REASON_FLAG_REMOTE;
+  /* Generate a reason code that we will use for controller events. This
+   * is the reason the END cell contained, with
+   * END_STREAM_REASON_FLAG_REMOTE to make it clear that it came from
+   * the other side of the circuit. As an exception, if the other side
+   * sent us a reason of 0, replace that with MISC so we don't get
+   * confused on our side (because we use 0 to mean successful connect).
+   */
+  control_reason = (reason ? reason : END_STREAM_REASON_MISC) |
+                   END_STREAM_REASON_FLAG_REMOTE;
 
   if (edge_reason_is_retriable(reason) &&
       /* avoid retry if rend */
-      !connection_edge_is_rendezvous_stream(edge_conn)) {
+      !connection_edge_is_rendezvous_stream(edge_conn) &&
+      /* also don't retry if it was a begindir request: those are tunneled
+       * requests to a specific relay, and if that relay didn't want
+       * it, asking again isn't going to work better. */
+      !conn->use_begindir) {
     const char *chosen_exit_digest =
       circ->build_state->chosen_exit->identity_digest;
     log_info(LD_APP,"Address '%s' refused due to '%s'. Considering retrying.",
@@ -1211,6 +1223,14 @@ resolved_cell_parse(const relay_msg_t *msg, smartlist_t *addresses_out,
       }
       addr = tor_malloc_zero(sizeof(*addr));
       addr->hostname = tor_memdup_nulterm(cp, answer_len);
+      if (! name_is_valid_for_dns(addr->hostname)) {
+        log_fn(LOG_PROTOCOL_WARN, LD_NET,
+               "Invalid hostname %s in RESOLVED_TYPE_HOSTNAME",
+               escaped_safe_str(addr->hostname));
+        tor_free(addr->hostname);
+        tor_free(addr);
+        goto err;
+      }
       cp += answer_len;
       addr->ttl = ntohl(get_uint32(cp));
       cp += 4;
@@ -1794,6 +1814,11 @@ handle_relay_msg(const relay_msg_t *msg, circuit_t *circ,
         return -END_CIRC_REASON_TORPROTOCOL;
       }
       reason = get_uint8(msg->body);
+      if (reason == 0) {
+        /* Not a valid END reason; don't let it alias our local "no error"
+         * value in end_reason (see same exception in end_not_open). */
+        reason = END_STREAM_REASON_MISC;
+      }
       if (!conn) {
         if (CIRCUIT_IS_ORIGIN(circ)) {
           origin_circuit_t *ocirc = TO_ORIGIN_CIRCUIT(circ);
@@ -2875,28 +2900,39 @@ uint64_t oom_stats_n_bytes_removed_hsdir = 0;
 /** If true, the mainloop needs to run cell_queues_reclaim_memory(). */
 bool mainloop_must_free_memory = false;
 
+/** Return the current total allocation. */
+static size_t
+get_total_allocation(void)
+{
+  size_t alloc = cell_queues_get_total_allocation();
+  alloc += half_streams_get_total_allocation();
+  alloc += buf_get_total_allocation();
+  alloc += tor_compress_get_total_allocation();
+  alloc += hs_cache_get_total_allocation();
+  alloc += geoip_client_cache_total_allocation();
+  alloc += dns_cache_total_allocation();
+  alloc += conflux_get_total_bytes_allocation();
+
+  /* The OR circuits total is an overestimate that can reach SIZE_MAX and so
+   * make sure we don't overflow again here. */
+  const size_t circ_alloc = or_circuit_get_total_allocation();
+  if (alloc > SIZE_MAX - circ_alloc) {
+    return SIZE_MAX;
+  }
+  alloc += circ_alloc;
+  return alloc;
+}
+
 /** Check whether we've got too much space used for cells.  If so,
- * then schedle the OOM handler (if reclaim_immediately is true) or
- * free the memory (if reclaim_immediately is false) and return 1.
+ * then schedule the OOM handler (if reclaim_immediately is false) or
+ * free the memory (if reclaim_immediately is true) and return 1.
  * Otherwise, return 0. */
 static int
 cell_queues_check_reclaim_impl(bool reclaim_immediately)
 {
   size_t removed = 0;
   time_t now = time(NULL);
-  size_t alloc = cell_queues_get_total_allocation();
-  alloc += half_streams_get_total_allocation();
-  alloc += buf_get_total_allocation();
-  alloc += tor_compress_get_total_allocation();
-  const size_t hs_cache_total = hs_cache_get_total_allocation();
-  alloc += hs_cache_total;
-  const size_t geoip_client_cache_total =
-    geoip_client_cache_total_allocation();
-  alloc += geoip_client_cache_total;
-  const size_t dns_cache_total = dns_cache_total_allocation();
-  alloc += dns_cache_total;
-  const size_t conflux_total = conflux_get_total_bytes_allocation();
-  alloc += conflux_total;
+  size_t alloc = get_total_allocation();
 
   if (alloc >= get_options()->MaxMemInQueues_low_threshold) {
     last_time_under_memory_pressure = approx_time();
@@ -2922,12 +2958,12 @@ cell_queues_check_reclaim_impl(bool reclaim_immediately)
 
       /* If we're spending over the configured limit on hidden service
        * descriptors, free them until we're down to 50% of the limit. */
+      const size_t hs_cache_total = hs_cache_get_total_allocation();
       if (hs_cache_total > hs_cache_get_max_bytes()) {
         const size_t bytes_to_remove =
           hs_cache_total - (size_t)(hs_cache_get_max_bytes() / 2);
         removed = hs_cache_handle_oom(bytes_to_remove);
         oom_stats_n_bytes_removed_hsdir += removed;
-        alloc -= removed;
         static ratelim_t hs_cache_oom_ratelim = RATELIM_INIT(600);
         log_fn_ratelim(&hs_cache_oom_ratelim, LOG_NOTICE, LD_REND,
                "HSDir cache exceeded limit "
@@ -2935,29 +2971,34 @@ cell_queues_check_reclaim_impl(bool reclaim_immediately)
                "Pruned %"TOR_PRIuSZ " bytes during cell_queues_check_size.",
                hs_cache_total, hs_cache_get_max_bytes(), removed);
       }
+      const size_t geoip_client_cache_total =
+        geoip_client_cache_total_allocation();
       if (geoip_client_cache_total > get_options()->MaxMemInQueues / 5) {
         const size_t bytes_to_remove =
           geoip_client_cache_total -
           (size_t)(get_options()->MaxMemInQueues / 10);
         removed = geoip_client_cache_handle_oom(now, bytes_to_remove);
         oom_stats_n_bytes_removed_geoip += removed;
-        alloc -= removed;
       }
+      const size_t dns_cache_total = dns_cache_total_allocation();
       if (dns_cache_total > get_options()->MaxMemInQueues / 5) {
         const size_t bytes_to_remove =
           dns_cache_total - (size_t)(get_options()->MaxMemInQueues / 10);
         removed = dns_cache_handle_oom(now, bytes_to_remove);
         oom_stats_n_bytes_removed_dns += removed;
-        alloc -= removed;
       }
       /* Like onion service above, try to go down to 10% if we are above 20% */
+      const size_t conflux_total = conflux_get_total_bytes_allocation();
       if (conflux_total > get_options()->MaxMemInQueues / 5) {
         const size_t bytes_to_remove =
           conflux_total - (size_t)(get_options()->MaxMemInQueues / 10);
         removed = conflux_handle_oom(bytes_to_remove);
         oom_stats_n_bytes_removed_cell += removed;
-        alloc -= removed;
       }
+      /* Cache cleanup can allocate memory too: expiring pending DNS
+       * resolutions can enqueue relay END cells. Recompute the total before
+       * deciding how much circuit memory to reclaim. */
+      alloc = get_total_allocation();
       removed = circuits_handle_oom(alloc);
       oom_stats_n_bytes_removed_cell += removed;
       return 1;
@@ -2986,8 +3027,18 @@ cell_queues_check_size(void)
 void
 cell_queues_reclaim_memory(void)
 {
-  cell_queues_check_reclaim_impl(true);
+  /* Consume the existing request before cleanup. Leave any new request for
+   * the main loop unless we have verified that it is satisfied. */
   mainloop_must_free_memory = false;
+  cell_queues_check_reclaim_impl(true);
+  /* The circuits that were just killed are only marked for close: their
+   * memory is still allocated and still accounted for. Free them now so that
+   * the check below, and the next ones, see what was really recovered
+   * instead of requesting another round of cleanup. */
+  circuit_close_all_marked();
+  if (get_total_allocation() < get_options()->MaxMemInQueues) {
+    mainloop_must_free_memory = false;
+  }
 }
 
 /** Return true if we've been under memory pressure in the last
@@ -3244,6 +3295,17 @@ channel_flush_from_first_active_circuit, (channel_t *chan, int max))
      * has more than one.
      */
     cell = cell_queue_pop(queue);
+
+    /* Evaluate if the queues are empty for this circuit. Starts with the
+     * n_chan as both origin and or_circuit might have some. */
+    bool circ_queues_empty = (circ->n_chan_cells.n == 0);
+    if (CIRCUIT_IS_ORCIRC(circ)) {
+      /* OR circuit have a p_chan so check that queue. */
+      circ_queues_empty &= (TO_OR_CIRCUIT(circ)->p_chan_cells.n == 0);
+    }
+    if (circ_queues_empty) {
+      circ->last_data_timestamp = monotime_coarse_get_stamp();
+    }
 
     /* Calculate the exact time that this cell has spent in the queue. */
     if (get_options()->CellStatistics ||

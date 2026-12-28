@@ -8,6 +8,9 @@
 @import Sparkle;
 
 #include <atomic> /* atomic, atomic_fetch_add_explicit, memory_order_relaxed */
+#include <memory>
+#include <utility>
+#include <vector>
 
 #include <libtransmission/transmission.h>
 
@@ -306,6 +309,9 @@ static void removeKeRangerRansomware()
 @property(nonatomic) DragOverlayWindow* fOverlayWindow;
 
 @property(nonatomic) NSTimer* fTimer;
+@property(nonatomic) BOOL fTimerStatsPending;
+@property(nonatomic) BOOL fFullUpdatePending;
+@property(nonatomic) BOOL fFullUpdateAgain;
 
 @property(nonatomic) StatusBarController* fStatusBar;
 
@@ -816,7 +822,8 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
     [self updateMainWindow];
 
     //timer to update the interface every second
-    self.fTimer = [NSTimer scheduledTimerWithTimeInterval:kUpdateUISeconds target:self selector:@selector(updateUI) userInfo:nil
+    self.fTimer = [NSTimer scheduledTimerWithTimeInterval:kUpdateUISeconds target:self selector:@selector(updateUIFromTimer)
+                                                 userInfo:nil
                                                   repeats:YES];
     [NSRunLoop.currentRunLoop addTimer:self.fTimer forMode:NSModalPanelRunLoopMode];
     [NSRunLoop.currentRunLoop addTimer:self.fTimer forMode:NSEventTrackingRunLoopMode];
@@ -1075,6 +1082,15 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
     [self.fBadger updateBadgeWithDownload:0 upload:0];
 
     //save history
+    //stats are refreshed asynchronously, so update them or a transfer paused just before quitting is saved as active
+    {
+        // avoid having to wait for the same lock multiple times in the same operation
+        auto const lock = tr_sessionLock(self.sessionHandle);
+        for (Torrent* torrent in self.fTorrents)
+        {
+            [torrent update];
+        }
+    }
     [self updateTorrentHistory];
     [self.fTableView saveCollapsedGroups];
 
@@ -1332,7 +1348,6 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
                 [torrent startTransfer];
             }
 
-            [torrent update];
             [self.fTorrents addObject:torrent];
 
             if (!self.fAddingTransfers)
@@ -1354,7 +1369,6 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
     {
         torrent.queuePosition = self.fTorrents.count;
 
-        [torrent update];
         [self.fTorrents addObject:torrent];
 
         if (!self.fAddingTransfers)
@@ -1427,7 +1441,6 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
             [torrent startTransfer];
         }
 
-        [torrent update];
         [self.fTorrents addObject:torrent];
 
         if (!self.fAddingTransfers)
@@ -1448,7 +1461,6 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
     {
         torrent.queuePosition = self.fTorrents.count;
 
-        [torrent update];
         [self.fTorrents addObject:torrent];
 
         if (!self.fAddingTransfers)
@@ -1695,26 +1707,10 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
 
 - (void)openPasteboard
 {
-    // 1. If Pasteboard contains URL objects, we treat those and only those
-    NSArray<NSURL*>* arrayOfURLs = [NSPasteboard.generalPasteboard readObjectsForClasses:@[ [NSURL class] ] options:nil];
-
-    if (arrayOfURLs.count > 0)
-    {
-        for (NSURL* url in arrayOfURLs)
-        {
-            [self openURL:url.absoluteString];
-        }
-        return;
-    }
-
-    // 2. If Pasteboard contains String objects, we'll search for both links and magnets
+    // 1. If Pasteboard contains String objects, search them for both magnets and plain links.
+    // Magnets must be matched against the raw string, not an NSURL object read from the pasteboard (see step 2).
     NSArray<NSString*>* arrayOfStrings = [NSPasteboard.generalPasteboard readObjectsForClasses:@[ [NSString class] ] options:nil];
-    if (arrayOfStrings.count == 0)
-    {
-        return;
-    }
-    // The link detector (can't detect magnets)
-    NSDataDetector* linkDetector = [NSDataDetector dataDetectorWithTypes:NSTextCheckingTypeLink error:nil];
+
     // The magnet detector
     // https://www.bittorrent.org/beps/bep_0009.html defines the magnet URI format as `magnet:?query` where query is non-empty.
     // https://datatracker.ietf.org/doc/html/rfc3986 defines the query format rigorously as `([!$\&-;=?-Z_a-z~]|%[0-9A-F]{2})*`.
@@ -1724,21 +1720,49 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
     // But for now, we'll keep the historical separator choice from 8392476b30491ffe7d8d64210f5cf3c3dd1d69ca, whitespaceAndNewlineCharacterSet, which is `[\p{Z}\v]`.
     NSRegularExpression* magnetDetector = [NSRegularExpression regularExpressionWithPattern:@"magnet:?([^\\p{Z}\\v])+" options:kNilOptions
                                                                                       error:nil];
+    // The link detector (can't detect magnets). NSDataDetector doesn't understand percent-encoding, so scanning
+    // the raw text of a magnet link it can spuriously match a substring inside a percent-encoded `tr=` tracker
+    // parameter as if it were an unrelated bare domain (e.g. matching "2Ftracker.opentrackr.org" out of
+    // "udp%3A%2F%2Ftracker.opentrackr.org"), defaulting a bogus "http://" scheme onto it. Skipping any link match
+    // that overlaps a magnet match avoids that misfire while still opening a plain link genuinely pasted
+    // alongside a magnet. See https://github.com/transmission/transmission/issues/8736
+    NSDataDetector* linkDetector = [NSDataDetector dataDetectorWithTypes:NSTextCheckingTypeLink error:nil];
+
+    BOOL foundMagnetOrLink = NO;
     for (NSString* itemString in arrayOfStrings)
     {
-        // We open all links
-        for (NSTextCheckingResult* result in [linkDetector matchesInString:itemString options:0
-                                                                     range:NSMakeRange(0, itemString.length)])
-        {
-            [self openURL:result.URL.absoluteString];
-        }
+        NSRange const fullRange = NSMakeRange(0, itemString.length);
 
-        // We open all magnets
-        for (NSTextCheckingResult* result in [magnetDetector matchesInString:itemString options:0
-                                                                       range:NSMakeRange(0, itemString.length)])
+        NSArray<NSTextCheckingResult*>* magnetMatches = [magnetDetector matchesInString:itemString options:0 range:fullRange];
+        for (NSTextCheckingResult* result in magnetMatches)
         {
             [self openURL:[itemString substringWithRange:result.range]];
+            foundMagnetOrLink = YES;
         }
+
+        for (NSTextCheckingResult* result in [linkDetector matchesInString:itemString options:0 range:fullRange])
+        {
+            BOOL const overlapsMagnet = [magnetMatches
+                                            indexOfObjectPassingTest:^BOOL(NSTextCheckingResult* magnetResult, NSUInteger idx, BOOL* stop) {
+                                                return NSIntersectionRange(result.range, magnetResult.range).length > 0;
+                                            }] != NSNotFound;
+            if (!overlapsMagnet)
+            {
+                [self openURL:result.URL.absoluteString];
+                foundMagnetOrLink = YES;
+            }
+        }
+    }
+    if (foundMagnetOrLink)
+    {
+        return;
+    }
+
+    // 2. Otherwise, if Pasteboard contains URL objects, we treat those and only those
+    NSArray<NSURL*>* arrayOfURLs = [NSPasteboard.generalPasteboard readObjectsForClasses:@[ [NSURL class] ] options:nil];
+    for (NSURL* url in arrayOfURLs)
+    {
+        [self openURL:url.absoluteString];
     }
 }
 
@@ -2278,6 +2302,7 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
     for (Torrent* torrent in torrents)
     {
         [torrent resetCache];
+        [torrent update];
     }
 
     [self applyFilter];
@@ -2369,24 +2394,72 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
 
 - (void)updateUI
 {
+    [self requestStats:nil];
+}
+
+// Skips ticks while the last tick's stats are pending, so requests can't pile up behind a stalled session thread.
+- (void)updateUIFromTimer
+{
+    if (self.fTimerStatsPending)
+    {
+        return;
+    }
+
+    self.fTimerStatsPending = YES;
+    [self requestStats:^{
+        self.fTimerStatsPending = NO;
+    }];
+}
+
+// The stats are taken on libtransmission's thread, so the main thread never waits for its lock.
+- (void)requestStats:(void (^)(void))completion
+{
+    if (self.fQuitting)
+    {
+        return; // tr_sessionClose() may have freed the session
+    }
+
+    tr_torrentStatAsync(
+        self.fLib,
+        [controller = self, completion, generation = [Torrent statGeneration]](std::vector<tr_stat_snapshot> snapshots)
+        {
+            // a block's C++ captures are const, so share the vector to move it out later
+            auto const shared_snapshots = std::make_shared<std::vector<tr_stat_snapshot>>(std::move(snapshots));
+
+            // Not dispatch_async: GCD doesn't service the main queue in a run loop nested inside a main-queue block,
+            // so a runModal started from one would stop stat delivery until it's dismissed.
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, ^{
+                if (controller.fQuitting)
+                {
+                    return; // tr_sessionClose() may have freed the session
+                }
+
+                [controller statsArrived:std::move(*shared_snapshots) generation:generation];
+                if (completion != nil)
+                {
+                    completion();
+                }
+            });
+            CFRunLoopWakeUp(CFRunLoopGetMain());
+        });
+}
+
+- (void)statsArrived:(std::vector<tr_stat_snapshot>)snapshots generation:(uint64_t)generation
+{
+    [Torrent updateTorrents:self.fTorrents fromSnapshots:std::move(snapshots) generation:generation];
+
     CGFloat dlRate = 0.0, ulRate = 0.0;
     BOOL anyCompleted = NO;
     BOOL anyActive = NO;
 
+    for (Torrent* torrent in self.fTorrents)
     {
-        // avoid having to wait for the same lock multiple times in the same operation
-        auto const lock = tr_sessionLock(self.sessionHandle);
-        for (Torrent* torrent in self.fTorrents)
-        {
-            [torrent update];
+        //pull the upload and download speeds - most consistent by using current stats
+        dlRate += torrent.downloadRate;
+        ulRate += torrent.uploadRate;
 
-            //pull the upload and download speeds - most consistent by using current stats
-            dlRate += torrent.downloadRate;
-            ulRate += torrent.uploadRate;
-
-            anyCompleted |= torrent.finishedSeeding;
-            anyActive |= torrent.active && !torrent.stalled && !torrent.error;
-        }
+        anyCompleted |= torrent.finishedSeeding;
+        anyActive |= torrent.active && !torrent.stalled && !torrent.error;
     }
 
     PowerManager.shared.shouldPreventSleep = anyActive && [self.fDefaults boolForKey:@"SleepPrevent"];
@@ -2416,12 +2489,30 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
 }
 
 #warning can this be removed or refined?
+// One refresh at a time, so a burst of calls can't pile up behind a stalled session thread.
+// Calls made while a refresh is pending share one follow-up, since that refresh's stats may predate them.
 - (void)fullUpdateUI
 {
-    [self updateUI];
-    [self applyFilter];
-    [self.fWindow.toolbar validateVisibleItems];
-    [self updateTorrentHistory];
+    if (self.fFullUpdatePending)
+    {
+        self.fFullUpdateAgain = YES;
+        return;
+    }
+
+    self.fFullUpdatePending = YES;
+    [self requestStats:^{
+        self.fFullUpdatePending = NO;
+
+        [self applyFilter];
+        [self.fWindow.toolbar validateVisibleItems];
+        [self updateTorrentHistory];
+
+        if (self.fFullUpdateAgain)
+        {
+            self.fFullUpdateAgain = NO;
+            [self fullUpdateUI];
+        }
+    }];
 }
 
 - (void)setBottomCountText:(BOOL)filtering
@@ -5485,7 +5576,6 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
         [torrent changeDownloadFolderBeforeUsing:location determinationType:TorrentDeterminationAutomatic];
     }
 
-    [torrent update];
     [self.fTorrents addObject:torrent];
 
     if (!self.fAddingTransfers)
@@ -5504,11 +5594,7 @@ void onTorrentCompletenessChanged(tr_torrent* tor, tr_completeness status, bool 
 
 - (void)rpcStartedStoppedTorrent:(Torrent*)torrent
 {
-    [torrent update];
-
-    [self updateUI];
-    [self applyFilter];
-    [self updateTorrentHistory];
+    [self fullUpdateUI];
 }
 
 - (void)rpcChangedTorrent:(Torrent*)torrent

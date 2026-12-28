@@ -239,7 +239,7 @@ static int bound(char *ifname, int renew, char *prefix)
 		case WP_PPPOE:
 			logmsg(LOG_DEBUG, "*** %s: start_pppoe(%s) ...", __FUNCTION__, prefix);
 			for (i = 1; i <= MWAN_MAX; i++) {
-				get_wan_prefix(i, tmp);
+				get_wan_prefix(i, tmp, sizeof(tmp));
 				if (!strcmp(prefix, tmp)) {
 					start_pppoe(PPPOEWAN(i), prefix);
 					break; /* found prefix - break */
@@ -307,6 +307,7 @@ static int renew(char *ifname, char *prefix)
 	if (changed_dns) {
 		logmsg(LOG_DEBUG, "*** %s: DNS changed", __FUNCTION__);
 		dns_to_resolv(); /* dynamic update */
+		mwan_dns_rules_refresh(); /* update MultiWAN DNS policy rules */
 	}
 
 	if (changed) { /* changed - part 2 of 2 */
@@ -341,7 +342,7 @@ int dhcpc_event_main(int argc, char **argv)
 	strlcpy(prefix, "wan", sizeof(prefix)); /* default */
 
 	for (i = 1; i <= MWAN_MAX; i++) {
-		get_wan_prefix(i, name);
+		get_wan_prefix(i, name, sizeof(name));
 		snprintf(tmp, sizeof(tmp), "%s_ifname", name);
 		if (nvram_match(tmp, ifname)) {
 			strlcpy(prefix, name, sizeof(prefix));
@@ -455,17 +456,16 @@ static void restart_ntpd(void) {
 static int expires_lan(unsigned int in)
 {
 	time_t now;
-	FILE *fp;
 	char tmp[64];
+	char value[16];
 
 	time(&now);
 	snprintf(tmp, sizeof(tmp), "/tmp/dhcpc-lan.expires");
-	if (!(fp = fopen(tmp, "w"))) {
+	snprintf(value, sizeof(value), "%u", (unsigned int) now + in);
+	if (f_write_string(tmp, value, 0, 0644) < 0) {
 		logerr(__FUNCTION__, __LINE__, tmp);
 		return 1;
 	}
-	fprintf(fp, "%d", (unsigned int) now + in);
-	fclose(fp);
 
 	return 0;
 }
@@ -725,6 +725,7 @@ int dhcp6c_state_main(int argc, char **argv)
 	const char *prefix;
 	const char *lanif;
 	char *reason;
+	int lock;
 
 	if (!wait_action_idle(10))
 		return 1;
@@ -748,14 +749,19 @@ int dhcp6c_state_main(int argc, char **argv)
 			nvram_set("ipv6_prefix", prefix);
 
 		/* (re)start dnsmasq, httpd and upnp */
+		/* serialize against ntpd_synced_main(), which restarts the same services */
+		lock = file_lock("ntpd_dhcp6c_restart");
 		set_host_domain_name();
 		stop_dnsmasq();
 		start_dnsmasq();
 		stop_httpd();
 		start_httpd();
+#ifdef TCONFIG_UPNP
 		stop_upnp();
 		start_upnp();
+#endif /* TCONFIG_UPNP */
 		start_arpbind(); /* refresh static IPv6 neighbor bindings with the new prefix */
+		file_unlock(lock);
 	}
 
 	/* check DNS - change/new ? */

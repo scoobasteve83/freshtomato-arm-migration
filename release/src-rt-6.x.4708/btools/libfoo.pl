@@ -204,10 +204,10 @@ sub fixDyn
 	fixDynDep("transmission-remote", "libwolfssl.so.42.2.0");
 	fixDynDep("miniupnpd", "libnfnetlink.so.0.2.0");
 	fixDynDep("tincd", "liblzo2.so.2.0.0");
-	fixDynDep("tincd", "liblz4.so.1.10.0");
+	fixDynDep("tincd", "liblz4.so.1.11.1");
 	fixDynDep("openvpn", "liblzo2.so.2.0.0");
 	fixDynDep("openvpn", "libcap-ng.so.0.0.0");
-	fixDynDep("openvpn", "liblz4.so.1.10.0");
+	fixDynDep("openvpn", "liblz4.so.1.11.1");
 	fixDynDep("openvpn", "libwolfssl.so.42.2.0");
 	fixDynDep("usb_modeswitch", "libusb-1.0.so");
 	fixDynDep("libpcreposix.so.0.0.7", "libpcre.so.1.2.13");
@@ -223,7 +223,7 @@ sub fixDyn
 	fixDynDep("minidlna", "libid3tag.so.0.16.4");
 	fixDynDep("minidlna", "libexif.so.12");
 	fixDynDep("minidlna", "libFLAC.so.14.0.0");
-	fixDynDep("minidlna", "libsqlite3.so.3.53.4");
+	fixDynDep("minidlna", "libsqlite3.so.3.55.0");
 	fixDynDep("mysql", "libz.so.1");
 	fixDynDep("mysqld", "libz.so.1");
 	fixDynDep("mysqldump", "libz.so.1");
@@ -279,8 +279,8 @@ sub fixDyn
 
 	fixDynDep("nginx", "libpcre.so.1.2.13");
 	fixDynDep("nginx", "libpcreposix.so.0.0.7");
-	fixDynDep("nginx", "libpcre2-8.so.0.16.0");
-	fixDynDep("nginx", "libpcre2-posix.so.3.0.8");
+	fixDynDep("nginx", "libpcre2-8.so.0.17.0");
+	fixDynDep("nginx", "libpcre2-posix.so.3.0.10");
 	fixDynDep("nginx", "libwolfssl.so.42.2.0");
 	if ($is_arm ne "y") { # MIPS
 		fixDynDep("php-cgi", "libxml2.so.2.13.7");
@@ -288,9 +288,9 @@ sub fixDyn
 	else {
 		fixDynDep("php-cgi", "libxml2.so.16.1.4");
 	}
-	fixDynDep("php-cgi", "libpng16.so.16.58.0");
+	fixDynDep("php-cgi", "libpng16.so.16.59.0");
 	fixDynDep("php-cgi", "libiconv.so.2.7.1");
-	fixDynDep("php-cgi", "libsqlite3.so.3.53.4");
+	fixDynDep("php-cgi", "libsqlite3.so.3.55.0");
 	if ($openssldir eq "openssl-3.0") {
 		fixDynDep("php-cgi", "libcurl.so.4.8.0");
 	}
@@ -300,18 +300,18 @@ sub fixDyn
 	fixDynDep("php-cgi", "libjpeg.so.8.3.2");
 	fixDynDep("php-cgi", "libpcre.so.1.2.13");
 	fixDynDep("php-cgi", "libpcreposix.so.0.0.7");
-	fixDynDep("php-cgi", "libpcre2-8.so.0.16.0");
-	fixDynDep("php-cgi", "libpcre2-posix.so.3.0.8");
-	fixDynDep("php-cgi", "libzip.so.5.5");
+	fixDynDep("php-cgi", "libpcre2-8.so.0.17.0");
+	fixDynDep("php-cgi", "libpcre2-posix.so.3.0.10");
+	fixDynDep("php-cgi", "libzip.so.5.6");
 	if ($is_arm ne "y") { # MIPS
 		fixDynDep("php-cli", "libxml2.so.2.13.7");
 	}
 	else {
 		fixDynDep("php-cli", "libxml2.so.16.1.4");
 	}
-	fixDynDep("php-cli", "libpng16.so.16.58.0");
+	fixDynDep("php-cli", "libpng16.so.16.59.0");
 	fixDynDep("php-cli", "libiconv.so.2.7.1");
-	fixDynDep("php-cli", "libsqlite3.so.3.53.4");
+	fixDynDep("php-cli", "libsqlite3.so.3.55.0");
 	if ($openssldir eq "openssl-3.0") {
 		fixDynDep("php-cli", "libcurl.so.4.8.0");
 	}
@@ -321,18 +321,18 @@ sub fixDyn
 	fixDynDep("php-cli", "libjpeg.so.8.3.2");
 	fixDynDep("php-cli", "libpcre.so.1.2.13");
 	fixDynDep("php-cli", "libpcreposix.so.0.0.7");
-	fixDynDep("php-cli", "libpcre2-8.so.0.16.0");
-	fixDynDep("php-cli", "libpcre2-posix.so.3.0.8");
-	fixDynDep("php-cli", "libzip.so.5.5");
+	fixDynDep("php-cli", "libpcre2-8.so.0.17.0");
+	fixDynDep("php-cli", "libpcre2-posix.so.3.0.10");
+	fixDynDep("php-cli", "libzip.so.5.6");
 	if ($is_arm ne "y") { # MIPS
 		fixDynDep("php-fpm", "libxml2.so.2.13.7");
 	}
 	else {
 		fixDynDep("php-fpm", "libxml2.so.16.1.4");
 	}
-	fixDynDep("php-fpm", "libpng16.so.16.58.0");
+	fixDynDep("php-fpm", "libpng16.so.16.59.0");
 	fixDynDep("php-fpm", "libiconv.so.2.7.1");
-	fixDynDep("php-fpm", "libsqlite3.so.3.53.4");
+	fixDynDep("php-fpm", "libsqlite3.so.3.55.0");
 	if ($openssldir eq "openssl-3.0") {
 		fixDynDep("php-fpm", "libcurl.so.4.8.0");
 	}
@@ -340,9 +340,9 @@ sub fixDyn
 		fixDynDep("php-fpm", "libcurl.so.4.8.0");
 	}
 	fixDynDep("php-fpm", "libjpeg.so.8.3.2");
-	fixDynDep("php-fpm", "libpcre2-8.so.0.16.0");
-	fixDynDep("php-fpm", "libpcre2-posix.so.3.0.8");
-	fixDynDep("php-fpm", "libzip.so.5.5");
+	fixDynDep("php-fpm", "libpcre2-8.so.0.17.0");
+	fixDynDep("php-fpm", "libpcre2-posix.so.3.0.10");
+	fixDynDep("php-fpm", "libzip.so.5.6");
 
 	if ($openssldir eq "openssl-3.0") {
 		fixDynDep("curl", "libcurl.so.4.8.0");
@@ -402,7 +402,7 @@ sub fixDyn
 # avahi
 	fixDynDep("avahi-daemon", "libavahi-core.so.7.1.0");
 	fixDynDep("avahi-daemon", "libavahi-common.so.3.5.4");
-	fixDynDep("avahi-daemon", "libexpat.so.1.12.4");
+	fixDynDep("avahi-daemon", "libexpat.so.1.14.0");
 	fixDynDep("avahi-daemon", "libdaemon.so.0.5.0");
 
 	fixDynDep("xtables-legacy-multi", "libxtables.so");
@@ -423,8 +423,8 @@ sub fixDyn
 
 	fixDynDep("libipset.so.11.1.0", "libmnl.so.0.2.0");
 	fixDynDep("libglib-2.0.so.0.7400.7", "libiconv.so.2.7.1");
-	fixDynDep("libglib-2.0.so.0.7400.7", "libpcre2-8.so.0.16.0");
-	fixDynDep("libglib-2.0.so.0.7400.7", "libpcre2-posix.so.3.0.8");
+	fixDynDep("libglib-2.0.so.0.7400.7", "libpcre2-8.so.0.17.0");
+	fixDynDep("libglib-2.0.so.0.7400.7", "libpcre2-posix.so.3.0.10");
 
 	fixDynDep("benchmark", "libwolfssl.so.42.2.0");
 	fixDynDep("libmssl.so", "libwolfssl.so.42.2.0");
@@ -730,7 +730,7 @@ if ($is_arm ne "y") { # MIPS only (ARM - bigger)
 	genSO("${root}/usr/lib/libavformat.so.54", "${router}/ffmpeg/libavformat/libavformat.a", "${stripshared}", "-L${router}/ffmpeg/libavutil -L${router}/ffmpeg/libavcodec -L${router}/zlib");
 }
 
-genSO("${root}/usr/lib/libexpat.so.1.12.4", "${router}/expat/static/libexpat.a", "${stripshared}");
+genSO("${root}/usr/lib/libexpat.so.1.14.0", "${router}/expat/static/libexpat.a", "${stripshared}");
 genSO("${root}/usr/lib/libavutil.so.51", "${router}/ffmpeg/libavutil/libavutil.a", "${stripshared}", "-L${router}/zlib");
 genSO("${root}/usr/lib/libzebra.so", "${router}/zebra/lib/libzebra.a", "${stripshared}");
 genSO("${root}/usr/lib/libnfnetlink.so.0.2.0", "${router}/libnfnetlink/src/.libs/libnfnetlink.a", "${stripshared}");
@@ -742,7 +742,7 @@ genSO("${root}/usr/lib/libFLAC.so.14.0.0", "${router}/flac/src/libFLAC/.libs/lib
 genSO("${root}/usr/lib/libogg.so.0", "${router}/libogg/src/.libs/libogg.a", "${stripshared}");
 genSO("${root}/usr/lib/libz.so.1", "${router}/zlib/libz.a", "${stripshared}");
 genSO("${root}/usr/lib/liblzo2.so.2.0.0", "${router}/lzo/src/.libs/liblzo2.a", "${stripshared}");
-genSO("${root}/usr/lib/liblz4.so.1.10.0", "${router}/lz4/lib/liblz4.a", "${stripshared}");
+genSO("${root}/usr/lib/liblz4.so.1.11.1", "${router}/lz4/lib/liblz4.a", "${stripshared}");
 if ($openssldir eq "openssl-3.0") {
 	genSO("${root}/usr/lib/libcurl.so.4.8.0", "${router}/${libcurldir}/staged/usr/lib/libcurl.a", "${stripshared}", "-L${router}/zlib -L${router}/${openssldir} -L${router}/wolfssl/staged/usr/lib");
 }
@@ -751,7 +751,7 @@ else {
 }
 genSO("${root}/usr/lib/libevent-2.1.so.7", "${router}/libevent/.libs/libevent.a", "${stripshared}");
 genSO("${root}/usr/lib/libiconv.so.2.7.1", "${router}/libiconv/lib/.libs/libiconv.a", "${stripshared}");
-genSO("${root}/usr/lib/libpng16.so.16.58.0", "${router}/libpng/staged/usr/lib/libpng16.a", "${stripshared}", "-L${router}/zlib");
+genSO("${root}/usr/lib/libpng16.so.16.59.0", "${router}/libpng/staged/usr/lib/libpng16.a", "${stripshared}", "-L${router}/zlib");
 if ($is_arm ne "y") { # MIPS
 	genSO("${root}/usr/lib/libxml2.so.2.13.7", "${router}/libxml2/staged/usr/lib/libxml2.a", "${stripshared}", "-L${router}/zlib");
 }
@@ -759,8 +759,8 @@ else {
 	genSO("${root}/usr/lib/libxml2.so.16.1.4", "${router}/libxml2/staged/usr/lib/libxml2.a", "${stripshared}", "-L${router}/zlib");
 }
 genSO("${root}/usr/lib/libpcre.so.1.2.13", "${router}/pcre/.libs/libpcre.a", "${stripshared}");
-genSO("${root}/usr/lib/libpcre2-8.so.0.16.0", "${router}/pcre2/staged/usr/lib/libpcre2-8.a", "${stripshared}");
-#genSO("${root}/usr/lib/libpcre2-posix.so.3.0.7", "${router}/pcre2/staged/usr/lib/libpcre2-posix.a", "${stripshared}"); # (deleted)
+genSO("${root}/usr/lib/libpcre2-8.so.0.17.0", "${router}/pcre2/staged/usr/lib/libpcre2-8.a", "${stripshared}");
+#genSO("${root}/usr/lib/libpcre2-posix.so.3.0.10", "${router}/pcre2/staged/usr/lib/libpcre2-posix.a", "${stripshared}"); # (deleted)
 genSO("${root}/usr/lib/libiperf.so.0.0.0", "${router}/iperf/src/.libs/libiperf.a", "${stripshared}");
 genSO("${root}/usr/lib/libncurses.so.6", "${router}/libncurses/lib/libncurses.a", "${stripshared}");
 
@@ -774,7 +774,7 @@ genSO("${root}/usr/lib/libe2p.so.2.3", "${router}/e2fsprogs/lib/libe2p.a", "${st
 genSO("${root}/usr/lib/libcom_err.so.2.1", "${router}/e2fsprogs/lib/libcom_err.a", "${stripshared}", "-L${router}/e2fsprogs/lib");
 
 #genSO("${root}/usr/lib/libipset.so.11.1.0", "${router}/ipset/lib/.libs/libipset.a", "${stripshared}"); # (deleted)
-#genSO("${root}/usr/lib/libffi.so.8.5.0", "${router}/libffi/.libs/libffi.a", "${stripshared}"); # (deleted)
+#genSO("${root}/usr/lib/libffi.so.8.5.3", "${router}/libffi/.libs/libffi.a", "${stripshared}"); # (deleted)
 
 # do not add (!): libcap-ng, libzip, libsqlite3, libebtc, libiptc, libxtables, libip4tc, libip6tc, libglib-1, libglib-2, ...
 

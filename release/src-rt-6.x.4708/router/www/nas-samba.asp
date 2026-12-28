@@ -11,11 +11,11 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] NAS: File Sharing</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
 <script src="isup.jsx?_http_id=<% nv(http_id); %>"></script>
-<script src="isup.js?rel=<% version(); %>"></script>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="isup.js?r=@GIT_HASH@"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -87,7 +87,7 @@ ssg.sortCompare = function(a, b) {
 }
 
 ssg.dataToView = function(data) {
-	return [data[0], data[1], data[2], ['Read Only', 'Read / Write'][data[3]], ['No', 'Yes'][data[4]]];
+	return [escapeHTML(''+data[0]), escapeHTML(''+data[1]), escapeHTML(''+data[2]), ['Read Only', 'Read / Write'][data[3]], ['No', 'Yes'][data[4]]];
 }
 
 ssg.fieldValuesToData = function(row) {

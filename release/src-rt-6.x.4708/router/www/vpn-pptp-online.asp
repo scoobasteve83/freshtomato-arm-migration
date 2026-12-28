@@ -15,9 +15,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] PPTP: Online</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -64,7 +64,7 @@ function _disconnect(pid) {
 function disconnect(a, pid) {
 	if (xob) return;
 	if ((xob = new XmlHttp()) == null) {
-		_disconnect(ip);
+		_disconnect(pid);
 		return;
 	}
 	a = E(a);
@@ -98,7 +98,7 @@ REMOVE-END */
 var ref = new TomatoRefresh('update.cgi', 'exec=pptpd_userol', 0, 'pptpd_userol_refresh');
 
 ref.refresh = function(text) {
-	eval(text);
+	pptpd_online = decodeArray(text, 'pptpd_online');
 	dg.removeAllData();
 	dg.populate();
 	dg.resort();
@@ -188,11 +188,11 @@ dg.dataToView = function(data) {
 REMOVE-END */
 		l = dateTimeString(data[2]);
 	}
-	return [data[0],
-			data[1],
+	return [escapeHTML(''+data[0]),
+			escapeHTML(''+data[1]),
 			l,
-			data[3],
-			data[4],
+			escapeHTML(''+data[3]),
+			escapeHTML(''+data[4]),
 			data[5]];
 }
 

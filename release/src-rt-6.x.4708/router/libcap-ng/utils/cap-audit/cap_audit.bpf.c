@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.1-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
  * cap_audit.bpf.c - Capture capability checks for a target application
  * Copyright (c) 2026 Red Hat Inc.
@@ -19,7 +19,18 @@
  *   Portions of this code were made with codex 5.2
  */
 
+#ifdef __clang__
+/*
+ * bpftool can emit nameless BTF declarations in vmlinux.h. Clang warns about
+ * those generated declarations even though this program does not use them.
+ */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wmissing-declarations"
+#endif
 #include "vmlinux.h"
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
 
 #ifndef CAP_OPT_NOAUDIT
 #define CAP_OPT_NOAUDIT 2
@@ -29,16 +40,38 @@
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_tracing.h>
 
+#define CAP_SETPCAP	8
+#define PR_SET_KEEPCAPS	8
+
+/* Linux used this named u32[2] type for capabilities before 6.3. A concrete
+ * flavored type is required because CO-RE does not match a forward declaration
+ * to the target's struct. Its existence distinguishes the two big-endian
+ * representations without tying the build to either kernel layout.
+ */
+#ifdef __BPF__
+#define CAP_AUDIT_PRESERVE_ACCESS_INDEX \
+	__attribute__((preserve_access_index))
+#else
+#define CAP_AUDIT_PRESERVE_ACCESS_INDEX
+#endif
+struct kernel_cap_struct___old {
+	__u32 cap[2];
+} CAP_AUDIT_PRESERVE_ACCESS_INDEX;
+#undef CAP_AUDIT_PRESERVE_ACCESS_INDEX
+
+const volatile int prctl_syscall_nr = -1;
+
 /*
  * BPF overview:
- * The BPF side attaches to capability helpers (cap_capable, ns_capable,
- * capable) and syscall tracepoints to capture capability checks only for a
- * target process tree.
+ * The BPF side attaches to cap_capable and syscall tracepoints to capture
+ * capability checks only for a target process tree.
  *
  * The design challenge is noise filtering: distinguish capability checks
  * caused by the target application from kernel-internal checks running under
  * the same PID. The first filtering layer lives entirely in this BPF program
- * and is encoded in target_pids map values.
+ * and is encoded in target_pids map values, keyed by thread ID (TID).
+ * Using TIDs throughout lets surviving threads keep tracing after their
+ * group leader exits, and matches the IDs supplied by sched_process_fork.
  *
  * target_pids values are phases, not just booleans:
  *   0 = not traced
@@ -58,25 +91,25 @@
  * target (phase 2) begin recording immediately, while children spawned before
  * the initial exec remain in phase 1 until their own exec transition.
  *
- * raw_syscalls/sys_enter and sys_exit use should_trace_pid() (phase > 0)
- * so syscall context is available the instant the exec gate opens.
- * Capability hooks use should_record_pid() (phase >= 2), so only post-exec
+ * raw_syscalls/sys_enter and sys_exit use should_trace_tid() (phase > 0)
+ * so syscall context and completion results are available the instant the
+ * exec gate opens.
+ * Capability hooks use should_record_tid() (phase >= 2), so only post-exec
  * capability checks are emitted.
  *
  * For traced tasks, the program builds cap_event records with task identity,
  * syscall context, namespace inode, the CAP_OPT_* flags passed to
- * cap_capable(), and stack id; tracks per-capability statistics; and
- * streams finalized events to userspace through a ring buffer. The cap_opts
- * field carries the CAP_OPT_* flags so userspace can correlate known
- * advisory call sites without treating CAP_OPT_NOAUDIT as a standalone
- * filter. CAP_OPT_NOAUDIT means "do not audit" and is only a confirming
- * signal alongside syscall and capability matching. Fork/exit tracepoints
- * keep the PID filter in sync so children are traced and exits are pruned.
+ * cap_capable(), and streams finalized events through a ring buffer. A syscall
+ * completion event correlates denied checks from one invocation with its raw
+ * kernel return value. Successful capset completion events also carry the
+ * kernel-installed masks so userspace can distinguish a current-binary
+ * compatibility constraint from confirmed capability use. The cap_opts field
+ * carries the CAP_OPT_* flags so userspace can identify known advisory call
+ * sites without treating CAP_OPT_NOAUDIT as a standalone filter.
+ * CAP_OPT_NOAUDIT means "do not audit" and is only a confirming signal
+ * alongside syscall and capability matching. Fork/exit tracepoints keep the
+ * PID filter in sync so children are traced and exits are pruned.
  */
-
-#ifndef PERF_MAX_STACK_DEPTH
-#define PERF_MAX_STACK_DEPTH 127
-#endif
 
 #if !defined(__TARGET_ARCH_x86) && !defined(__TARGET_ARCH_arm64) && \
 	!defined(__TARGET_ARCH_arm) && !defined(__TARGET_ARCH_powerpc) && \
@@ -105,28 +138,34 @@
 
 char LICENSE[] SEC("license") = "GPL";
 
+enum cap_event_type {
+	CAP_EVENT_CHECK,
+	CAP_EVENT_SYSCALL_RESULT,
+	CAP_EVENT_CAPSET,
+	CAP_EVENT_KEEPCAPS,
+	CAP_EVENT_TASK_END,
+};
+
 struct cap_event {
-	__u64 timestamp_ns;
 	__u32 pid;
-	__u32 tid;
-	__u32 uid;
-	__u32 gid;
 	int capability;
 	int result;
 	int syscall_nr;
 	char comm[TASK_COMM_LEN];
-	__u64 stack_id;
 	__u32 targ_ns_inum;
 	__u32 cap_opts;
+	__s64 syscall_ret;
+	__u64 denied_caps;
+	__u64 capset_effective;
+	__u64 capset_permitted;
+	__u64 capset_inheritable;
+	__u32 event_type;
+	__u32 capset_inh_optional;
+	__u32 tid;
+	__u32 keepcaps;
 };
 
-struct cap_stats {
-	__u64 checks;
-	__u64 granted;
-	__u64 denied;
-};
-
-// This sets the limit for how many child processes can be traced.
+// This sets the limit for how many tasks (including threads) can be traced.
 // Because of this limit, the tracer may not be suitable for shell
 // scripts or long running process that fork child handlers that
 // terminate soon after launching. When this fills up, no more
@@ -147,69 +186,26 @@ struct {
 	__uint(max_entries, 256 * 1024);
 } cap_events SEC(".maps");
 
-// This declares how many unique stack traces to hold. This is used
-// to determine which syscall a capability was requested from. If this
-// fills up, no more stack traces will be collected. This is about
-// 1K per entry. (Default uses 20 MB of memory)
-struct {
-	__uint(type, BPF_MAP_TYPE_STACK_TRACE);
-	__uint(key_size, sizeof(__u32));
-	__uint(value_size, PERF_MAX_STACK_DEPTH * sizeof(__u64));
-	__uint(max_entries, 20000);
-} stack_traces SEC(".maps");
+/* These counters must survive ring exhaustion. Userspace detaches the
+ * programs before reading them, so the final health decision is stable.
+ */
+__u64 lost_map_updates;
+__u64 lost_ring_events;
+__u64 lost_capset_reads;
+__u32 initial_target_tid;
+__u32 initial_exec_seen;
 
-// This declares how many capabilities can be watched. As of the 6.18
-// kernel, it only uses 40. So, 64 is future proof as none have been added
-// in a while.
-struct {
-	__uint(type, BPF_MAP_TYPE_ARRAY);
-	__type(key, __u32);
-	__type(value, struct cap_stats);
-	__uint(max_entries, 64);
-} capability_stats SEC(".maps");
+static __always_inline struct cap_event *reserve_event(void)
+{
+	struct cap_event *out;
 
-// The cap_events_inflight map uses pid_tgid as the key. There is a race
-// scenario when deep syscall chains that check multiple capabilities
-// or nested function calls where each checks a capability. In these cases
-// because it uses the same pid_tgid, it can overwrite a previous event.
-// example:
-//
-// In kernel, during mount():
-// sys_mount() {
-//  First check
-//  if (!capable(CAP_SYS_ADMIN))  // ← kprobe #1 fires
-//      return -EPERM;
-//
-//  Path resolution might trigger
-//  if (!capable(CAP_DAC_OVERRIDE))  // ← kprobe #2 fires BEFORE kretprobe #1!
-//      return -EACCES;
-//  ... more work ...
-//
-//    return 0;  // ← kretprobe #1 and #2 fire
-//}
-//
-// Statistics are SAFE: The capability_stats map is updated immediately in
-// the kprobe using atomic operations, so counts are always accurate. The
-// probability is higher for complex syscalls like mount, setuid, or network
-// operations.
-//
-// Possible solutions
-// Option 1: Per-CPU Map - change to BPF_MAP_TYPE_PERCPU_HASH. Drawback is
-// it uses a map for each CPU so if 64 cores, map is 64KB of memory.
-//
-// Option 2: Include Stack Pointer in Key -
-// key[0] = bpf_get_current_pid_tgid();
-// key[1] = PT_REGS_SP(ctx);  // Stack pointer makes it unique
-// bpf_map_update_elem(&cap_events_inflight, &key, ev, BPF_ANY);
-//
-// Option 3: Accept the Race (Current Approach)
-// Rationale:
-// * The capability_stats map is always correct (atomic updates)
-// * Individual event details might be wrong, but aggregate data is right
-// * For the tool's purpose (determining required capabilities), statistics
-//   are what matter
-// * Individual events are mainly for debugging/verbose mode
+	out = bpf_ringbuf_reserve(&cap_events, sizeof(*out), 0);
+	if (!out)
+		__sync_fetch_and_add(&lost_ring_events, 1);
+	return out;
+}
 
+/* Pair capability entry and return probes by thread. */
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
 	__type(key, __u64);
@@ -217,111 +213,53 @@ struct {
 	__uint(max_entries, 1024);
 } cap_events_inflight SEC(".maps");
 
-// In theory, if sys_exit is not called, a syscall can leak. This can
-// happen due to SIGKILL or a core dump. This might matter if this is
-// tracing a long running with many threads some of which get SIGKILL.
-// Might be more likely if its a child process rather than a thread.
-// Because each run of the tracer is a new instance, the only concern
-// is long tracing sessions. If this really was a concern, we could
-// change to BPF_MAP_TYPE_PERCPU_HASH so that a leak on CPU0 doesn't
-// affect tracing on CPU1. This is just mentioned here because it is
-// an esoteric problem and not likely to show up. But this documents
-// it and a possible solution. The drawback is that it uses more memory.
+/* Syscall state is removed on syscall completion or task exit. Non-leader
+ * exec moves it to the new TID so post-exec checks keep their attribution.
+ */
+struct syscall_state {
+	__u64 denied_caps;
+	__u64 capset_optional_cred;
+	int nr;
+	__u8 record_capset;
+	__u8 keepcaps_valid;
+	__u8 keepcaps;
+};
+
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
 	__type(key, __u64);
-	__type(value, int);
+	__type(value, struct syscall_state);
 	__uint(max_entries, 4096);
 } current_syscalls SEC(".maps");
 
-static __always_inline int get_pid_phase(__u32 pid)
+static __always_inline int get_tid_phase(__u32 tid)
 {
-	__u8 *val = bpf_map_lookup_elem(&target_pids, &pid);
+	__u8 *val = bpf_map_lookup_elem(&target_pids, &tid);
 
 	return val ? *val : 0;
 }
 
 /*
- * should_trace_pid - check if the current PID is in the target set.
- * @pid: process ID of the current task.
+ * should_trace_tid - check if the current thread is in the target set.
+ * @tid: thread ID of the current task.
  *
- * Looks up the PID in target_pids and returns 1 when tracing is enabled for
+ * Looks up the TID in target_pids and returns 1 when tracing is enabled for
  * it, otherwise 0.
  */
-static __always_inline int should_trace_pid(__u32 pid)
+static __always_inline int should_trace_tid(__u32 tid)
 {
-	return get_pid_phase(pid) > 0;
+	return get_tid_phase(tid) > 0;
 }
 
 /*
- * should_record_pid - check if the current PID is post-exec.
- * @pid: process ID of the current task.
+ * should_record_tid - check if the current thread is post-exec.
+ * @tid: thread ID of the current task.
  *
- * Returns 1 for traced PIDs that have completed exec.
+ * Returns 1 for threads whose process has completed exec.
  */
-static __always_inline int should_record_pid(__u32 pid)
+static __always_inline int should_record_tid(__u32 tid)
 {
-	return get_pid_phase(pid) >= 2;
-}
-
-/*
- * record_stats - increment capability check count.
- * @cap: capability number.
- *
- * Increments the "checks" counter for the capability in capability_stats.
- * Out-of-range capability numbers are ignored. Returns nothing.
- */
-static __always_inline void record_stats(int cap)
-{
-	__u32 key;
-	struct cap_stats *stats;
-
-	if (cap < 0 || cap >= 64)
-		return;
-
-	key = (__u32)cap;
-	stats = bpf_map_lookup_elem(&capability_stats, &key);
-	if (stats)
-		__sync_fetch_and_add(&stats->checks, 1);
-	else {
-		struct cap_stats new_stats = { 0 };
-
-		new_stats.checks = 1;
-		if (!bpf_map_update_elem(&capability_stats, &key,
-					 &new_stats, BPF_NOEXIST))
-			return;
-
-		stats = bpf_map_lookup_elem(&capability_stats, &key);
-		if (stats)
-			__sync_fetch_and_add(&stats->checks, 1);
-	}
-}
-
-/*
- * update_result_stats - record whether a capability check succeeded.
- * @cap: capability number from the in-flight event.
- * @ret: return value from the capability helper (0 = granted).
- *
- * Updates the granted/denied counters for the capability when a matching
- * entry already exists. Out-of-range capability numbers are ignored.
- */
-static __always_inline void update_result_stats(int cap, int ret)
-{
-	__u32 key;
-	struct cap_stats *stats;
-
-	if (cap < 0 || cap >= 64)
-		return;
-
-	key = (__u32)cap;
-	stats = bpf_map_lookup_elem(&capability_stats, &key);
-	if (!stats)
-		return;
-
-	if (!ret)
-		__sync_fetch_and_add(&stats->granted, 1);
-	else
-		__sync_fetch_and_add(&stats->denied, 1);
+	return get_tid_phase(tid) >= 2;
 }
 
 /*
@@ -335,12 +273,12 @@ static __always_inline void update_result_stats(int cap, int ret)
 static __always_inline int read_syscall(struct pt_regs *ctx)
 {
 	__u64 pid_tgid;
-	int *nr;
+	struct syscall_state *syscall;
 
 	pid_tgid = bpf_get_current_pid_tgid();
-	nr = bpf_map_lookup_elem(&current_syscalls, &pid_tgid);
-	if (nr)
-		return *nr;
+	syscall = bpf_map_lookup_elem(&current_syscalls, &pid_tgid);
+	if (syscall)
+		return syscall->nr;
 
 #ifdef __TARGET_ARCH_x86
 	return BPF_CORE_READ(ctx, orig_ax);
@@ -355,230 +293,135 @@ static __always_inline int read_syscall(struct pt_regs *ctx)
 #endif
 }
 
-/*
- * fill_event_common - populate the static fields of a cap_event.
- * @ev: event structure to fill.
- * @ctx: pt_regs from the capability hook.
- * @cap: capability number being checked.
- *
- * Captures PID/TID, timestamp, UID/GID, command name, syscall number, and
- * user stack id for the current task.
- */
-static __always_inline void fill_event_common(struct cap_event *ev,
-					      struct pt_regs *ctx, int cap)
+/* Record a denied check against the syscall invocation that contained it. */
+static __always_inline void mark_syscall_denial(int cap)
 {
+	struct syscall_state *syscall;
 	__u64 pid_tgid;
-	__u64 uid_gid;
+
+	if (cap < 0 || cap >= 64)
+		return;
 
 	pid_tgid = bpf_get_current_pid_tgid();
-	ev->pid = pid_tgid >> 32;
-	ev->tid = (__u32)pid_tgid;
-	ev->capability = cap;
-	ev->timestamp_ns = bpf_ktime_get_ns();
-
-	uid_gid = bpf_get_current_uid_gid();
-	ev->uid = uid_gid >> 32;
-	ev->gid = (__u32)uid_gid;
-	bpf_get_current_comm(&ev->comm, sizeof(ev->comm));
-
-	ev->syscall_nr = read_syscall(ctx);
-	ev->stack_id = bpf_get_stackid(ctx, &stack_traces,
-				       BPF_F_USER_STACK);
+	syscall = bpf_map_lookup_elem(&current_syscalls, &pid_tgid);
+	if (syscall)
+		syscall->denied_caps |= 1ULL << cap;
 }
 
 /*
- * stash_event - store a partially filled event until the kretprobe fires.
- * @ev: event to stash.
+ * cap_capset() checks SETPCAP through cap_inh_is_capped() even when the
+ * requested inheritable set is already allowed without that capability.
+ * A granted probe in that case is not a deployment requirement. Identify
+ * it from the kernel's copied arguments, not a racy userspace snapshot or
+ * the initial executable's file xattr (children may use different caps).
  *
- * Keeps the event keyed by pid_tgid in cap_events_inflight so the return
- * probe can finalize result status before emitting to userspace.
+ * Keep the observation unless all reads succeed and new I is a subset of
+ * old I | old P. Compare opaque storage: the same bitwise subset test works
+ * for both kernel_cap_t layouts (u32[2] and u64), on either endianness.
+ * The return probe bounds this annotation to this thread's cap_capset call.
  */
-static __always_inline void stash_event(struct cap_event *ev)
+SEC("kprobe/cap_capset")
+int BPF_KPROBE(trace_cap_capset, struct cred *new,
+	       const struct cred *old, const kernel_cap_t *effective,
+	       const kernel_cap_t *inheritable)
 {
-	__u64 pid_tgid;
+	__u64 pid_tgid = bpf_get_current_pid_tgid();
+	struct syscall_state *syscall;
+	__u64 new_i, old_i, old_p;
 
-	pid_tgid = bpf_get_current_pid_tgid();
-	bpf_map_update_elem(&cap_events_inflight, &pid_tgid, ev,
-			    BPF_ANY);
+	syscall = bpf_map_lookup_elem(&current_syscalls, &pid_tgid);
+	if (!syscall)
+		return 0;
+	/* cap_capset is the ABI-independent identity check. Raw syscall numbers
+	 * differ between native and compat ABIs, while an unrelated compat call
+	 * can share the native number. Only this hook can set the marker; syscall
+	 * exit still proves that the authenticated capset completed successfully.
+	 */
+	if (should_record_tid((__u32)pid_tgid))
+		syscall->record_capset = 1;
+	syscall->capset_optional_cred = 0;
+	if (bpf_core_type_size(kernel_cap_t) != sizeof(new_i) ||
+	    bpf_probe_read_kernel(&new_i, sizeof(new_i), inheritable) ||
+	    bpf_core_read(&old_i, sizeof(old_i), &old->cap_inheritable) ||
+	    bpf_core_read(&old_p, sizeof(old_p), &old->cap_permitted))
+		return 0;
+	if ((new_i & ~(old_i | old_p)) == 0)
+		syscall->capset_optional_cred = (__u64)old;
+	return 0;
+}
+
+SEC("kretprobe/cap_capset")
+int BPF_KRETPROBE(trace_cap_capset_ret, int ret)
+{
+	__u64 pid_tgid = bpf_get_current_pid_tgid();
+	struct syscall_state *syscall;
+
+	syscall = bpf_map_lookup_elem(&current_syscalls, &pid_tgid);
+	if (syscall)
+		syscall->capset_optional_cred = 0;
+	return 0;
 }
 
 /*
- * submit_event - finalize and emit a stashed event to the ring buffer.
- * @ret: return code from the capability helper (0 = granted).
- *
- * Looks up the in-flight event, copies it to the ring buffer, sets the result
- * flag (1 = granted, 0 = denied), and removes the temporary entry. Returns 0
- * whether or not an event was emitted.
+ * Observe cap_capable only: capable and ns_capable wrappers reach this
+ * common hook and would overwrite the same per-thread in-flight event.
+ * Their boolean return values also have the opposite meaning to its errno.
  */
-static __always_inline int submit_event(int ret)
+SEC("kprobe/cap_capable")
+int BPF_KPROBE(trace_cap_capable, const struct cred *cred,
+	       struct user_namespace *targ_ns, int cap, unsigned int opts)
 {
-	__u64 pid_tgid;
+	struct cap_event ev = { 0 };
+	__u64 pid_tgid = bpf_get_current_pid_tgid();
+	struct syscall_state *syscall;
+
+	ev.pid = pid_tgid >> 32;
+	ev.tid = (__u32)pid_tgid;
+	if (!should_record_tid(ev.tid))
+		return 0;
+
+	ev.capability = cap;
+	ev.cap_opts = opts;
+	ev.syscall_nr = read_syscall(ctx);
+	syscall = bpf_map_lookup_elem(&current_syscalls, &pid_tgid);
+	if (cap == CAP_SETPCAP && syscall && syscall->capset_optional_cred &&
+	    syscall->capset_optional_cred == (__u64)cred &&
+	    targ_ns == BPF_CORE_READ(cred, user_ns))
+		ev.capset_inh_optional = 1;
+	bpf_get_current_comm(&ev.comm, sizeof(ev.comm));
+	/* ns is embedded within user_namespace, not its first member. */
+	if (targ_ns)
+		ev.targ_ns_inum = BPF_CORE_READ(targ_ns, ns.inum);
+	if (bpf_map_update_elem(&cap_events_inflight, &pid_tgid, &ev, BPF_ANY))
+		__sync_fetch_and_add(&lost_map_updates, 1);
+	return 0;
+}
+
+SEC("kretprobe/cap_capable")
+int BPF_KRETPROBE(trace_cap_capable_ret, int ret)
+{
+	__u64 pid_tgid = bpf_get_current_pid_tgid();
 	struct cap_event *stored;
 	struct cap_event *out;
 
-	pid_tgid = bpf_get_current_pid_tgid();
 	stored = bpf_map_lookup_elem(&cap_events_inflight, &pid_tgid);
 	if (!stored)
 		return 0;
 
-	out = bpf_ringbuf_reserve(&cap_events, sizeof(*out), 0);
+	out = reserve_event();
 	if (!out)
 		goto cleanup;
 
 	__builtin_memcpy(out, stored, sizeof(*out));
 	out->result = ret ? 0 : 1;
+	if (ret && !out->capset_inh_optional)
+		mark_syscall_denial(stored->capability);
 
 	bpf_ringbuf_submit(out, 0);
 
 cleanup:
 	bpf_map_delete_elem(&cap_events_inflight, &pid_tgid);
 	return 0;
-}
-
-/*
- * handle_capable - common logic for capability helper entry probes.
- * @ctx: pt_regs for the probed function.
- * @cap: capability number under evaluation.
- * @targ_ns: optional target namespace pointer (may be NULL).
- *
- * Filters by PID first; for traced tasks it records a stats increment,
- * populates a cap_event with contextual information, and stashes it so the
- * return probe can attach the result. Returns 0 to indicate the kprobe should
- * allow normal execution to continue.
- */
-static __always_inline int handle_capable(struct pt_regs *ctx, int cap,
-					  struct user_namespace *targ_ns,
-					  unsigned int cap_opts)
-{
-	struct cap_event ev = { 0 };
-	__u32 pid;
-
-	pid = bpf_get_current_pid_tgid() >> 32;
-	if (!should_record_pid(pid))
-		return 0;
-
-	/* Track how many times this capability was inspected. */
-	record_stats(cap);
-	/* Collect task identity, syscall, and stack trace information. */
-	fill_event_common(&ev, ctx, cap);
-	ev.cap_opts = (__u32)cap_opts;
-
-	if (targ_ns) {
-		struct ns_common *ns;
-
-		ns = (struct ns_common *)targ_ns;
-		ev.targ_ns_inum = BPF_CORE_READ(ns, inum);
-	}
-
-	/* Save event so the kretprobe can add the success/failure result. */
-	stash_event(&ev);
-	return 0;
-}
-
-/*
- * trace_cap_capable - entry probe for cap_capable().
- *
- * Delegates to handle_capable(). Arguments mirror the kernel helper and the
- * capability number, namespace pointer, and opts value are recorded for the
- * in-flight event. Returns 0.
- */
-SEC("kprobe/cap_capable")
-int BPF_KPROBE(trace_cap_capable, const struct cred *cred,
-	       struct user_namespace *targ_ns, int cap, unsigned int opts)
-{
-	return handle_capable(ctx, cap, targ_ns, opts);
-}
-
-/*
- * trace_cap_capable_ret - return probe for cap_capable().
- * @ret: kernel return value (0 = granted).
- *
- * Updates result statistics for the capability tied to this pid_tgid and
- * emits the finalized event to userspace. Always returns 0.
- */
-SEC("kretprobe/cap_capable")
-int BPF_KRETPROBE(trace_cap_capable_ret, int ret)
-{
-	__u64 pid_tgid;
-	struct cap_event *stored;
-
-	pid_tgid = bpf_get_current_pid_tgid();
-	stored = bpf_map_lookup_elem(&cap_events_inflight, &pid_tgid);
-	if (stored)
-		update_result_stats(stored->capability, ret);
-
-	return submit_event(ret);
-}
-
-/*
- * trace_ns_capable - entry probe for ns_capable().
- *
- * Uses handle_capable() to capture namespace-aware capability checks. Returns
- * 0.
- */
-SEC("kprobe/ns_capable")
-int BPF_KPROBE(trace_ns_capable, struct user_namespace *ns, int cap)
-{
-	return handle_capable(ctx, cap, ns, 0);
-}
-
-/*
- * trace_ns_capable_ret - return probe for ns_capable().
- * @ret: kernel return value.
- *
- * Emits the stored event with the grant/deny result. Returns 0.
- */
-SEC("kretprobe/ns_capable")
-int BPF_KRETPROBE(trace_ns_capable_ret, int ret)
-{
-	return submit_event(ret);
-}
-
-/*
- * trace_ns_capable_noaudit - entry probe for ns_capable_noaudit().
- *
- * Captures capability checks that bypass kernel audit logging but should be
- * observed by the auditor. Returns 0.
- */
-SEC("kprobe/ns_capable_noaudit")
-int BPF_KPROBE(trace_ns_capable_noaudit, struct user_namespace *ns, int cap)
-{
-	return handle_capable(ctx, cap, ns, 0);
-}
-
-/*
- * trace_ns_capable_noaudit_ret - return probe for ns_capable_noaudit().
- * @ret: kernel return value.
- *
- * Finalizes and emits the stored event. Returns 0.
- */
-SEC("kretprobe/ns_capable_noaudit")
-int BPF_KRETPROBE(trace_ns_capable_noaudit_ret, int ret)
-{
-	return submit_event(ret);
-}
-
-/*
- * trace_capable - entry probe for capable().
- *
- * Handles capability checks that do not involve namespaces. Returns 0.
- */
-SEC("kprobe/capable")
-int BPF_KPROBE(trace_capable, int cap)
-{
-	return handle_capable(ctx, cap, NULL, 0);
-}
-
-/*
- * trace_capable_ret - return probe for capable().
- * @ret: kernel return value.
- *
- * Emits the stored capability event. Returns 0.
- */
-SEC("kretprobe/capable")
-int BPF_KRETPROBE(trace_capable_ret, int ret)
-{
-	return submit_event(ret);
 }
 
 /*
@@ -591,37 +434,216 @@ int BPF_KRETPROBE(trace_capable_ret, int ret)
 SEC("tracepoint/raw_syscalls/sys_enter")
 int trace_sys_enter(struct trace_event_raw_sys_enter *ctx)
 {
+	struct syscall_state syscall = { 0 };
 	__u64 pid_tgid;
-	__u32 pid;
-	__u32 id;
+	__u32 tid;
 
 	pid_tgid = bpf_get_current_pid_tgid();
-	pid = pid_tgid >> 32;
-	if (!should_trace_pid(pid))
+	tid = (__u32)pid_tgid;
+	if (!should_trace_tid(tid))
 		return 0;
 
-	id = ctx->id;
-	bpf_map_update_elem(&current_syscalls, &pid_tgid, &id, BPF_ANY);
+	syscall.nr = ctx->id;
+	if (should_record_tid(tid) && ctx->id == prctl_syscall_nr &&
+	    (int)ctx->args[0] == PR_SET_KEEPCAPS && ctx->args[1] <= 1) {
+		syscall.keepcaps_valid = 1;
+		syscall.keepcaps = ctx->args[1];
+	}
+	if (bpf_map_update_elem(&current_syscalls, &pid_tgid, &syscall, BPF_ANY))
+		__sync_fetch_and_add(&lost_map_updates, 1);
 	return 0;
 }
 
+/* Convert two native-endian words into the userspace capability numbering.
+ * @words: words read from kernel_cap_t storage.
+ * @legacy_layout: nonzero for the pre-6.3 u32[2] kernel layout.
+ * @big_endian: nonzero when the BPF target is big endian.
+ *
+ * Returns a canonical 64-bit capability mask.
+ */
+static __always_inline __u64 cap_words_to_mask(const __u32 words[2],
+						int legacy_layout,
+						int big_endian)
+{
+	if (big_endian && !legacy_layout)
+		return ((__u64)words[0] << 32) | words[1];
+	return words[0] | ((__u64)words[1] << 32);
+}
+
+/* Convert a copied kernel capability set into userspace bit numbering.
+ * @cap: capability value already read with a CO-RE field relocation.
+ *
+ * Returns a canonical 64-bit capability mask.
+ */
+static __always_inline __u64 kernel_cap_to_mask(const kernel_cap_t *cap)
+{
+	__u32 words[2];
+
+	__builtin_memcpy(words, cap, sizeof(words));
+
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	return cap_words_to_mask(words,
+		bpf_core_type_exists(struct kernel_cap_struct___old), 1);
+#else
+	return cap_words_to_mask(words, 0, 0);
+#endif
+}
+
+/* Read the capability sets committed to the current thread.
+ * @effective: destination for the installed effective set.
+ * @permitted: destination for the installed permitted set.
+ * @inheritable: destination for the installed inheritable set.
+ *
+ * Returns 0 only when all sets came from the current immutable credentials.
+ */
+static __always_inline int read_current_capsets(__u64 *effective,
+					 __u64 *permitted,
+					 __u64 *inheritable, __u32 *ns_inum)
+{
+	struct task_struct *task;
+	const struct cred *cred;
+	struct user_namespace *ns;
+	kernel_cap_t installed_effective;
+	kernel_cap_t installed_permitted;
+	kernel_cap_t installed_inheritable;
+
+	task = (struct task_struct *)bpf_get_current_task();
+	if (!task)
+		return -1;
+	cred = BPF_CORE_READ(task, cred);
+	if (!cred)
+		return -1;
+
+	if (bpf_core_type_size(kernel_cap_t) != sizeof(installed_effective))
+		return -1;
+	if (bpf_core_read(&installed_effective, sizeof(installed_effective),
+			  &cred->cap_effective) ||
+	    bpf_core_read(&installed_permitted, sizeof(installed_permitted),
+			  &cred->cap_permitted) ||
+	    bpf_core_read(&installed_inheritable, sizeof(installed_inheritable),
+			  &cred->cap_inheritable))
+		return -1;
+
+	*effective = kernel_cap_to_mask(&installed_effective);
+	*permitted = kernel_cap_to_mask(&installed_permitted);
+	*inheritable = kernel_cap_to_mask(&installed_inheritable);
+	ns = BPF_CORE_READ(cred, user_ns);
+	*ns_inum = ns ? BPF_CORE_READ(ns, ns.inum) : 0;
+	return 0;
+}
+
+static __always_inline void emit_syscall_result(
+				const struct syscall_state *syscall, __s64 ret)
+{
+	struct cap_event *out;
+	__u64 pid_tgid;
+
+	if (syscall->denied_caps == 0)
+		return;
+
+	out = reserve_event();
+	if (!out)
+		return;
+
+	__builtin_memset(out, 0, sizeof(*out));
+	pid_tgid = bpf_get_current_pid_tgid();
+	out->pid = pid_tgid >> 32;
+	out->syscall_nr = syscall->nr;
+	out->syscall_ret = ret;
+	out->denied_caps = syscall->denied_caps;
+	out->event_type = CAP_EVENT_SYSCALL_RESULT;
+	bpf_ringbuf_submit(out, 0);
+}
+
+/* Emit kernel-owned masks installed by a successful capset call. */
+static __always_inline void emit_capset_result(
+				const struct syscall_state *syscall, __s64 ret)
+{
+	struct cap_event *out;
+	__u64 pid_tgid;
+	__u64 effective, permitted, inheritable;
+	__u32 ns_inum;
+
+	if (!syscall->record_capset || ret != 0)
+		return;
+	/* No userspace runs between commit_creds() and this tracepoint. Reading
+	 * the current thread's immutable credentials binds the success result to
+	 * the exact masks the kernel installed, even if another thread races the
+	 * original userspace buffer.
+	 */
+	if (read_current_capsets(&effective, &permitted, &inheritable, &ns_inum)) {
+		__sync_fetch_and_add(&lost_capset_reads, 1);
+		return;
+	}
+
+	out = reserve_event();
+	if (!out)
+		return;
+
+	__builtin_memset(out, 0, sizeof(*out));
+	pid_tgid = bpf_get_current_pid_tgid();
+	out->pid = pid_tgid >> 32;
+	out->syscall_nr = syscall->nr;
+	out->syscall_ret = ret;
+	out->capset_effective = effective;
+	out->capset_permitted = permitted;
+	out->capset_inheritable = inheritable;
+	out->targ_ns_inum = ns_inum;
+	out->event_type = CAP_EVENT_CAPSET;
+	bpf_ringbuf_submit(out, 0);
+}
+
+/* Report keepcaps completion; failed prctls must not change phase tracking. */
+static __always_inline void emit_keepcaps_result(
+				const struct syscall_state *syscall, __s64 ret)
+{
+	struct cap_event *out;
+	__u64 pid_tgid;
+
+	if (!syscall->keepcaps_valid)
+		return;
+	out = reserve_event();
+	if (!out)
+		return;
+	__builtin_memset(out, 0, sizeof(*out));
+	pid_tgid = bpf_get_current_pid_tgid();
+	out->pid = pid_tgid >> 32;
+	out->tid = (__u32)pid_tgid;
+	out->syscall_nr = syscall->nr;
+	out->syscall_ret = ret;
+	out->keepcaps = syscall->keepcaps;
+	out->event_type = CAP_EVENT_KEEPCAPS;
+	bpf_ringbuf_submit(out, 0);
+}
+
 /*
- * trace_sys_exit - clear syscall tracking on exit.
+ * trace_sys_exit - emit denied-check outcomes and clear syscall tracking.
  * @ctx: raw_syscalls/sys_exit tracepoint context.
  *
- * Removes the stored syscall number for the thread when tracing. Returns 0.
+ * Emits the raw return value when the invocation contained denied capability
+ * checks. A successful capset also emits its kernel-installed masks.
+ * Keepcaps prctls emit their result so userspace can pair credential
+ * transitions.
+ * Removes the per-thread state before returning 0.
  */
 SEC("tracepoint/raw_syscalls/sys_exit")
 int trace_sys_exit(struct trace_event_raw_sys_exit *ctx)
 {
+	struct syscall_state *syscall;
 	__u64 pid_tgid;
-	__u32 pid;
+	__u32 tid;
 
 	pid_tgid = bpf_get_current_pid_tgid();
-	pid = pid_tgid >> 32;
-	if (!should_trace_pid(pid))
+	tid = (__u32)pid_tgid;
+	if (!should_trace_tid(tid))
 		return 0;
 
+	syscall = bpf_map_lookup_elem(&current_syscalls, &pid_tgid);
+	if (syscall) {
+		emit_syscall_result(syscall, ctx->ret);
+		emit_capset_result(syscall, ctx->ret);
+		emit_keepcaps_result(syscall, ctx->ret);
+	}
 	bpf_map_delete_elem(&current_syscalls, &pid_tgid);
 	return 0;
 }
@@ -647,11 +669,30 @@ int trace_sched_process_fork(struct trace_event_raw_sched_process_fork *ctx)
 	if (parent_val) {
 		__u8 child_val = *parent_val;
 
-		bpf_map_update_elem(&target_pids, &child_pid, &child_val,
-				    BPF_ANY);
+		if (bpf_map_update_elem(&target_pids, &child_pid, &child_val,
+				       BPF_ANY))
+			__sync_fetch_and_add(&lost_map_updates, 1);
 	}
 
 	return 0;
+}
+
+/* Do not pair keepcaps calls across exec, thread exit, or TID reuse. */
+static __always_inline void emit_task_end(__u32 tid)
+{
+	struct cap_event *out;
+	__u32 pid = bpf_get_current_pid_tgid() >> 32;
+
+	if (!should_record_tid(tid))
+		return;
+	out = reserve_event();
+	if (!out)
+		return;
+	__builtin_memset(out, 0, sizeof(*out));
+	out->pid = pid;
+	out->tid = tid;
+	out->event_type = CAP_EVENT_TASK_END;
+	bpf_ringbuf_submit(out, 0);
 }
 
 /*
@@ -664,32 +705,63 @@ int trace_sched_process_fork(struct trace_event_raw_sched_process_fork *ctx)
 SEC("tracepoint/sched/sched_process_exec")
 int trace_sched_process_exec(struct trace_event_raw_sched_process_exec *ctx)
 {
-	__u32 pid;
+	__u64 pid_tgid = bpf_get_current_pid_tgid();
+	__u32 tid = (__u32)pid_tgid;
+	__u32 old_tid = ctx->old_pid;
 	__u8 *val;
 	__u8 new_val = 2;
 
-	pid = bpf_get_current_pid_tgid() >> 32;
-	val = bpf_map_lookup_elem(&target_pids, &pid);
-	if (val)
-		bpf_map_update_elem(&target_pids, &pid, &new_val, BPF_ANY);
+	/* A non-leader exec changes TID; close the old thread's window. */
+	emit_task_end(old_tid);
+	val = bpf_map_lookup_elem(&target_pids, &old_tid);
+	if (!val)
+		return 0;
+	if (bpf_map_update_elem(&target_pids, &tid, &new_val, BPF_ANY))
+		__sync_fetch_and_add(&lost_map_updates, 1);
+	if (tid == initial_target_tid)
+		initial_exec_seen = 1;
+	if (old_tid != tid) {
+		__u64 old_key = (pid_tgid & 0xffffffff00000000ULL) | old_tid;
+		struct syscall_state *syscall;
+
+		/* Exec keeps the TGID but adopts the leader's TID. Preserve its
+		 * syscall context for capability checks after this tracepoint.
+		 */
+		syscall = bpf_map_lookup_elem(&current_syscalls, &old_key);
+		if (syscall &&
+		    bpf_map_update_elem(&current_syscalls, &pid_tgid,
+					syscall, BPF_ANY))
+			__sync_fetch_and_add(&lost_map_updates, 1);
+		bpf_map_delete_elem(&current_syscalls, &old_key);
+		bpf_map_delete_elem(&cap_events_inflight, &old_key);
+		bpf_map_delete_elem(&target_pids, &old_tid);
+	}
 
 	return 0;
 }
 
 /*
  * trace_sched_process_exit - prune exited processes from the target set.
- * @ctx: sched_process_exit tracepoint data.
+ * @ctx: unused sched_process_exit tracepoint data.
  *
  * Removes the exiting PID from the target_pids map to prevent stale entries.
  * Returns 0.
  */
 SEC("tracepoint/sched/sched_process_exit")
-int trace_sched_process_exit(struct trace_event_raw_sched_process_template *ctx)
+int trace_sched_process_exit(void *ctx)
 {
-	__u32 pid;
+	__u64 pid_tgid = bpf_get_current_pid_tgid();
+	__u32 tid = (__u32)pid_tgid;
 
-	pid = ctx->pid;
-	bpf_map_delete_elem(&target_pids, &pid);
+	/* This tracepoint runs in the exiting task. Its payload is not always
+	 * layout-compatible with sched_process_template, so use the helper.
+	 */
+	(void)ctx;
+	emit_task_end(tid);
+	/* exit and fatal signals need not reach the syscall-exit tracepoint. */
+	bpf_map_delete_elem(&current_syscalls, &pid_tgid);
+	bpf_map_delete_elem(&cap_events_inflight, &pid_tgid);
+	bpf_map_delete_elem(&target_pids, &tid);
 
 	return 0;
 }

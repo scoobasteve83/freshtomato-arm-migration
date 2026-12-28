@@ -58,15 +58,28 @@ int is_ascii_alnum(unsigned char c)
 /* to javascript-safe string */
 char *js_string(const char *s)
 {
+	static const char hex[] = "0123456789abcdef";
 	unsigned char c;
 	char *buffer;
 	char *b;
+	size_t len;
 
-	if ((buffer = malloc((strlen(s) * 4) + 1)) != NULL) {
+	if (!s)
+		return NULL;
+
+	len = strlen(s);
+	if (len > ((size_t)-1 - 1) / 4)
+		return NULL;
+
+	if ((buffer = malloc((len * 4) + 1)) != NULL) {
 		b = buffer;
 		while ((c = *s++) != 0) {
-			if ((c == '"') || (c == '\'') || (c == '\\') || (!isprint(c)))
-				b += sprintf(b, "\\x%02x", c);
+			if ((c == '<') || (c == '"') || (c == '\'') || (c == '\\') || (!isprint(c))) {
+				*b++ = '\\';
+				*b++ = 'x';
+				*b++ = hex[c >> 4];
+				*b++ = hex[c & 0x0f];
+			}
 			else
 				*b++ = c;
 		}
@@ -82,12 +95,27 @@ char *html_string(const char *s)
 	unsigned char c;
 	char *buffer;
 	char *b;
+	size_t len;
 
-	if ((buffer = malloc((strlen(s) * 6) + 1)) != NULL) {
+	if (!s)
+		return NULL;
+
+	len = strlen(s);
+	if (len > ((size_t)-1 - 1) / 6)
+		return NULL;
+
+	if ((buffer = malloc((len * 6) + 1)) != NULL) {
 		b = buffer;
 		while ((c = *s++) != 0) {
-			if ((c == '&') || (c == '<') || (c == '>') || (c == '"') || (c == '\'') || (!isprint(c)))
-				b += sprintf(b, "&#%d;", c);
+			if ((c == '&') || (c == '<') || (c == '>') || (c == '"') || (c == '\'') || (!isprint(c))) {
+				int n = snprintf(b, 7, "&#%u;", (unsigned int)c);
+
+				if ((n < 0) || (n >= 7)) {
+					free(buffer);
+					return NULL;
+				}
+				b += n;
+			}
 			else
 				*b++ = c;
 		}
@@ -234,7 +262,9 @@ void asp_psup(int argc, char **argv)
 		/* always */
 		web_printf("\n%sdropbear%s%d%s", isup, c, pidof("dropbear") > 0, e);
 		web_printf("%stelnetd%s%d%s", isup, c, pidof("telnetd") > 0, e);
+#ifdef TCONFIG_UPNP
 		web_printf("%sminiupnpd%s%d%s", isup, c, pidof("miniupnpd") > 0, e);
+#endif /* TCONFIG_UPNP */
 		web_printf("%sdnsmasq%s%d%s", isup, c, pidof("dnsmasq") > 0, e);
 		web_printf("%sqos%s%d%s", isup, c, qos_status(), e);
 		web_printf("%sbwl%s%d%s", isup, c, bwlimit_status(), e);
@@ -576,72 +606,13 @@ void asp_jiffies(int argc, char **argv)
 void asp_etherstates(int argc, char **argv)
 {
 	FILE *f;
-	char line[128], state[32], router_name[64], ports_var[32], wan_state[16];
-	char *wan_ifname, *ports_str, *tmp;
-	int vport, vport_last, port_num, port_count, router_match;
+	char line[128], state[32], router_name[64], wan_state[16];
+	char prefix[16], tmp_nv[32], wan_labels[MAX_PORT_ID + 1][64];
+	char *tmp;
+	int vport, port_num, port_count, mwan_num, wan_unit, wan_port, display_port;
+	int proto, wan_map_complete;
 	int i, j;
-	static const char ports_disabled[] = "\netherstates = {port0: 'disabled'};\n";
-#ifdef TCONFIG_BCMARM
-	/* ARM routers with WAN on Port 4 */
-	static const char *arm_port4_routers[] = {
-		"Netgear AC1450",
-		"Netgear R6200v2",
-		"Netgear R6250",
-		"Netgear R6300v2",
-		"RT-AC56U",
-		"RT-AC56S",
-		"RT-AC3100",
-		"RT-AC88U",
-		"DIR868L",
-		"EA6200",
-		"EA6350v1",
-		"EA6350v2",
-		"EA6400",
-		"EA6500v2",
-		"EA6700",
-		"R7900",
-		"R8000",
-		NULL
-	};
-#else
-	/* MIPS routers with WAN on Port 4 */
-	static const char *mips_port4_routers[] = {
-		"RT-N10P",
-		"RT-N12 A1",
-		"RT-N12 B1",
-		"RT-N12 C1",
-		"RT-N12 D1",
-		"RT-N12 HP",
-		"RT-N15U",
-		"RT-N53",
-		"RT-N53 A1",
-		"Share Max N300 (F7D3301/F7D7301) v1",
-		"Play Max / N600 HD (F7D4301/F7D8301) v1",
-		"WNDR3400",
-		"WNDR3400v2",
-		"WNDR3400v3",
-		"R6300 V1",
-		"Share N300 (F7D3302/F7D7302) v1",
-		"Play N600 (F7D4302/F7D8302) v1",
-		"N600 DB Wireless N+",
-		"Dir-620 C1",
-		"E800 v1.0",
-		"E900 v1.0",
-		"E1200 v1.0",
-		"E1200 v2.0",
-		"E1500 v1.0",
-		"E1550 v1.0",
-		"E2500 v1.0",
-		"E2500 v1/v2/v3",
-		"E3200 v1.0",
-		"E4200 v1",
-		"WNDR3700v3",
-		"WNDR4000",
-		"WNDR4500 V1",
-		"WNDR4500 V2",
-		NULL
-	};
-#endif
+	static const char ports_disabled[] = "\netherstates = {port0: 'disabled'};\netherwans = null;\n";
 	/* port state storage */
 	typedef struct {
 		int port_num;
@@ -651,18 +622,12 @@ void asp_etherstates(int argc, char **argv)
 	port_state_t ports[16];
 	port_state_t temp;
 
-	/* variables for port parsing */
-	char *ports_copy;
-	char *token, *last_token;
-	char *saveptr;
-
 	/* initialize variables */
-	last_token = NULL;
-	vport = 0;
-	vport_last = 0;
+	vport = get_default_wan_phy_port();
 	port_count = 0;
-	router_match = 0;
+	wan_map_complete = 1;
 	memset(wan_state, 0, sizeof(wan_state));
+	memset(wan_labels, 0, sizeof(wan_labels));
 
 	if (!nvram_match("lan_state", "1")) {
 		web_puts(ports_disabled);
@@ -674,61 +639,6 @@ void asp_etherstates(int argc, char **argv)
 	memset(router_name, 0, sizeof(router_name));
 	strlcpy(router_name, tmp, sizeof(router_name));
 
-	/* get WAN interface name */
-	wan_ifname = nvram_safe_get("wan_ifname");
-
-	/* build nvram variable name for ports */
-	memset(ports_var, 0, sizeof(ports_var));
-	snprintf(ports_var, sizeof(ports_var), "%sports", wan_ifname);
-	ports_str = nvram_safe_get(ports_var);
-
-	/* parse VPORT (first port number) and VPORTLAST (last port number) */
-	if (ports_str && strlen(ports_str) > 0) {
-		ports_copy = strdup(ports_str);
-
-		/* Get first port */
-		token = strtok_r(ports_copy, " \t", &saveptr);
-		if (token) {
-			while (*token && !isdigit(*token))
-				token++;
-
-			if (*token)
-				vport = atoi(token);
-
-			last_token = token;
-		}
-
-		/* get last port */
-		while ((token = strtok_r(NULL, " \t", &saveptr)) != NULL) {
-			last_token = token;
-		}
-		if (last_token) {
-			while (*last_token && !isdigit(*last_token))
-				last_token++;
-
-			if (*last_token)
-				vport_last = atoi(last_token);
-		}
-
-		free(ports_copy);
-	}
-
-	/* determine WAN port based on router model if VPORTLAST == VPORT */
-	if ((vport_last == vport) || (vport_last == 0)) {
-		/* check if router uses Port 4 for WAN */
-#ifdef TCONFIG_BCMARM
-		for (i = 0; arm_port4_routers[i] != NULL; i++) {
-			if (strcmp(router_name, arm_port4_routers[i]) == 0) {
-#else
-		for (i = 0; mips_port4_routers[i] != NULL; i++) {
-			if (strcmp(router_name, mips_port4_routers[i]) == 0) {
-#endif
-				router_match = 1;
-				break;
-			}
-		}
-		vport = router_match ? 4 : 0;
-	}
 
 	/* execute robocfg and parse output */
 	if (!(f = popen("robocfg showports 2>/dev/null", "r"))) {
@@ -831,6 +741,72 @@ void asp_etherstates(int argc, char **argv)
 		j++;
 	}
 
+	web_puts("};\n");
+
+	/*
+	 * Map wired WANs onto fixed physical display slots, independent of
+	 * WAN0 and VLAN reassignment. An empty object means no wired WAN is
+	 * active; null means an active wired WAN could not be mapped.
+	 */
+	mwan_num = nvram_get_int("mwan_num");
+	if ((mwan_num < 1) || (mwan_num > MWAN_MAX))
+		mwan_num = 1;
+
+	for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
+		get_wan_prefix(wan_unit, prefix, sizeof(prefix));
+		proto = get_wanx_proto(prefix);
+
+		if ((proto == WP_DISABLED) || (proto == WP_LTE) || (proto == WP_PPP3G))
+			continue;
+
+		/* A wireless-client WAN has no physical Ethernet switch port. */
+		if (*prefix_nvram_get(prefix, "sta", tmp_nv, sizeof(tmp_nv)))
+			continue;
+
+		wan_port = get_wan_phy_port(prefix);
+		if (wan_port < 0) {
+			wan_map_complete = 0;
+			break;
+		}
+
+		display_port = -1;
+		if (wan_port == vport)
+			display_port = 0;
+		else {
+			for (i = 0; i < port_count; ++i) {
+				if (ports[i].port_num == wan_port) {
+					display_port = i + 1;
+					break;
+				}
+			}
+		}
+
+		if ((display_port < 0) || (display_port > MAX_PORT_ID)) {
+			wan_map_complete = 0;
+			break;
+		}
+
+		if (wan_labels[display_port][0] != '\0')
+			strlcat(wan_labels[display_port], "/", sizeof(wan_labels[display_port]));
+
+		snprintf(line, sizeof(line), "WAN%d", wan_unit - 1);
+		strlcat(wan_labels[display_port], line, sizeof(wan_labels[display_port]));
+	}
+
+	if (!wan_map_complete) {
+		web_puts("etherwans = null;\n");
+		return;
+	}
+
+	web_puts("etherwans = {");
+	j = 0;
+	for (i = 0; i <= MAX_PORT_ID; ++i) {
+		if (wan_labels[i][0] == '\0')
+			continue;
+
+		web_printf("%sport%d: '%s'", j ? "," : "", i, wan_labels[i]);
+		j++;
+	}
 	web_puts("};\n");
 }
 
@@ -1056,13 +1032,15 @@ OUT:
 
 void asp_cgi_get(int argc, char **argv)
 {
-	const char *v;
+	char *v;
 	int i;
 
 	for (i = 0; i < argc; ++i) {
-		v = webcgi_get(argv[i]);
-		if (v)
+		v = js_string(webcgi_get(argv[i]));
+		if (v) {
 			web_puts(v);
+			free(v);
+		}
 	}
 }
 
@@ -1082,24 +1060,7 @@ void asp_time(int argc, char **argv)
 
 void asp_ntp(int argc, char **argv)
 {
-	FILE *file;
-	char line [100];
-
-	if (access("/tmp/ntpd", F_OK) != 0) {
-		web_puts("<span class=\"blinking\">Not Available</span>");
-		return;
-	}
-
-	file = fopen("/tmp/ntpd", "r");
-	if(file == NULL)
-		return;
-
-	while(fgets(line, sizeof(line), file)) {
-		line[strcspn(line, "\n")] = '\0';
-		web_printf("%s\\n \\\n", line);
-	}
-
-	fclose(file);
+	web_putfile("/tmp/ntpd", WOF_JAVASCRIPT);
 }
 
 #ifdef TCONFIG_SDHC
@@ -1374,7 +1335,7 @@ int resolve_addr(const char *ip, char *host)
 void wo_resolve(char *url)
 {
 	char host[NI_MAXHOST];
-	char *p, *ip, *js;
+	char *p, *ip, *js, *js_ip;
 	char comma;
 
 	comma = ' ';
@@ -1384,8 +1345,10 @@ void wo_resolve(char *url)
 			if (resolve_addr(ip, host) != 0)
 				continue;
 
+			js_ip = js_string(ip);
 			js = js_string(host);
-			web_printf("%c['%s','%s']", comma, ip, js);
+			web_printf("%c['%s','%s']", comma, js_ip ? js_ip : "", js ? js : "");
+			free(js_ip);
 			free(js);
 			comma = ',';
 		}
@@ -1434,25 +1397,63 @@ void asp_dnscrypt_presets(int argc, char **argv)
 {
 	FILE *fp;
 	char line[512];
-	char *name1, *dnssec, *logs, *a, *b, *c, *d, *e, *f;
+	char *escaped, *name1, *dnssec, *logs, *a, *b, *c, *d, *e, *f;
 	char comma = ' ';
+	const char *selected = nvram_safe_get("dnscrypt_resolver");
+	const char *path = dnscrypt_list_path();
+	dnscrypt_saved_t saved;
+	int found = 0;
+	int have;
 
-	if (!(fp = fopen("/etc/dnscrypt-resolvers-alt.csv", "r"))) { /* try alternative (ex. newly downloaded) resolvers file first */
-		if (!(fp = fopen("/etc/dnscrypt-resolvers.csv", "r")))
-			return;
+	if (argc == 1 && !strcmp(argv[0], "published")) {
+		unsigned long checked, published;
+		char sep, end;
+
+		/* The updater stores the check time followed by the signed publication time */
+		if (!strcmp(path, DNSCRYPT_LIST_CACHE) && nvram_get_int("dnscrypt_proxy") &&
+		    nvram_get_int("dnscrypt_update") && !nvram_get_int("dnscrypt_manual") &&
+		    pidof("dnscrypt-proxy") > 0 && !f_exists(DNSCRYPT_LIST_CACHE ".tmp") &&
+		    (fp = fopen(DNSCRYPT_LIST_CACHE ".state", "r")) != NULL) {
+			if (fscanf(fp, "%10lu%c%10lu%c", &checked, &sep, &published, &end) == 4 &&
+			    sep == ' ' && end == '\n' && checked && published)
+				web_printf("%lu", published);
+			fclose(fp);
+		}
+		return;
 	}
 
-	fgets(line, sizeof(line), fp); /* header */
-	while (fgets(line, sizeof(line), fp) != NULL) {
-		name1 = dnssec = logs = NULL;
+	have = strcmp(path, DNSCRYPT_LIST_ALT) && dnscrypt_saved(selected, &saved);
 
-		if (((vstrsep(line, ",", &name1, &a, &b, &c, &d, &e, &f, &dnssec, &logs)) < 9) || (!*name1) || (!*dnssec) || (!*logs))
-			continue;
+	if ((fp = fopen(path, "r")) != NULL) {
+		if (fgets(line, sizeof(line), fp)) {
+			while (fgets(line, sizeof(line), fp)) {
+				name1 = dnssec = logs = NULL;
+				if (vstrsep(line, ",", &name1, &a, &b, &c, &d, &e, &f, &dnssec, &logs) < 9 || !name1 || !*name1 || !dnssec || !*dnssec || !logs || !*logs)
+					continue;
 
-		web_printf("%c['%s','%s (DNSSEC:%s NOLOGS:%s)']", comma, name1, name1, dnssec, logs);
-		comma = ',';
+				if (!strcmp(name1, selected)) {
+					found = 1;
+					if (have && !strcmp(path, "/etc/dnscrypt-resolvers.csv")) {
+						dnssec = saved.dnssec;
+						logs = saved.nolog;
+					}
+				}
+				web_printf("%c['%s','%s (DNSSEC:%s NOLOGS:%s)']", comma, name1, name1, dnssec, logs);
+				comma = ',';
+			}
+		}
+		fclose(fp);
 	}
 
-	fclose(fp);
+	if (have && !found)
+		web_printf("%c['%s','%s (DNSSEC:%s NOLOGS:%s) [saved]']", comma, selected, selected, saved.dnssec, saved.nolog);
+	else if (!found && *selected && nvram_get_int("dnscrypt_proxy") && !nvram_get_int("dnscrypt_manual")) {
+		/* Do not silently select the first row on an upgrade from a name-only configuration */
+		escaped = js_string(selected);
+		if (escaped) {
+			web_printf("%c['%s','%s [unavailable]']", comma, escaped, escaped);
+			free(escaped);
+		}
+	}
 }
 #endif

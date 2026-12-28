@@ -77,6 +77,10 @@ struct node_t {
   unsigned int strip_guard:1; /**< True iff we should strip the Guard flag. */
   unsigned int strip_hsdir:1; /**< True iff we should strip the HSDir flag. */
   unsigned int strip_v2dir:1; /**< True iff we should strip the V2Dir flag. */
+  /** True iff this identity is pinned as HSDir by "!pinhsdir" in
+   * approved-routers. Address pins are checked when voting.
+   * Only applies to directory caches. MiddleOnly and strip_hsdir win. */
+  unsigned int pin_hsdir:1;
 
   /* Local info: warning state. */
 
@@ -102,6 +106,12 @@ struct node_t {
   /** When was the last time we could reach this OR? */
   time_t last_reachable;        /* IPv4. */
   time_t last_reachable6;       /* IPv6. */
+  /** Have we reached this OR at the IPv4/IPv6 ORPort of its current
+   * descriptor?  Unlike last_reachable{,6}, these are cleared whenever the
+   * descriptor goes away, so they never vouch for an address we didn't
+   * test. Used for AuthDirMaxServersPerAddr. */
+  unsigned int reached_ipv4_orport:1;
+  unsigned int reached_ipv6_orport:1;
 
   /* Hidden service directory index data. This is used by a service or client
    * in order to know what's the hs directory index for this node at the time

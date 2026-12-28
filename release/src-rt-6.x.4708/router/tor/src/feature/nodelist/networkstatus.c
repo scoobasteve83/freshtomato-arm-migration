@@ -1608,6 +1608,7 @@ routerstatus_has_visibly_changed(const routerstatus_t *a,
          a->is_exit != b->is_exit ||
          a->is_stable != b->is_stable ||
          a->is_fast != b->is_fast ||
+         a->is_middle_only != b->is_middle_only ||
          a->is_flagged_running != b->is_flagged_running ||
          a->is_named != b->is_named ||
          a->is_unnamed != b->is_unnamed ||
@@ -1672,6 +1673,7 @@ notify_before_networkstatus_changes(const networkstatus_t *old_c,
   rep_hist_consensus_has_changed(new_c);
   cpuworker_consensus_has_changed(new_c);
   onion_consensus_has_changed(new_c);
+  connection_consensus_has_changed(new_c);
 }
 
 /* Called after a new consensus has been put in the global state. It is safe

@@ -12,9 +12,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Tools: Wake on LAN</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -40,7 +40,7 @@ function refresh() {
 
 	refresher = new XmlHttp();
 	refresher.onCompleted = function(text, xml) {
-		eval(text);
+		arplist = decodeArray(text, 'arplist');
 		wg.populate();
 		timer.start(5000);
 		refresher = null;

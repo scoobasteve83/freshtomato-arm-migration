@@ -24,9 +24,9 @@ void wi_uploadsplash(char *url, int len, char *boundary)
 	char tmp[255];
 	char *buf, *p;
 	const char *error;
-	int n, blen;
+	int n, blen, total;
 
-	//check_id();
+	check_id(url);
 
 	tmp[0] = 0;
 	buf = NULL;
@@ -34,6 +34,11 @@ void wi_uploadsplash(char *url, int len, char *boundary)
 
 	if (!skip_header(&len))
 		goto ERROR;
+
+	if (!boundary || !*boundary) {
+		error = "Invalid multipart boundary";
+		goto ERROR;
+	}
 
 	if ((len < 64) || (len > (NVRAM_SPACE * 2))) {
 		error = "Invalid file";
@@ -45,24 +50,27 @@ void wi_uploadsplash(char *url, int len, char *boundary)
 		goto ERROR;
 	}
 
-	n = web_read(buf, len);
-	if (n <= 0) {
-		error = "Error reading file";
-		goto ERROR;
-	}
-	len -= n;
-
-	/* ensure boundary trimming is safe */
-	if (boundary) {
-		blen = strlen(boundary) + 6;
-		if (n <= blen) {
-			error = "Invalid file";
+	total = 0;
+	while (total < len) {
+		n = web_read(buf + total, len - total);
+		if (n <= 0) {
+			error = "Error reading file";
 			goto ERROR;
 		}
-		n -= blen;
+		total += n;
 	}
+	n = total;
+	len = 0;
 
-	syslog(LOG_INFO, "boundary %s, len %d", boundary, strlen(boundary));
+	/* ensure boundary trimming is safe */
+	blen = strlen(boundary) + 6;
+	if (n <= blen) {
+		error = "Invalid file";
+		goto ERROR;
+	}
+	n -= blen;
+
+	syslog(LOG_INFO, "boundary %s, len %zu", boundary, strlen(boundary));
 
 	if ((p = nvram_get("NC_DocumentRoot")) == NULL)
 		p = "/tmp/splashd";

@@ -10,11 +10,11 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Tools: System Commands</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 <!-- TERMLIB-BEGIN -->
-<script src="termlib_min.js?rel=<% version(); %>"></script>
+<script src="termlib_min.js?r=@GIT_HASH@"></script>
 <!-- TERMLIB-END -->
 
 <script>
@@ -70,7 +70,7 @@ function execute() {
 
 	cmd = new XmlHttp();
 	cmd.onCompleted = function(text, xml) {
-		eval(text);
+		cmdresult = decodeText(text);
 		updateResult();
 	}
 	cmd.onError = function(x) {
@@ -185,7 +185,7 @@ function checkDirectoryExist(directoryToCheck) {
 	if (directoryToCheck.substring(0, 1) != '/')
 		directoryToCheck = working_dir+'/'+directoryToCheck;
 
-	cmd.post('shell.cgi', 'action=execute&nojs=1&command='+escapeCGI("[ -d \""+directoryToCheck+"\" ] && echo \"OK\""));
+	cmd.post('shell.cgi', 'action=execute&nojs=1&command='+escapeCGI("[ -d \""+directoryToCheck.replace(/["\\$`]/g, '\\$&')+"\" ] && echo \"OK\""));
 }
 
 function workingDirUp() {
@@ -211,7 +211,7 @@ function runCommand(command) {
 	}
 
 	showWait(true);
-	cmd.post('shell.cgi', 'action=execute&nojs=1&working_dir='+working_dir+'&command='+escapeCGI(command));
+	cmd.post('shell.cgi', 'action=execute&nojs=1&working_dir='+escapeCGI(working_dir)+'&command='+escapeCGI(command));
 }
 
 function fakecommand() {

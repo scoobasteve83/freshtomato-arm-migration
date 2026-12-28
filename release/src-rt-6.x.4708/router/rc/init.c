@@ -599,12 +599,15 @@ static int invalid_mac(const char *mac)
 static int get_mac_from_mt0(unsigned long address)
 {
 	FILE *fp;
-	char m[6], s[18];
+	unsigned char m[6];
+	char s[18];
 
 	snprintf(s, sizeof(s), MTD_DEV(%dro), 0);
 	if ((fp = fopen(s, "rb"))) {
-		fseek(fp, address, SEEK_SET);
-		fread(m, sizeof(m), 1, fp);
+		if ((fseek(fp, address, SEEK_SET) != 0) || (fread(m, 1, sizeof(m), fp) != sizeof(m))) {
+			fclose(fp);
+			return -EIO;
+		}
 		fclose(fp);
 		snprintf(s, sizeof(s), "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
 
@@ -631,10 +634,18 @@ static int find_dir320_mac_addr(void)
 	snprintf(s, sizeof(s), MTD_DEV(%dro), part);
 
 	if ((fp = fopen(s, "rb"))) {
-		buffer = malloc(size);
-		memset(buffer, 0, size);
-		fread(buffer, size, 1, fp);
-		if (!memcmp(buffer, "RGCFG1", 6)) {
+		if ((size <= 0) || ((buffer = malloc((size_t)size)) == NULL)) {
+			fclose(fp);
+			goto out;
+		}
+
+		if (fread(buffer, 1, (size_t)size, fp) != (size_t)size) {
+			free(buffer);
+			fclose(fp);
+			goto out;
+		}
+
+		if ((size >= 6) && !memcmp(buffer, "RGCFG1", 6)) {
 			for (i = 6; i < size - 24; i++) {
 				if (!memcmp(buffer + i, "lanmac=", 7)) {
 					memcpy(s, buffer + i + 7, 17);
@@ -10626,7 +10637,9 @@ static void sysinit(void)
 #ifdef TCONFIG_SNMP
 	del_snmp_defaults(); /* remove snmp nvram values if feature is disabled! */
 #endif /* TCONFIG_SNMP */
+#ifdef TCONFIG_UPNP
 	del_upnp_defaults(); /* remove upnp nvram values if feature is disabled! */
+#endif /* TCONFIG_UPNP */
 #ifdef TCONFIG_BCMBSD
 	del_bsd_defaults(); /* remove BSD (smart connect / band steering) nvram values if feature is disabled! */
 #endif /* TCONFIG_BCMBSD */
@@ -10690,6 +10703,9 @@ int init_main(int argc, char *argv[])
 	unsigned int i;
 	int state;
 	sigset_t sigset;
+#ifdef TCONFIG_EA6500V1
+	int first_start = 1;
+#endif
 
 	/* failsafe? */
 	nvram_unset("debug_rc_svc");
@@ -10863,6 +10879,21 @@ int init_main(int argc, char *argv[])
 			}
 
 			logmsg(LOG_INFO, "%s: FreshTomato %s", nvram_safe_get("t_model_name"), tomato_version);
+
+#ifdef TCONFIG_EA6500V1
+			/* Only acknowledge the first startup from the supported NAND slot. */
+			if (first_start) {
+				first_start = 0;
+				if (get_model() == MODEL_EA6500V1 &&
+				    nvram_match("bootpartition", "0") &&
+				    nvram_get_int("partialboots") > 0) {
+					if (!wait_action_idle(10))
+						logmsg(LOG_ERR, "EA6500v1: NVRAM busy, boot not acknowledged");
+					else if (nvram_set("partialboots", "0") != 0 || nvram_commit() != 0)
+						logmsg(LOG_ERR, "EA6500v1: failed to reset partialboots");
+				}
+			}
+#endif
 
 			led(LED_DIAG, LED_OFF);
 

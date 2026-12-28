@@ -25,7 +25,6 @@ typedef struct
 	char wan_ipaddr[32];
 	char wan_netmask[32];
 	char wan_gateway[32];
-	const dns_list_t *dns;
 	int wan_weight;
 } waninfo_t;
 
@@ -83,7 +82,7 @@ int get_sta_wan_prefix(char *sPrefix, const size_t buf_sz)
 
 	for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
 		memset(prefix, 0, sizeof(prefix));
-		get_wan_prefix(wan_unit, prefix);
+		get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 
 		if (*wan_nvram_get(wan_unit, "sta", tmp, sizeof(tmp))) {
 			found = 1;
@@ -133,9 +132,6 @@ void get_wan_info(char *sPrefix)
 	/* WAN gateway */
 	strlcpy(wan_info.wan_gateway, wan_gateway(sPrefix), sizeof(wan_info.wan_gateway));
 
-	/* WAN dns */
-	wan_info.dns = get_dns(sPrefix); /* static buffer */
-
 	/* WAN weight */
 	wan_info.wan_weight = atoi(prefix_nvram_get(sPrefix, "weight", tmp, sizeof(tmp)));
 
@@ -160,7 +156,7 @@ void get_cidr(char *ipaddr, char *netmask, char *cidr, const size_t buf_sz)
 	inet_aton(netmask, &in_netmask);
 
 	unsigned int i;
-	for (i = 1; i < sizeof(bits) * 8; i++) {
+	for (i = 0; i < sizeof(bits) * 8; i++) {
 		if (in_netmask.s_addr & bits)
 			netmask_bit++;
 		bits = bits << 1;
@@ -170,10 +166,86 @@ void get_cidr(char *ipaddr, char *netmask, char *cidr, const size_t buf_sz)
 	snprintf(cidr, buf_sz, "%s/%d", inet_ntoa(in_network), netmask_bit);
 }
 
+/* This function does not change the stored WAN DNS preference. */
+static const dns_list_t *mwan_dns_for_rules(char *prefix)
+{
+	static dns_list_t effective;
+	const dns_list_t *dns = get_dns(prefix);
+	char key[32], list[512], *token, *saveptr;
+	struct in_addr addr;
+	int i;
+
+	if (!dns_backend_no_resolv() || get_wanx_proto(prefix) == WP_STATIC || prefix_nvram_get_int(prefix, "dns_auto", key, sizeof(key)))
+		return dns;
+
+	/* Only alternate-port manual servers are active dnsmasq upstreams. */
+	effective.count = 0;
+	for (i = 0; i < dns->count; ++i) {
+		if (dns->dns[i].port != 53)
+			effective.dns[effective.count++] = dns->dns[i];
+	}
+	if (effective.count)
+		return &effective;
+
+	/* No explicit upstream: pin the received DNS servers as for Auto. */
+	strlcpy(list, prefix_nvram_get(prefix, "get_dns", key, sizeof(key)), sizeof(list));
+	for (token = strtok_r(list, " \t", &saveptr); token && effective.count < (int)ASIZE(effective.dns); token = strtok_r(NULL, " \t", &saveptr)) {
+		char *port = strchr(token, ':');
+
+		if (port)
+			*port = '\0';
+
+		if (inet_pton(AF_INET, token, &addr) != 1)
+			continue;
+
+		for (i = 0; i < effective.count; ++i) {
+			if (effective.dns[i].addr.s_addr == addr.s_addr)
+				break;
+		}
+		if (i == effective.count) {
+			effective.dns[i].addr = addr;
+			effective.dns[i].port = 53;
+			++effective.count;
+		}
+	}
+	return &effective;
+}
+
+static void mwan_dns_rules_del(char *prefix, int wan_unit)
+{
+	char table[12], pref[12];
+	char *argv[] = { "ip", "rule", "del", "table", table, "pref", pref, NULL };
+	int i;
+
+	snprintf(table, sizeof(table), "%d", wan_unit);
+	snprintf(pref, sizeof(pref), "11%d", wan_unit);
+
+	/* The previous DNS count is unknown: delete until none remain. */
+	for (i = 0; i < 32; ++i) {
+		if (mwan_eval(argv, __FUNCTION__, prefix) != 0)
+			return;
+	}
+	logmsg(LOG_WARNING, "%s: too many DNS rules for WAN%d", __FUNCTION__, wan_unit);
+}
+
+static void mwan_dns_rules_add(char *prefix, int wan_unit)
+{
+	const dns_list_t *dns = mwan_dns_for_rules(prefix);
+	char table[12], pref[12];
+	char *argv[] = { "ip", "rule", "add", "to", NULL, "table", table, "pref", pref, NULL };
+	int i;
+
+	snprintf(table, sizeof(table), "%d", wan_unit);
+	snprintf(pref, sizeof(pref), "11%d", wan_unit);
+	for (i = 0; i < dns->count; ++i) {
+		argv[4] = inet_ntoa(dns->dns[i].addr);
+		mwan_eval(argv, __FUNCTION__, prefix);
+	}
+}
+
 void mwan_table_del(char *sPrefix)
 {
 	int wan_unit;
-	int i;
 	char table[12];
 	char pref[12];
 	char *rule_del_argv[] = { "ip", "rule", "del", "table", table, "pref", pref, NULL };
@@ -181,7 +253,6 @@ void mwan_table_del(char *sPrefix)
 	logmsg(LOG_DEBUG, "*** %s IN", __FUNCTION__);
 
 	wan_unit = get_wan_unit(sPrefix);
-	get_wan_info(sPrefix); /* get the current wan infos to work with */
 
 	snprintf(table, sizeof(table), "%d", wan_unit);
 
@@ -190,11 +261,7 @@ void mwan_table_del(char *sPrefix)
 	mwan_eval(rule_del_argv, __FUNCTION__, sPrefix);
 
 	/* ip rule del table WAN1 pref 111 (dns); table: 1 to 4; pref: 111 to 114 */
-	/* delete only active & valid DNS; two options right now: only AUTO DNS server (1x DNS) or Manual DNS server (2x DNS) (see GUI basic-network.asp) */
-	for (i = 0 ; i < wan_info.dns->count; ++i) {
-		snprintf(pref, sizeof(pref), "11%d", wan_unit);
-		mwan_eval(rule_del_argv, __FUNCTION__, sPrefix);
-	}
+	mwan_dns_rules_del(sPrefix, wan_unit);
 
 	/* ip rule del fwmark 0x100/0xf00 table 1 pref 121 (mark); table: 1 to 4; pref: 121 to 124 */
 	snprintf(pref, sizeof(pref), "12%d", wan_unit);
@@ -221,7 +288,6 @@ void mwan_table_add(char *sPrefix)
 	char *lan_netmask;
 	char *route_dst;
 	char *rule_from_argv[] = { "ip", "rule", "add", "from", wan_info.wan_ipaddr, "table", table, "pref", pref, NULL };
-	char *rule_dns_argv[] = { "ip", "rule", "add", "to", NULL, "table", table, "pref", pref, NULL };
 	char *rule_mark_argv[] = { "ip", "rule", "add", "fwmark", mark, "table", table, "pref", pref, NULL };
 	char *route_link_argv[] = { "ip", "route", "append", NULL, "dev", wan_info.wan_name, "proto", "kernel", "scope", "link", "src", wan_info.wan_ipaddr, "table", wanid_s, NULL };
 	char *route_lan_argv[] = { "ip", "route", "append", cidr, "dev", NULL, "proto", "kernel", "scope", "link", "src", NULL, "table", table, NULL };
@@ -248,11 +314,7 @@ void mwan_table_add(char *sPrefix)
 		mwan_eval(rule_from_argv, __FUNCTION__, sPrefix);
 
 		/* set the routing rules of DNS */
-		for (i = 0; i < wan_info.dns->count; ++i) {
-			snprintf(pref, sizeof(pref), "11%d", wan_unit);
-			rule_dns_argv[4] = inet_ntoa(wan_info.dns->dns[i].addr);
-			mwan_eval(rule_dns_argv, __FUNCTION__, sPrefix);
-		}
+		mwan_dns_rules_add(sPrefix, wan_unit);
 
 		/* ip rule add fwmark 0x100/0xf00 table 1 pref 121 */
 		snprintf(mark, sizeof(mark), "0x%d00/0xf00", wan_unit);
@@ -300,6 +362,24 @@ void mwan_table_add(char *sPrefix)
 	logmsg(LOG_DEBUG, "*** %s OUT", __FUNCTION__);
 }
 
+/* Rebuild only DNS policy rules; leave WAN route tables and marks alone. */
+void mwan_dns_rules_refresh(void)
+{
+	char prefix[16];
+	int mwan_num, wan_unit;
+
+	mwan_num = mwan_active_num();
+	if (mwan_num <= 1)
+		return;
+
+	for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
+		get_wan_prefix(wan_unit, prefix, sizeof(prefix));
+		mwan_dns_rules_del(prefix, wan_unit);
+		if (check_wanup(prefix))
+			mwan_dns_rules_add(prefix, wan_unit);
+	}
+}
+
 void mwan_state_files(void)
 {
 	int mwan_num, wan_unit;
@@ -313,7 +393,7 @@ void mwan_state_files(void)
 
 	for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
 		memset(prefix, 0, sizeof(prefix));
-		get_wan_prefix(wan_unit, prefix);
+		get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 
 		snprintf(tmp, sizeof(tmp), "/var/lib/misc/%s_state", prefix);
 		if ((f = fopen(tmp, "r")) == NULL) {
@@ -344,7 +424,7 @@ void mwan_status_update(void)
 
 	for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
 		memset(prefix, 0, sizeof(prefix));
-		get_wan_prefix(wan_unit, prefix);
+		get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 		get_wan_info(prefix);
 		if (check_wanup(prefix)) {
 			if (wan_info.wan_weight > 0)
@@ -368,20 +448,31 @@ void mwan_status_update(void)
 		for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
 			if (mwan_curr[wan_unit - 1] == '1') {
 				memset(prefix, 0, sizeof(prefix));
-				get_wan_prefix(wan_unit, prefix);
+				get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 				get_wan_info(prefix);
-				if (wan_info.wan_weight == 0) {
-					if (mwan_last[wan_unit - 1] != '2')
-						logmsg(LOG_INFO, "Failover in action - WAN%d", (wan_unit - 1));
-
+				if (wan_info.wan_weight == 0)
 					mwan_curr[wan_unit - 1] = '2';
-				}
 			}
 		}
 	}
 
 	logmsg(LOG_DEBUG, "*** %s: OUT, mwan_curr=%s", __FUNCTION__, mwan_curr);
 }
+
+#ifdef TCONFIG_DDNS
+/* Return the first actively routing WAN, or zero if none is available */
+int mwan_active_unit(void)
+{
+	const char *p;
+
+	if (mwan_active_num() <= 1)
+		return check_wanup("wan") ? 1 : 0;
+
+	mwan_status_update();
+	p = strchr(mwan_curr, '2');
+	return p ? (int)(p - mwan_curr) + 1 : 0;
+}
+#endif
 
 void mwan_load_balance(void)
 {
@@ -416,7 +507,7 @@ void mwan_load_balance(void)
 	lb_argv[argc++] = "global";
 
 	for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
-		get_wan_prefix(wan_unit, prefix);
+		get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 		get_wan_info(prefix);
 		proto = get_wanx_proto(prefix);
 		get_wan_ip(proto, buf, sizeof(buf));
@@ -463,7 +554,7 @@ void mwan_load_balance(void)
 	else {
 		wan_default = 1; /* first assume that main wan is WAN0 */
 		for (wan_unit = 1; wan_unit <= mwan_num; ++wan_unit) {
-			get_wan_prefix(wan_unit, prefix);
+			get_wan_prefix(wan_unit, prefix, sizeof(prefix));
 			get_wan_info(prefix);
 
 			if (wan_unit == 1) {
@@ -475,7 +566,7 @@ void mwan_load_balance(void)
 			}
 		}
 
-		get_wan_prefix(wan_default, prefix);
+		get_wan_prefix(wan_default, prefix, sizeof(prefix));
 		get_wan_info(prefix);
 		proto = get_wanx_proto(prefix);
 
@@ -521,8 +612,9 @@ int mwan_route_main(int argc, char **argv)
 		fclose(fp);
 	}
 
-	/* add special type of proto for mwwatchdog to easily recognize it in 'ip route show table main' (OpenVPN/wireguard PBR) */
+	/* Name temporary routes so OpenVPN/WireGuard PBR can exclude them. */
 	if ((fp = fopen("/etc/iproute2/rt_protos", "w")) != NULL) {
+		fprintf(fp, "98    mdu\n");
 		fprintf(fp, "99    mwwatchdog\n");
 		fclose(fp);
 	}
@@ -537,11 +629,64 @@ int mwan_route_main(int argc, char **argv)
 		mwan_status_update();
 
 		if (strcmp(mwan_last, mwan_curr)) {
+			char prefix[16];
+
 			logmsg(LOG_WARNING, "Multiwan status has changed, last_status=%s, now_status=%s, Update multiwan policy", mwan_last, mwan_curr);
+
+			/*
+			 * Only a transition between healthy and unhealthy needs the
+			 * per-WAN policy table and marking chain changed. Transitions
+			 * between load-balance ('2') and standby/failover ('1') keep
+			 * the WAN reachable and do not require PBR changes.
+			 */
+			for (i = 1; i <= (unsigned int)mwan_num; ++i) {
+				int was_up = (mwan_last[i - 1] != '0');
+				int now_up = (mwan_curr[i - 1] != '0');
+
+				/* Log real failover transitions only in the persistent mwanroute process. */
+				if ((mwan_last[i - 1] != mwan_curr[i - 1]) &&
+				    ((mwan_last[i - 1] == '2') || (mwan_curr[i - 1] == '2'))) {
+					get_wan_prefix((int)i, prefix, sizeof(prefix));
+					get_wan_info(prefix);
+					if (wan_info.wan_weight == 0) {
+						if (mwan_curr[i - 1] == '2')
+							logmsg(LOG_INFO, "Failover in action - WAN%d", (int)i - 1);
+						else if (mwan_curr[i - 1] == '1')
+							logmsg(LOG_INFO, "Failover ended - WAN%d", (int)i - 1);
+					}
+				}
+
+				if (was_up == now_up)
+					continue;
+
+				get_wan_prefix((int)i, prefix, sizeof(prefix));
+
+				if (now_up) {
+					/* Install routing first, then allow new marks. */
+					mwan_table_add(prefix);
+					mwan_pbr_update((int)i, 1);
+				}
+				else {
+					/*
+					 * Stop assigning NEW connections to this WAN before
+					 * withdrawing its policy routing table. This avoids a
+					 * window where a fresh connmark can point at a table that
+					 * has already been removed.
+					 */
+					mwan_pbr_update((int)i, 0);
+					mwan_table_del(prefix);
+				}
+			}
+
 			mwan_load_balance();
 
 			stop_dnsmasq();
 			start_dnsmasq();
+
+#ifdef TCONFIG_DDNS
+			if (strcspn(mwan_last, "2") != strcspn(mwan_curr, "2"))
+				ddns_wan_changed();
+#endif
 		}
 		strlcpy(mwan_last, mwan_curr, sizeof(mwan_last));
 		sleep(check_time);

@@ -12,9 +12,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Admin: Configuration</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -124,7 +124,7 @@ function init() {
 	<form id="restore-form" method="post" action="restore.cgi" enctype="multipart/form-data">
 		<div>
 			Select the configuration file to restore:<br><br>
-			<input type="file" id="restore-name" name="filename"> 
+			<script>document.write(filePicker('restore-name', 'filename'));</script>
 			<input type="button" name="f_restore_button" id="restore-button" value="Restore" onclick="restoreButton()">
 		</div>
 	</form>

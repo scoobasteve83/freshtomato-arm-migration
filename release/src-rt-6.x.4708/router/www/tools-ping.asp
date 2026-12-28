@@ -12,9 +12,9 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] Tools: Ping</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
-<script src="tomato.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -130,7 +130,7 @@ function ping() {
 
 	pinger = new XmlHttp();
 	pinger.onCompleted = function(text, xml) {
-		eval(text);
+		pingdata = decodeText(text, 'pingdata');
 		pg.populate();
 	}
 	pinger.onError = function(x) {
@@ -141,7 +141,7 @@ function ping() {
 	var addr = E('_f_addr').value;
 	var count = E('_f_count').value;
 	var size = E('_f_size').value;
-	pinger.post('ping.cgi', 'addr=' + addr + '&count=' + count + '&size=' + size);
+	pinger.post('ping.cgi', 'addr='+escapeCGI(addr)+'&count='+escapeCGI(count)+'&size='+escapeCGI(size));
 
 	cookie.set('pingaddr', addr);
 	cookie.set('pingcount', count);

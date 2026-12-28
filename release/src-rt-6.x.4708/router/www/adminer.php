@@ -1,7 +1,7 @@
 <?php
 /**
  * AdminNeo - Powerful database manager in a single PHP file
- * v5.7.1
+ * v5.9.1
  *
  * Compiled with
  * drivers:   mysql
@@ -29,19 +29,19 @@ mysqli;use
 mysqli_result;abstract
 class
 Plugin{protected$admin;protected$config;protected$settings;protected$locale;function
-inject($ya,Config$Sb,Settings$O,Locale$qg){$this->admin=$ya;$this->config=$Sb;$this->settings=$O;$this->locale=$qg;}}abstract
+inject($ya,Config$Wb,Settings$P,Locale$Ug){$this->admin=$ya;$this->config=$Wb;$this->settings=$P;$this->locale=$Ug;}}abstract
 class
 Origin
 extends
 Plugin{private$errors=[];private
 static$instance=null;static
 function
-create(array$Sb=[],array$Bi=[]){if(self::$instance)die("Admin instance already exists.\n");$ya=new
-static();if(!$Sb&&file_exists("adminneo-config.php")){$Sb=include_once("adminneo-config.php");if(!is_array($Sb)){$Sb=[];$ig="href=https://github.com/adminneo-org/adminneo#configuration ".target_blank();$ya->addError(lang(0,"<b>adminneo-config.php</b>")." <a $ig>".lang(1)."</a>");}}$Sb=new
-Config($Sb);$O=new
-Settings($Sb);if(!$Bi&&file_exists("adminneo-plugins.php")){$Bi=include_once("adminneo-plugins.php");if(!is_array($Bi)){$Bi=[];$ig="href=https://github.com/adminneo-org/adminneo#plugins ".target_blank();$ya->addError(lang(0,"<b>adminneo-plugins.php</b>")." <a $ig>".lang(1)."</a>");}}self::$instance=$Bi?new
-Pluginer($ya,$Bi):$ya;$ya->inject(self::$instance,$Sb,$O,Locale::get());foreach($Bi
-as$Ai)$Ai->inject(self::$instance,$Sb,$O,Locale::get());return
+create(array$Wb=[],array$pj=[]){if(self::$instance)die("Admin instance already exists.\n");$ya=new
+static();if(!$Wb&&file_exists("adminneo-config.php")){$Wb=include_once("adminneo-config.php");if(!is_array($Wb)){$Wb=[];$Lg="href=https://github.com/adminneo-org/adminneo#configuration ".target_blank();$ya->addError(lang(0,"<b>adminneo-config.php</b>")." <a $Lg>".lang(1)."</a>");}}$Wb=new
+Config($Wb);$P=new
+Settings($Wb);if(!$pj&&file_exists("adminneo-plugins.php")){$pj=include_once("adminneo-plugins.php");if(!is_array($pj)){$pj=[];$Lg="href=https://github.com/adminneo-org/adminneo#plugins ".target_blank();$ya->addError(lang(0,"<b>adminneo-plugins.php</b>")." <a $Lg>".lang(1)."</a>");}}self::$instance=$pj?new
+Pluginer($ya,$pj):$ya;$ya->inject(self::$instance,$Wb,$P,Locale::get());foreach($pj
+as$oj)$oj->inject(self::$instance,$Wb,$P,Locale::get());return
 self::$instance;}static
 function
 get(){if(!self::$instance)die("Admin instance not found. Create instance by Admin::create() method at first.\n");return
@@ -57,357 +57,368 @@ Driver::get()->getLikeOperator();}function
 getRegexpOperator(){return
 null;}function
 init(){}function
-addError($i){$this->errors[]=$i;}function
+addError($j){$this->errors[]=$j;}function
 getErrors(){return$this->errors;}abstract
 function
 getServiceTitle();function
-getCredentials(){$N=$this->config->getServer(SERVER);return[$N?$N->getServer():SERVER,$_GET["username"],get_password()];}function
-verifyDefaultPassword($F){$Ge=$this->config->getDefaultPasswordHash();if($Ge===null||$Ge==="")return
-lang(2);elseif(!password_verify($F,$Ge))return
+getCredentials(){$O=$this->config->getServer(SERVER);return[$O?$O->getServer():SERVER,$_GET["username"],get_password()];}function
+verifyDefaultPassword($F){$Xe=$this->config->getDefaultPasswordHash();if($Xe===null||$Xe==="")return
+lang(2);elseif(!password_verify($F,$Xe))return
 lang(3);return
 true;}function
-authenticate($V,$F){if($F==""){$Ge=$this->config->getDefaultPasswordHash();if($Ge===null)return
+authenticate($V,$F){if($F==""){$Xe=$this->config->getDefaultPasswordHash();if($Xe===null)return
 lang(4,target_blank());else
-return$Ge==="";}return
+return$Xe==="";}return
 true;}function
-getPrivateKey($cc=false){return
-get_private_key($cc);}function
+getPrivateKey($e=false){return
+get_private_key($e);}function
 getBruteForceKey(){return$_SERVER["REMOTE_ADDR"];}function
-getServerName($N,$sj=true,$Hd=null){if($N==""){if(!$sj)return"";$N=Connection::exists()?Connection::get()->getDefaultServerName():"";if($N=="")return$Hd!==null?$Hd:lang(5);$ck=null;}else$ck=$this->config->getServer($N);return$ck?$ck->getName():preg_replace('~^https?://~',"",$N);}abstract
+getServerName($O,$gk=true,$Wd=null){if($O==""){if(!$gk)return"";$O=Connection::exists()?Connection::get()->getDefaultServerName():"";if($O=="")return$Wd!==null?$Wd:lang(5);$Qk=null;}else$Qk=$this->config->getServer($O);return$Qk?$Qk->getName():preg_replace('~^https?://~',"",$O);}abstract
 function
 getDatabase();function
-getDatabases($ae=true){$f=$this->filterListWithWildcards(get_databases($ae),$this->config->getHiddenDatabases(),false,Driver::get()->getSystemDatabases());if(DB!=""&&!in_array(DB,$f))array_unshift($f,DB);return$f;}function
-getSchemas($lh=false){$Je=$this->config->getHiddenSchemas();if($lh&&!in_array("__system",$Je))$Je[]="__system";$Mj=$this->filterListWithWildcards(schemas(),$Je,false,Driver::get()->getSystemSchemas());if(isset($_GET["ns"])&&$_GET["ns"]!=""&&!in_array($_GET["ns"],$Mj))array_unshift($Mj,$_GET["ns"]);return$Mj;}function
-getCollations(array$Ff=[]){$wm=$this->config->getVisibleCollations();$Ud=$wm?array_merge($wm,$Ff):[];return$this->filterListWithWildcards(collations(),$Ud,true);}private
+getDatabases($pe=true){$g=$this->filterListWithWildcards(get_databases($pe),$this->config->getHiddenDatabases(),false,Driver::get()->getSystemDatabases());if(DB!=""&&!in_array(DB,$g))array_unshift($g,DB);return$g;}function
+getSchemas($Vh=false){$df=$this->config->getHiddenSchemas();if($Vh&&!in_array("__system",$df))$df[]="__system";$Ak=$this->filterListWithWildcards(schemas(),$df,false,Driver::get()->getSystemSchemas());if(isset($_GET["ns"])&&$_GET["ns"]!=""&&!in_array($_GET["ns"],$Ak))array_unshift($Ak,$_GET["ns"]);return$Ak;}function
+getCollations(array$ig=[]){$wn=$this->config->getVisibleCollations();$je=$wn?array_merge($wn,$ig):[];return$this->filterListWithWildcards(collations(),$je,true);}private
 function
-filterListWithWildcards(array$nm,array$Ud,$Hf,array$Sk=[]){if(!$nm||!$Ud)return$nm;$r=array_search("__system",$Ud);if($r!==false){unset($Ud[$r]);$Ud=array_merge($Ud,$Sk);}array_walk($Ud,function(&$Y){$Y=str_replace('\\*',".*",preg_quote($Y,"~"));});$vi='~^('.implode("|",$Ud).')$~';return$this->filterListWithPattern($nm,$vi,$Hf);}private
+filterListWithWildcards(array$nn,array$je,$kg,array$Nl=[]){if(!$nn||!$je)return$nn;$s=array_search("__system",$je);if($s!==false){unset($je[$s]);$je=array_merge($je,$Nl);}array_walk($je,function(&$Y){$Y=str_replace('\\*',".*",preg_quote($Y,"~"));});$ij='~^('.implode("|",$je).')$~';return$this->filterListWithPattern($nn,$ij,$kg);}private
 function
-filterListWithPattern(array$nm,$vi,$Hf){$I=[];foreach($nm
-as$t=>$Y){if(is_array($Y)){if($Ik=$this->filterListWithPattern($Y,$vi,$Hf))$I[$t]=$Ik;}elseif(($Hf&&preg_match($vi,$Y))||(!$Hf&&!preg_match($vi,$Y)))$I[$t]=$Y;}return$I;}abstract
+filterListWithPattern(array$nn,$ij,$kg){$J=[];foreach($nn
+as$u=>$Y){if(is_array($Y)){if($Dl=$this->filterListWithPattern($Y,$ij,$kg))$J[$u]=$Dl;}elseif(($kg&&preg_match($ij,$Y))||(!$kg&&!preg_match($ij,$Y)))$J[$u]=$Y;}return$J;}abstract
 function
 getQueryTimeout();function
 sendHeaders(){}function
-updateCspHeader(array&$gc){}function
-printFavicons(){$Db=validate_color_variant($this->config->getColorVariant());echo"<link rel='icon' type='image/x-icon' href='",link_files("favicon-$Db.ico",[]),"' sizes='32x32'>\n","<link rel='icon' type='image/svg+xml' href='",link_files("favicon-$Db.svg",[]),"'>\n","<link rel='apple-touch-icon' href='",link_files("apple-touch-icon-$Db.png",[]),"'>\n";}abstract
+updateCspHeader(array&$nc){}function
+printFavicons(){$Gb=validate_color_variant($this->config->getColorVariant());echo"<link rel='icon' type='image/x-icon' href='",h(link_files("favicon-$Gb.ico",[])),"' sizes='32x32'>\n","<link rel='icon' type='image/svg+xml' href='",h(link_files("favicon-$Gb.svg",[])),"'>\n","<link rel='apple-touch-icon' href='",h(link_files("apple-touch-icon-$Gb.png",[])),"'>\n";}abstract
 function
 printToHead();function
-getCssUrls(){$cm=$this->config->getCssUrls();foreach(["adminneo.css","adminneo-light.css","adminneo-dark.css"]as$m){if(file_exists($m))$cm[]="$m?v=".filemtime($m);}return$cm;}function
+getCssUrls(){$bn=$this->config->getCssUrls();foreach(["adminneo.css","adminneo-light.css","adminneo-dark.css"]as$n){if(file_exists($n))$bn[]="$n?v=".filemtime($n);}return$bn;}function
 isLightModeForced(){return$this->isColorSchemeForced(false);}function
 isDarkModeForced(){return$this->isColorSchemeForced(true);}private
 function
-isColorSchemeForced($lc){$Rg=$lc?Settings::$ColorSchemeDark:Settings::$ColorSchemeLight;$Sg=$lc?Settings::$ColorSchemeLight:Settings::$ColorSchemeDark;$Qd=file_exists("adminneo-$Rg.css");$Rd=file_exists("adminneo-$Sg.css");if($Qd&&!$Rd)return
-true;return$this->settings->getColorScheme()==$Rg&&!($Qd
-xor$Rd);}function
-getJsUrls(){$cm=$this->config->getJsUrls();$m="adminneo.js";if(file_exists($m))$cm[]="$m?v=".filemtime($m);return$cm;}abstract
+isColorSchemeForced($sc){$zh=$sc?Settings::$ColorSchemeDark:Settings::$ColorSchemeLight;$_h=$sc?Settings::$ColorSchemeLight:Settings::$ColorSchemeDark;$fe=file_exists("adminneo-$zh.css");$ge=file_exists("adminneo-$_h.css");if($fe&&!$ge)return
+true;return$this->settings->getColorScheme()==$zh&&!($fe
+xor$ge);}function
+getJsUrls(){$bn=$this->config->getJsUrls();$n="adminneo.js";if(file_exists($n))$bn[]="$n?v=".filemtime($n);return$bn;}abstract
 function
 printLoginForm();function
-getLoginFormRow($Ld,$Pf,$j){if($Pf)return"<tr><th>$Pf</th><td>$j</td></tr>\n";else
-return"$j\n";}function
-printLogout(){echo"<div class='logout'>","<form action='' method='post'>\n",h($_GET["username"]),"<input type='submit' class='button' name='logout' value='",lang(6),"' id='logout'>",input_token(),"</form>","</div>\n";}function
-getTableName(array$Wk){return
-h($Wk["Name"]);}abstract
+getLoginFormRow($ae,$sg,$k){if($sg)return"<tr><th>$sg</th><td>$k</td></tr>\n";else
+return"$k\n";}function
+printLogout(){echo"<div class='logout'>","<form action='' method='post'>\n","<span title='",lang(6),"'>",h($_GET["username"]),"</span>","<input type='submit' class='button' name='logout' value='",lang(7),"' id='logout'>",input_token(),"</form>","</div>\n";}function
+getTableName(array$Rl){return
+h($Rl["Name"]);}abstract
 function
-getFieldName(array$j,$D=0);function
-formatComment($Kb){return
-h($Kb);}abstract
+getFieldName(array$k,$D=0);function
+formatComment($Ob){return
+h($Ob);}abstract
 function
-printTableMenu(array$Wk,$mf);function
+printTableMenu(array$Rl,$Gf);function
 getForeignKeys($Q){return
 foreign_keys($Q);}function
-getBackwardKeys($Q,$Uk){if(!$this->settings->isRelationLinks())return[];$L=backward_keys($Q);$Jf=[];foreach($L
-as$K){$q=$K["table_schema"].".".$K["table_name"];$Jf[$q]["schema"]=$K["table_schema"];$Jf[$q]["table"]=$K["table_name"];$Jf[$q]["constraints"][$K["constraint_name"]][$K["column_name"]]=$K["referenced_column_name"];}foreach($Jf
-as$q=>$t){$A=$this->admin->getTableName(table_status1($t["table"],true));if($A!=""){$Pj=preg_quote($Uk);$Zj="(:|\\s*-)?\\s+";$Jf[$q]["name"]=(preg_match("(^$Pj$Zj(.+)|^(.+?)$Zj$Pj\$)iu",$A,$y)?$y[2].$y[3]:$A);}else
-unset($Jf[$q]);}return$Jf;}function
-printBackwardKeys(array$Ua,array$K){foreach($Ua
-as$t){foreach($t["constraints"]as$Vb){$Dg=preg_replace('~&ns=[^&]+&~',"&ns=".urldecode($t["schema"])."&",ME);$w=$Dg.'select='.urlencode($t["table"]);$p=0;foreach($Vb
-as$b=>$X){if(!isset($K[$X]))continue
-2;$w
-.=where_link($p++,$b,$K[$X]);}$A=preg_replace('(^'.preg_quote($_GET["select"]).(substr($_GET["select"],-1)=="s"?"?":"").'_)',"_",$t["name"]);$T=implode(", ",array_keys($Vb));echo"<a href='".h($w)."' title='".h($T)."'>".h($A)."</a>";$w=$Dg.'edit='.urlencode($t["table"]);foreach($Vb
-as$b=>$X)$w
-.="&preset".urlencode("[".bracket_escape($b)."]")."=".urlencode($K[$X]);echo"<a href='".h($w)."' title='".lang(7)."'>",icon_solo("add"),"</a> ";}}}abstract
+getBackwardKeys($Q,$Pl){if(!$this->settings->isRelationLinks())return[];$M=backward_keys($Q);$mg=[];foreach($M
+as$L){$r=$L["table_schema"].".".$L["table_name"];$mg[$r]["schema"]=$L["table_schema"];$mg[$r]["table"]=$L["table_name"];$mg[$r]["constraints"][$L["constraint_name"]][$L["column_name"]]=$L["referenced_column_name"];}foreach($mg
+as$r=>$u){$A=$this->admin->getTableName(table_status1($u["table"],true));if($A!=""){$Ck=preg_quote($Pl);$Nk="(:|\\s*-)?\\s+";$mg[$r]["name"]=(preg_match("(^$Ck$Nk(.+)|^(.+?)$Nk$Ck\$)iu",$A,$z)?$z[2].$z[3]:$A);}else
+unset($mg[$r]);}return$mg;}function
+printBackwardKeys(array$Wa,array$L){foreach($Wa
+as$u){foreach($u["constraints"]as$Zb){$kh=preg_replace('~&ns=[^&]+&~',"&ns=".urldecode($u["schema"])."&",ME);$x=$kh.'select='.urlencode($u["table"]);$q=0;foreach($Zb
+as$b=>$X){if(!isset($L[$X]))continue
+2;$x
+.=where_link($q++,$b,$L[$X]);}$A=preg_replace('(^'.preg_quote($_GET["select"]).(substr($_GET["select"],-1)=="s"?"?":"").'_)',"_",$u["name"]);$T=implode(", ",array_keys($Zb));echo"<a href='".h($x)."' title='".h($T)."'>".h($A)."</a>";$x=$kh.'edit='.urlencode($u["table"]);foreach($Zb
+as$b=>$X)$x
+.="&preset".urlencode("[".bracket_escape($b)."]")."=".urlencode($L[$X]);echo"<a href='".h($x)."' title='".lang(8)."'>",icon_solo("add"),"</a> ";}}}abstract
 function
-formatSelectQuery($H,$Ak,$Gd=false);abstract
+formatSelectQuery($I,$tl,$Vd=false);abstract
 function
-formatMessageQuery($H,$vl,$Gd=false);abstract
+formatMessageQuery($I,$qm,$Vd=false);abstract
 function
-formatSqlCommandQuery($H);function
+formatSqlCommandQuery($I);function
 printAfterSqlCommand(){}abstract
 function
 getTableDescriptionFieldName($Q);abstract
 function
-fillForeignDescriptions(array$L,array$de);function
-getFieldValueLink($X,$j){if(is_mail($X))return"mailto:$X";if(is_web_url($X))return$X;return
+fillForeignDescriptions(array$M,array$se);function
+getFieldValueLink($X,$k){if(is_mail($X))return"mailto:$X";if(is_web_url($X))return$X;return
 null;}abstract
 function
-formatSelectionValue($X,$w,$j,$Zh);abstract
+formatSelectionValue($X,$x,$k,$Li);abstract
 function
-formatFieldValue($Y,array$j);abstract
+formatFieldValue($Y,array$k);abstract
 function
-printTableStructure(array$k);abstract
+printTableStructure(array$l);abstract
 function
-printTablePartitions(array$li);abstract
+printTablePartitions(array$Yi);abstract
 function
 printRelatedTables(array$S);abstract
 function
-printTableIndexes(array$s,array$Wk);abstract
+printTableIndexes(array$t,array$Rl);abstract
 function
-printSelectionColumns(array$M,array$c);abstract
+printSelectionColumns(array$N,array$c);abstract
 function
-printSelectionSearch(array$Z,array$c,array$s);abstract
+printSelectionSearch(array$Z,array$c,array$t);abstract
 function
-printSelectionOrder(array$D,array$c,array$s);abstract
+printSelectionOrder(array$D,array$c,array$t);abstract
 function
-printSelectionLimit($v);abstract
+printSelectionLimit($w);abstract
 function
-printSelectionLength($ql);abstract
+printSelectionLength($lm);abstract
 function
-printSelectionAction(array$s);function
+printSelectionAction(array$t);function
 isDataEditAllowed(){return!information_schema(DB);}abstract
 function
-processSelectionColumns(array$c,array$s);abstract
+processSelectionColumns(array$c,array$t);abstract
 function
-processSelectionSearch(array$k,array$s);abstract
+processSelectionSearch(array$l,array$t);abstract
 function
-processSelectionOrder(array$k,array$s);function
+processSelectionOrder(array$l,array$t);function
 processSelectionLimit(){if(!isset($_GET["limit"]))return$this->settings->getRecordsPerPage();return$_GET["limit"]!=""?(int)$_GET["limit"]:0;}abstract
 function
 processSelectionLength();abstract
 function
-getFieldFunctions(array$j);abstract
+getFieldFunctions(array$k);abstract
 function
-getFieldInput($Q,array$j,$Ma,$Y,$o);function
-getFieldInputHint($Q,array$j,$Y){return
-support("comment")?$this->admin->formatComment($j["comment"]):"";}abstract
+getFieldInput($Q,array$k,$Na,$Y,$p);function
+getFieldInputHint($Q,array$k,$Y){return
+support("comment")?$this->admin->formatComment($k["comment"]):"";}abstract
 function
-processFieldInput(array$j,$Y,$o="");function
-detectJson($Md,&$Y,$Mi=null){if(is_array($Y)){$Yd=JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|($this->config->isJsonValuesAutoFormat()?JSON_PRETTY_PRINT:0);$Y=json_encode($Y,$Yd);return
-true;}$Yd=JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|($Mi?JSON_PRETTY_PRINT:0);if(preg_match('~^jsonb?$~',$Md)){if($Y!=null&&$Mi!==null&&$this->config->isJsonValuesAutoFormat())$Y=json_encode(json_decode($Y),$Yd);return
+processFieldInput(array$k,$Y,$p="");function
+detectJson($be,&$Y,$_j=null){if(is_array($Y)){$ne=JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|($this->config->isJsonValuesAutoFormat()?JSON_PRETTY_PRINT:0);$Y=json_encode($Y,$ne);return
+true;}$ne=JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|($_j?JSON_PRETTY_PRINT:0);if(preg_match('~^jsonb?$~',$be)){if($Y!=null&&$_j!==null&&$this->config->isJsonValuesAutoFormat()&&($gg=json_decode($Y))!==null)$Y=json_encode($gg,$ne);return
 true;}if(!$this->config->isJsonValuesDetection())return
-false;if(is_string($Y)&&$Y!=""&&preg_match('~varchar|text|character varying|String|keyword~',$Md)&&($Y[0]=="{"||$Y[0]=="[")&&($Df=json_decode($Y))){if($Mi!==null&&$this->config->isJsonValuesAutoFormat())$Y=json_encode($Df,$Yd);return
+false;if(is_string($Y)&&$Y!=""&&preg_match('~varchar|text|character varying|String|keyword~',$be)&&($Y[0]=="{"||$Y[0]=="[")&&($gg=json_decode($Y))){if($_j!==null&&$this->config->isJsonValuesAutoFormat())$Y=json_encode($gg,$ne);return
 true;}return
 false;}function
 getServerVariables(){return
 show_variables();}function
 getStatusVariables(){return
-show_status();}abstract
+show_status();}function
+getDumpFormats(){return['csv'=>['name'=>'CSV,','data'=>true],'csv;'=>['name'=>'CSV;','data'=>true],'tsv'=>['name'=>'TSV','data'=>true],];}function
+getStructureDumpFormats(){return$this->filterDumpFormats("structure");}function
+getDataDumpFormats(){return$this->filterDumpFormats("data");}private
+function
+filterDumpFormats($U){$we=[];foreach(self::get()->getDumpFormats()as$ve=>$Fc){if(is_string($Fc))$we[$ve]=$Fc;elseif(isset($Fc[$U])?$Fc[$U]:false)$we[$ve]=isset($Fc["name"])?$Fc["name"]:$ve;}return$we;}abstract
+function
+sendDumpFormatHeaders($of,$Dh=false);abstract
 function
 getDumpOutputs();abstract
 function
-getDumpFormats();abstract
+sendDumpOutputHeaders($of,$Rd);function
+sendDumpHeaders($of,$Dh=false){return
+null;}function
+dumpDatabase($wc){}abstract
 function
-sendDumpHeaders($Ue,$Vg=false);function
-dumpDatabase($oc){}abstract
+dumpTable($Q,$Cl,$tn=0);abstract
 function
-dumpTable($Q,$Hk,$tm=0);abstract
-function
-dumpData($Q,$Hk,$H);abstract
+dumpData($Q,$Cl,$I);abstract
 function
 getImportFilePath();abstract
 function
-printDatabaseMenu();function
-printNavigation($Pg){$Wf=isset($_COOKIE["neo_version"])?$_COOKIE["neo_version"]:null;echo"<div class='header'>\n",$this->admin->getServiceTitle()."\n";if($Pg!="auth"){echo"<span class='version'>",h(preg_replace('~\\.0(-|$)~','$1',VERSION));if($this->config->isVersionVerificationEnabled()&&$Wf&&version_compare(VERSION,$Wf)<0)echo"<a id='version' class='version-badge' href='https://www.adminneo.org/download' ".target_blank()." title='".h($Wf)."'>",icon_solo("asterisk"),"</a>";echo"</span>\n";if($this->config->isVersionVerificationEnabled()&&!$Wf)echo
-script("verifyVersion('".js_escape(ME)."', '".get_token()."');");}echo"</div>\n";}abstract
+printDatabaseMenu();abstract
 function
-printDatabaseSwitcher($Pg);function
-printTablesFilter(){echo"<div class='tables-filter jsonly'>"."<input id='tables-filter' type='search' class='input' autocomplete='off' placeholder='".lang(8)."'>".script("initTablesFilter(".json_encode($this->admin->getDatabase(),JSON_HEX_TAG).");")."</div>\n";}abstract
+printNavigation($xh);abstract
+function
+printDatabaseSwitcher($xh);function
+printTablesFilter(){echo"<div class='tables-filter jsonly'>"."<input id='tables-filter' type='search' class='input' autocomplete='off' placeholder='".lang(9)."'>".script("initTablesFilter(".json_encode($this->admin->getDatabase(),JSON_HEX_TAG).");")."</div>\n";}abstract
 function
 printTableList(array$S);function
-getSettingsRows($ze){$O=[];if($ze==1){$C=get_language_options();if($C)$O["lang"]="<tr><th id='label-language'>".lang(9)."</th>"."<td>".html_select("lang",get_language_options(),Locale::get()->getLanguage(),"","label-language")."</td></tr>\n";$C=[""=>lang(10),Settings::$ColorSchemeLight=>lang(11),Settings::$ColorSchemeDark=>lang(12)];$O["colorScheme"]="<tr><th>".lang(13)."</th>"."<td>".html_radios("colorScheme",$C,($ra=$this->settings->getParameter("colorScheme"))!==null?$ra:"")."</td></tr>\n";}elseif($ze==2){$C=[""=>lang(14),true=>lang(15),false=>lang(16),];$h=$C[$this->config->isRelationLinks()];$C[""].=" ($h)";$O["relationLinks"]="<tr><th>".lang(17)."</th>"."<td>".html_radios("relationLinks",$C,($ra=$this->settings->getParameter("relationLinks"))!==null?$ra:"")."<span class='input-hint'>".lang(18)."</span>"."</td></tr>\n";$h=$this->config->getRecordsPerPage();$C=[""=>lang(14)." ($h)","20","30","50","70","100",];$O["recordsPerPage"]="<tr><th id='label-records'>".lang(19)."</th>"."<td>".html_select("recordsPerPage",$C,($ra=$this->settings->getParameter("recordsPerPage"))!==null?$ra:"","","label-records")."<span class='input-hint'>".lang(20)."</span>"."</td></tr>\n";$h=($ra=$this->config->getEnumAsSelectThreshold())!==null?$ra:lang(21);$C=[""=>lang(14)." ($h)",-1=>lang(21),0=>lang(22),3=>lang(23,3),5=>lang(23,5),10=>lang(23,10),20=>lang(23,20),];$O["enumAsSelectThreshold"]="<tr><th id='label-enum'>".lang(24)."</th>"."<td>".html_select("enumAsSelectThreshold",$C,($ra=$this->settings->getParameter("enumAsSelectThreshold"))!==null?$ra:"","","label-enum",true)."<span class='input-hint'>".lang(25)."</span>"."</td></tr>\n";}return$O;}abstract
+getSettingsRows($Pe){$P=[];if($Pe==1){$C=get_language_options();if($C)$P["lang"]="<tr><th id='label-language'>".lang(10)."</th>"."<td>".html_select("lang",get_language_options(),Locale::get()->getLanguage(),"","label-language")."</td></tr>\n";$vm=get_theme_titles($this->config->getColorVariant());if(count($vm)>1){list($nm)=validate_theme($this->config->getTheme(),$this->config->getColorVariant());$C=[""=>lang(11)." ($vm[$nm])"]+$vm;$P["theme"]="<tr><th id='label-theme'>".lang(12)."</th>"."<td>".html_select("theme",$C,($ra=$this->settings->getParameter("theme"))!==null?$ra:"","","label-theme")."</td></tr>\n";}$C=[""=>lang(13),Settings::$ColorSchemeLight=>lang(14),Settings::$ColorSchemeDark=>lang(15)];$P["colorScheme"]="<tr><th>".lang(16)."</th>"."<td>".html_radios("colorScheme",$C,($ra=$this->settings->getParameter("colorScheme"))!==null?$ra:"")."</td></tr>\n";}elseif($Pe==2){$C=[""=>lang(11),true=>lang(17),false=>lang(18),];$i=$C[$this->config->isRelationLinks()];$C[""].=" ($i)";$P["relationLinks"]="<tr><th>".lang(19)."</th>"."<td>".html_radios("relationLinks",$C,($ra=$this->settings->getParameter("relationLinks"))!==null?$ra:"")."<span class='input-hint'>".lang(20)."</span>"."</td></tr>\n";$i=$this->config->getRecordsPerPage();$C=[""=>lang(11)." ($i)","20","30","50","70","100",];$P["recordsPerPage"]="<tr><th id='label-records'>".lang(21)."</th>"."<td>".html_select("recordsPerPage",$C,($ra=$this->settings->getParameter("recordsPerPage"))!==null?$ra:"","","label-records")."<span class='input-hint'>".lang(22)."</span>"."</td></tr>\n";$i=($ra=$this->config->getEnumAsSelectThreshold())!==null?$ra:lang(23);$C=[""=>lang(11)." ($i)",-1=>lang(23),0=>lang(24),3=>lang(25,3),5=>lang(25,5),10=>lang(25,10),20=>lang(25,20),];$P["enumAsSelectThreshold"]="<tr><th id='label-enum'>".lang(26)."</th>"."<td>".html_select("enumAsSelectThreshold",$C,($ra=$this->settings->getParameter("enumAsSelectThreshold"))!==null?$ra:"","","label-enum",true)."<span class='input-hint'>".lang(27)."</span>"."</td></tr>\n";}return$P;}abstract
 function
-getForeignColumnInfo(array$de,$b);}class
+getForeignColumnInfo(array$se,$b);}class
 Pluginer{private
 static$InternalMethods=["inject"=>true,"getConfig"=>true,];private
 static$AppendMethods=["getErrors"=>true,"getFieldFunctions"=>true,"getDumpOutputs"=>true,"getDumpFormats"=>true,"getSettingsRows"=>true,];private$plugins;private$hooks=[];function
-__construct(Origin$ya,array$Bi){$this->plugins=$Bi;foreach(get_class_methods('\AdminNeo\Origin')as$Ng){$this->hooks[$Ng]=[];if(!(isset(self::$InternalMethods[$Ng])?self::$InternalMethods[$Ng]:false)){foreach($Bi
-as$Ai){if(method_exists($Ai,$Ng))$this->hooks[$Ng][]=$Ai;}}if(isset(self::$AppendMethods[$Ng])?self::$AppendMethods[$Ng]:false)array_unshift($this->hooks[$Ng],$ya);else$this->hooks[$Ng][]=$ya;}}function
+__construct(Origin$ya,array$pj){$this->plugins=$pj;foreach(get_class_methods('\AdminNeo\Origin')as$vh){$this->hooks[$vh]=[];if(!(isset(self::$InternalMethods[$vh])?self::$InternalMethods[$vh]:false)){foreach($pj
+as$oj){if(method_exists($oj,$vh))$this->hooks[$vh][]=$oj;}}if(isset(self::$AppendMethods[$vh])?self::$AppendMethods[$vh]:false)array_unshift($this->hooks[$vh],$ya);else$this->hooks[$vh][]=$ya;}}function
 getPlugins(){return$this->plugins;}function
-__call($A,array$gi){$Ha=isset(self::$AppendMethods[$A])?self::$AppendMethods[$A]:false;$I=$Ha?[]:null;assert(isset($this->hooks[$A]),"Calling unknown plugin method: $A");foreach($this->hooks[$A]as$Ai){$Y=call_user_func_array([$Ai,$A],$gi);if($Y!==null){if($Ha)$I+=$Y;else
-return$Y;}}return$I;}function
-updateCspHeader(array&$gc){$this->__call(__FUNCTION__,[&$gc]);}function
-detectJson($Md,&$Y,$Mi=null){return$this->__call(__FUNCTION__,[$Md,&$Y,$Mi]);}}class
+__call($A,array$Ti){$Ia=isset(self::$AppendMethods[$A])?self::$AppendMethods[$A]:false;$J=$Ia?[]:null;assert(isset($this->hooks[$A]),"Calling unknown plugin method: $A");foreach($this->hooks[$A]as$oj){$Y=call_user_func_array([$oj,$A],$Ti);if($Y!==null){if($Ia)$J+=$Y;else
+return$Y;}}return$J;}function
+updateCspHeader(array&$nc){$this->__call(__FUNCTION__,[&$nc]);}function
+detectJson($be,&$Y,$_j=null){return$this->__call(__FUNCTION__,[$be,&$Y,$_j]);}}class
 Admin
 extends
 Origin{function
 getOperators(){return
 Driver::get()->getOperators();}function
-getServiceTitle(){return"<a href='".h(HOME_URL)."'><svg role='img' class='logo' width='133' height='28'><desc>AdminNeo</desc><use href='".link_files("logo.svg",[])."#logo'/></svg></a>";}function
+getServiceTitle(){return"<a href='".h(HOME_URL)."'><svg role='img' class='logo' width='133' height='28'><desc>AdminNeo</desc>"."<use href='".h(link_files("logo.svg",[]))."#logo'/></svg></a>";}function
 getDatabase(){return
 DB;}function
 getQueryTimeout(){return
 2;}function
-printToHead(){echo"<link rel='stylesheet' href='",link_files("jush.css",[]),"'>";if(!$this->admin->isLightModeForced())echo"<link rel='stylesheet' ".(!$this->admin->isDarkModeForced()?"media='(prefers-color-scheme: dark)' ":"")."href='",link_files("jush-dark.css",[]),"'>\n";echo
+printToHead(){echo"<link rel='stylesheet' href='",h(link_files("jush.css",[])),"'>";if(!$this->admin->isLightModeForced())echo"<link rel='stylesheet' ".(!$this->admin->isDarkModeForced()?"media='(prefers-color-scheme: dark)' ":"")."href='",h(link_files("jush-dark.css",[])),"'>\n";echo
 script_src(link_files("jush.js",[]),true);}function
-printLoginForm(){$Sc=Drivers::getList();$dk=$this->config->getServerPairs($Sc);$N=SERVER?:$this->config->getDefaultServer();echo"<table class='box box-light'>\n";if($dk)echo$this->admin->getLoginFormRow('server',lang(5),"<select name='auth[server]'>".optionlist($dk,$N,true)."</select>");else{$Qc=DRIVER?:$this->config->getDefaultDriver($Sc);if(count($Sc)>1)echo$this->admin->getLoginFormRow('driver',lang(26),html_select("auth[driver]",$Sc,$Qc).script("initLoginDriver(qsl('select'));",""));else
-echo$this->admin->getLoginFormRow('driver','',input_hidden("auth[driver]",$Qc));echo$this->admin->getLoginFormRow('server',lang(5),"<input class='input' name='auth[server]' value='".h($N)."' title='".lang(27)."' placeholder='localhost' autocapitalize='off'>");}echo$this->admin->getLoginFormRow('username',lang(28),'<input class="input" name="auth[username]" id="username" value="'.h($_GET["username"]).'" autocomplete="username" autocapitalize="off">'),$this->admin->getLoginFormRow('password',lang(29),'<input type="password" class="input" name="auth[password]" autocomplete="current-password">');if(!$dk){$oc=isset($_GET["db"])?$_GET["db"]:$this->config->getDefaultDatabase();echo$this->admin->getLoginFormRow('db',lang(30),'<input class="input" name="auth[db]" value="'.h($oc).'" autocapitalize="off">');}echo"</table>\n","<p>","<input type='submit' class='button default' value='".lang(31)."'>",checkbox("auth[permanent]",1,$_COOKIE["neo_permanent"],lang(32)),"</p>\n";}function
-getFieldName(array$j,$D=0){$U=$j["full_type"].($j["null"]?" NULL":"");$Kb=$j["comment"];$Zj=$U&&$Kb!=""?": ":"";return'<span title="'.h($U.$Zj.$Kb).'">'.h($j["field"]).'</span>';}function
-printTableMenu(array$Wk,$mf){echo'<p class="links top-tabs">';$jg=[];$Vj=($this->settings->isSelectionPreferred()&&!$this->settings->isNavigationReversed())||(!$this->settings->isSelectionPreferred()&&$this->settings->isNavigationReversed());if($Vj)$jg["select"]=[lang(33),"data"];if(support("table")||support("indexes"))$jg["table"]=[lang(34),"structure"];if(!$Vj)$jg["select"]=[lang(33),"data"];$Q=$Wk["Name"];$_f=false;if(support("table")){$_f=is_view($Wk);if(!$_f){if($Q!="")$jg["create"]=[lang(35),"edit"];}elseif(support("view"))$jg["view"]=[lang(36),"edit"];}if($mf!==null)$jg["edit"]=[lang(7),"item-add"];$gi=$mf?"&".http_build_query($mf):"";foreach($jg
-as$t=>$X)echo" <a href='",h(ME),"$t=",urlencode($Q),($t=="edit"?$gi:""),"'",bold(isset($_GET[$t])),">",icon($X[1]),"$X[0]</a>";echo
-doc_link([DIALECT=>Driver::get()->tableHelp($Q,$_f)],icon("help").lang(37)),"\n";}function
-formatSelectQuery($H,$Ak,$Gd=false){$Nk=support("sql");$_m=!$Gd?Driver::get()->warnings():null;if($Nk)$H
-.=";";$Qk=DIALECT=="elastic"||DIALECT=="mongo"?"json":DIALECT;$J="<pre><code class='jush-$Qk'>".h(str_replace("\n"," ",$H))."</code></pre>\n";$J
-.="<p class='links'>";if($Nk)$J
-.="<a href='".h(ME)."sql=".urlencode($H)."'>".icon("edit").lang(38)."</a>";if($_m)$J
-.="<a href='#warnings' class='toggle'>".lang(39).icon_chevron_down()."</a>";$J
-.=" <span class='time'>(".format_time($Ak).")</span>";$J
-.="</p>\n";if($_m){$J
-.=script("initToggles(qsl('p'));");$J
-.="<div id='warnings' class='warnings hidden'>\n$_m\n</div>\n";}return$J;}function
-formatMessageQuery($H,$vl,$Gd=false){restart_session();$Le=&get_session("queries");if(!isset($Le[$_GET["db"]]))$Le[$_GET["db"]]=[];if(strlen($H)>1e6)$H=preg_replace('~[\x80-\xFF]+$~','',substr($H,0,1e6))."\n…";$Le[$_GET["db"]][]=[$H,time(),$vl];$Nk=support("sql");$_m=!$Gd?Driver::get()->warnings():null;$yk="sql-".count($Le[$_GET["db"]]);$Am="warnings-".count($Le[$_GET["db"]]);$J=" ";if($_m)$J
-.="<a href='#$Am' class='toggle'>".lang(39).icon_chevron_down()."</a>, ";$Yi=support("sql")?lang(40):lang(41);$J
-.="<a href='#$yk' class='toggle'>$Yi".icon_chevron_down()."</a>";$J
-.=" <span class='time'>".@date("H:i:s")."</span>\n";if($_m)$J
-.="<div id='$Am' class='warnings hidden'>\n$_m</div>\n";$J
-.="<div id='$yk' class='hidden'>\n";$Qk=DIALECT=="elastic"||DIALECT=="mongo"?"json":DIALECT;$J
-.="<pre><code class='jush-$Qk'>".truncate_utf8($H,1000)."</code></pre>\n";$J
-.="<p class='links'>";if($Nk)$J
-.="<a href='".h(str_replace("db=".urlencode(DB),"db=".urlencode($_GET["db"]),ME).'sql=&history='.(count($Le[$_GET["db"]])-1))."'>".icon("edit").lang(38)."</a>";if($vl)$J
-.=" <span class='time'>($vl)</span>";$J
-.="</p>\n";$J
-.="</div>\n";return$J;}function
-formatSqlCommandQuery($H){if(preg_match('~^DELIMITER\s~i',$H))return"";return
-truncate_utf8($H,1000);}function
+printLoginForm(){$ed=Drivers::getList();$Rk=$this->config->getServerPairs($ed);$O=SERVER?:$this->config->getDefaultServer();echo"<table class='box box-light'>\n";if($Rk)echo$this->admin->getLoginFormRow('server',lang(5),"<select name='auth[server]'>".optionlist($Rk,$O,true)."</select>");else{$cd=DRIVER?:$this->config->getDefaultDriver($ed);if(count($ed)>1)echo$this->admin->getLoginFormRow('driver',lang(28),html_select("auth[driver]",$ed,$cd).script("initLoginDriver(qsl('select'));",""));else
+echo$this->admin->getLoginFormRow('driver','',input_hidden("auth[driver]",$cd));echo$this->admin->getLoginFormRow('server',lang(5),"<input class='input' name='auth[server]' value='".h($O)."' title='".lang(29)."' placeholder='localhost' autocapitalize='off'>");}echo$this->admin->getLoginFormRow('username',lang(6),'<input class="input" name="auth[username]" id="username" value="'.h($_GET["username"]).'" autocomplete="username" autocapitalize="off">'),$this->admin->getLoginFormRow('password',lang(30),'<input type="password" class="input" name="auth[password]" autocomplete="current-password">');if(!$Rk){$wc=isset($_GET["db"])?$_GET["db"]:$this->config->getDefaultDatabase();echo$this->admin->getLoginFormRow('db',lang(31),'<input class="input" name="auth[db]" value="'.h($wc).'" autocapitalize="off">');}echo"</table>\n","<p>","<input type='submit' class='button default' value='".lang(32)."'>",checkbox("auth[permanent]",1,$_COOKIE["neo_permanent"],lang(33)),"</p>\n";}function
+getFieldName(array$k,$D=0){$U=$k["full_type"].($k["null"]?" NULL":"");$Ob=$k["comment"];$Nk=$U&&$Ob!=""?": ":"";return'<span title="'.h($U.$Nk.$Ob).'">'.h($k["field"]).'</span>';}function
+printTableMenu(array$Rl,$Gf){echo'<p class="links top-tabs">';$Mg=[];$Jk=($this->settings->isSelectionPreferred()&&!$this->settings->isNavigationReversed())||(!$this->settings->isSelectionPreferred()&&$this->settings->isNavigationReversed());if($Jk)$Mg["select"]=[lang(34),"data"];if(support("table")||support("indexes"))$Mg["table"]=[lang(35),"structure"];if(!$Jk)$Mg["select"]=[lang(34),"data"];$Q=$Rl["Name"];$bg=false;if(support("table")){$bg=is_view($Rl);if(!$bg){if($Q!="")$Mg["create"]=[lang(36),"edit"];}elseif(support("view"))$Mg["view"]=[lang(37),"edit"];}if($Gf!==null)$Mg["edit"]=[lang(8),"item-add"];$Ti=$Gf?"&".http_build_query($Gf):"";foreach($Mg
+as$u=>$X)echo" <a href='",h(ME),"$u=",urlencode($Q),($u=="edit"?$Ti:""),"'",bold(isset($_GET[$u])),">",icon($X[1]),"$X[0]</a>";echo
+doc_link([DIALECT=>Driver::get()->tableHelp($Q,$bg)],icon("help").lang(38)),"\n";}function
+formatSelectQuery($I,$tl,$Vd=false){$Il=support("sql");$_n=!$Vd?Driver::get()->warnings():null;if($Il)$I
+.=";";$Ll=DIALECT=="elastic"||DIALECT=="mongo"?"json":DIALECT;$K="<pre><code class='jush-$Ll'>".h(str_replace("\n"," ",$I))."</code></pre>\n";$K
+.="<p class='links'>";if($Il)$K
+.="<a href='".h(ME)."sql=".urlencode($I)."'>".icon("edit").lang(39)."</a>";if($_n)$K
+.="<a href='#warnings' class='toggle'>".lang(40).icon_chevron_down()."</a>";$K
+.=" <span class='time'>(".format_time($tl).")</span>";$K
+.="</p>\n";if($_n){$K
+.=script("initToggles(qsl('p'));");$K
+.="<div id='warnings' class='warnings hidden'>\n$_n\n</div>\n";}return$K;}function
+formatMessageQuery($I,$qm,$Vd=false){restart_session();$ff=&get_session("queries");if(!isset($ff[$_GET["db"]]))$ff[$_GET["db"]]=[];if(strlen($I)>1e6)$I=preg_replace('~[\x80-\xFF]+$~','',substr($I,0,1e6))."\n…";$ff[$_GET["db"]][]=[$I,time(),$qm];$Il=support("sql");$_n=!$Vd?Driver::get()->warnings():null;$ol="sql-".count($ff[$_GET["db"]]);$An="warnings-".count($ff[$_GET["db"]]);$K=" ";if($_n)$K
+.="<a href='#$An' class='toggle'>".lang(40).icon_chevron_down()."</a>, ";$Lj=support("sql")?lang(41):lang(42);$K
+.="<a href='#$ol' class='toggle'>$Lj".icon_chevron_down()."</a>";$K
+.=" <span class='time'>".@date("H:i:s")."</span>\n";if($_n)$K
+.="<div id='$An' class='warnings hidden'>\n$_n</div>\n";$K
+.="<div id='$ol' class='hidden'>\n";$Ll=DIALECT=="elastic"||DIALECT=="mongo"?"json":DIALECT;$K
+.="<pre><code class='jush-$Ll'>".truncate_utf8($I,1000)."</code></pre>\n";$K
+.="<p class='links'>";if($Il)$K
+.="<a href='".h(str_replace("db=".urlencode(DB),"db=".urlencode($_GET["db"]),ME).'sql=&history='.(count($ff[$_GET["db"]])-1))."'>".icon("edit").lang(39)."</a>";if($qm)$K
+.=" <span class='time'>($qm)</span>";$K
+.="</p>\n";$K
+.="</div>\n";return$K;}function
+formatSqlCommandQuery($I){if(preg_match('~^DELIMITER\s~i',$I))return"";return
+truncate_utf8($I,1000);}function
 getTableDescriptionFieldName($Q){return"";}function
-fillForeignDescriptions(array$L,array$de){return$L;}function
-formatSelectionValue($X,$w,$j,$Zh){if($X===null)$pl="<i>NULL</i>";elseif(!$j)$pl=$X;elseif(preg_match("~char|binary|boolean~",$j["type"])&&!preg_match("~var~",$j["type"]))$pl="<code>$X</code>";elseif(is_blob($j)&&!is_utf8($X))$pl="<i>".lang(42,strlen($Zh))."</i>";elseif($this->admin->detectJson($j["full_type"],$Zh))$pl="<code class='jush-json'>$X</code>";else$pl=$X;if($w)$pl="<a href='".h($w)."'".(is_web_url($w)?target_blank():"").">$pl</a>";return$pl;}function
-formatFieldValue($Y,array$j){return$Y;}function
-printTableStructure(array$k){echo"<div class='scrollable'>\n","<table class='nowrap'>\n","<thead><tr>","<th>",lang(43),"</th>","<td>",lang(44),"</td>","<td>",lang(45),"</td>";if(support("comment"))echo"<td>",lang(46),"</td>";echo"</tr></thead>\n";$im=Driver::get()->getUserTypes();foreach($k
-as$j){echo"<tr>","<th>",h($j["field"]),"</th>","<td>";$U=h($j["full_type"]);if(in_array($U,$im))echo"<a href='".h(ME.'type='.urlencode($U))."'>$U</a>";else
-echo$U;if($j["null"])echo" <i>NULL</i>";if($j["auto_increment"])echo" <i>".lang(47)."</i>";$h=h($j["default"]);if(isset($j["default"]))echo" <span title='".lang(48)."'>[<b>",$j["generated"]?"<code class='jush-".DIALECT."'>$h</code>":$h,"</b>]</span>";echo"</td>","<td>",h($j["collation"]),"</td>";if(support("comment"))echo"<td>",$this->admin->formatComment($j["comment"]),"</td>";echo"\n";}echo"</table>\n","</div>\n";}function
-printTablePartitions(array$li){$nk=isset($li["partition_names"]);echo"<p>","<code class='jush-".DIALECT."'>BY {$li["partition_by"]} ({$li["partition"]})</code>";if(!$nk&&isset($li["partitions"]))echo" ".lang(49).": ".h($li["partitions"]);echo"</p>";if($nk){echo"<table>\n","<thead><tr><th>".lang(50)."</th><td>".lang(51)."</td></tr></thead>\n";foreach($li["partition_names"]as$t=>$A){echo"<tr><th>";if(DIALECT=="pgsql")echo"<a href='",h(ME."table=".urlencode($A)),"'>";echo
-h($A);if(DIALECT=="pgsql")echo"</a>";echo"</th><td>".h($li["partition_values"][$t])."\n";}echo"</table>\n";}}function
+fillForeignDescriptions(array$M,array$se){return$M;}function
+formatSelectionValue($X,$x,$k,$Li){if($X===null)$km="<i>NULL</i>";elseif(!$k)$km=$X;elseif(preg_match("~char|binary|boolean~",$k["type"])&&!preg_match("~var~",$k["type"]))$km="<code>$X</code>";elseif(is_blob($k)&&!is_utf8($X))$km="<i>".lang(43,strlen($Li))."</i>";elseif($this->admin->detectJson($k["full_type"],$Li))$km="<code class='jush-json'>$X</code>";else$km=$X;if($x)$km="<a href='".h($x)."'".(is_web_url($x)?target_blank():"").">$km</a>";return$km;}function
+formatFieldValue($Y,array$k){return$Y;}function
+printTableStructure(array$l){echo"<div class='scrollable'>\n","<table class='nowrap'>\n","<thead><tr>","<th>",lang(44),"</th>","<td>",lang(45)," <span class='note'>[".lang(46)."]</span></td>","<td>",lang(47),"</td>";if(support("comment"))echo"<td>",lang(48),"</td>";echo"</tr></thead>\n";$in=Driver::get()->getUserTypes();foreach($l
+as$k){echo"<tr>","<th>",h($k["field"]),"</th>","<td>";$U=h($k["full_type"]);if(in_array($U,$in))echo"<a href='".h(ME.'type='.urlencode($U))."'>$U</a>";else
+echo$U;if($k["null"])echo" <i>NULL</i>";if($k["auto_increment"])echo" <i>".lang(49)."</i>";if(isset($k["default"])){if($k["generated"])echo" <i>AS</i> <code class='jush-".DIALECT."'>".h(parenthesize_expression($k["default"]))."</code>"," <i>".h($k["generated"])."</i>";else
+echo" [<strong>".h($k["default"])."</strong>]";}echo"</td>","<td>",h($k["collation"]),"</td>";if(support("comment"))echo"<td>",$this->admin->formatComment($k["comment"]),"</td>";echo"\n";}echo"</table>\n","</div>\n";}function
+printTablePartitions(array$Yi){$bl=isset($Yi["partition_names"]);echo"<p>","<code class='jush-".DIALECT."'>BY ".h($Yi["partition_by"])." (".h($Yi["partition"]).")</code>";if(!$bl&&isset($Yi["partitions"]))echo" ".lang(50).": ".h($Yi["partitions"]);echo"</p>";if($bl){echo"<table>\n","<thead><tr><th>".lang(51)."</th><td>".lang(52)."</td></tr></thead>\n";foreach($Yi["partition_names"]as$u=>$A){echo"<tr><th>";if(DIALECT=="pgsql")echo"<a href='",h(ME."table=".urlencode($A)),"'>";echo
+h($A);if(DIALECT=="pgsql")echo"</a>";echo"</th><td>".h($Yi["partition_values"][$u])."\n";}echo"</table>\n";}}function
 printRelatedTables(array$S){echo"<ul class='links'>\n";foreach($S
-as$K){$w=preg_replace('~ns=[^&]*~',"ns=".urlencode($K["ns"]),ME);echo"<li><a href='",h($w."table=".urlencode($K["table"])),"'>",icon("structure");if($K["ns"]!=$_GET["ns"])echo"<b>".h($K["ns"])."</b>.";echo
-h($K["table"]),"</a>";}echo"</ul>\n";}function
-printTableIndexes(array$s,array$Wk){$tc=first(Driver::get()->getIndexAlgorithms($Wk));$ji=false;foreach($s
-as$r){if(isset($r["partial"])?$r["partial"]:false){$ji=true;break;}}echo"<table>\n","<thead><tr>","<th>",lang(44),"</th>","<td>",lang(52)," (",lang(53),")</td>";if($ji)echo"<td>",lang(54),"</td>";echo"</tr></thead>\n";foreach($s
-as$A=>$r){ksort($r["columns"]);$Oi=[];foreach($r["columns"]as$t=>$X)$Oi[]="<i>".h($X)."</i>".($r["lengths"][$t]?"(".h($r["lengths"][$t]).")":"").($r["descs"][$t]?" DESC":"");echo"<tr title='",h($A),"'>","<th>",h($r["type"]);if(isset($r['algorithm'])&&$r['algorithm']!=$tc)echo" (",h($r['algorithm']),")";echo"</th>","<td>",implode(", ",$Oi),"</td>";if($ji){echo"<td>";if($r['partial'])echo"<code class='jush-",DIALECT,"'>WHERE ",h($r['partial']),"</code>";echo"</td>";}echo"</tr>\n";}echo"</table>\n";}function
-printSelectionColumns(array$M,array$c){print_fieldset_start("select",lang(55),"columns",(bool)$M,true);$M[""]=[];$p=0;foreach($M
-as$t=>$X){$X=isset($_GET["columns"][$t])?$_GET["columns"][$t]:[];$b=select_input("name='columns[$p][col]'",$c,isset($X["col"])?$X["col"]:null,$t!==""?"selectFieldChange":"selectAddRow");echo"<div ",($t!=""?"":"class='no-sort'"),">",icon("handle","handle jsonly");if(Driver::get()->getFunctions()||Driver::get()->getGrouping())echo
-html_select("columns[$p][fun]",[-1=>""]+array_filter([lang(56)=>Driver::get()->getFunctions(),lang(57)=>Driver::get()->getGrouping()]),isset($X["fun"])?$X["fun"]:null),help_script_command("value && value.replace(/ |\$/, '(') + ')'",true),script("qsl('select').onchange = (event) => { ".($t!==""?"":" qsl('select, input:not(.remove)', event.target.parentNode).onchange();")." };",""),"($b)";else
-echo$b;echo" <button class='button light remove jsonly' title='",lang(58),"'>",icon_solo("remove"),"</button>",script("qsl('#fieldset-select .remove').onclick = selectRemoveRow;",""),"</div>\n";$p++;}print_fieldset_end("select",true);}function
-printSelectionSearch(array$Z,array$c,array$s){print_fieldset_start("search",lang(59),"search",(bool)$Z);foreach($s
-as$p=>$r){if($r["type"]=="FULLTEXT"){echo"<div>(<i>".implode("</i>, <i>",array_map('AdminNeo\h',$r["columns"]))."</i>) AGAINST","<input type='text' class='input' name='fulltext[$p]' value='".h(isset($_GET["fulltext"][$p])?$_GET["fulltext"][$p]:null)."'>",script("qsl('input').oninput = selectFieldChange;","");if(DIALECT=='sql')echo
-checkbox("boolean[$p]",1,isset($_GET["boolean"][$p]),"BOOL");echo"</div>\n";}}$mb="this.parentNode.firstChild.onchange();";foreach(array_merge((array)$_GET["where"],[[]])as$p=>$X){if(!$X||("$X[col]$X[val]"!=""&&in_array($X["op"],$this->getOperators())))echo"<div>",select_input(" name='where[$p][col]'",$c,$X["col"],($X?"selectFieldChange":"selectAddRow"),"(".lang(60).")"),html_select("where[$p][op]",$this->getOperators(),$X["op"],$mb),"<input type='text' class='input' name='where[$p][val]' value='".h($X["val"])."'>",script("mixin(qsl('input'), {oninput: function () { $mb }, onkeydown: selectSearchKeydown});","")," <button class='button light remove jsonly' title='".lang(58)."'>",icon_solo("remove"),"</button>",script('qsl("#fieldset-search .remove").onclick = selectRemoveRow;',""),"</div>\n";}print_fieldset_end("search");}function
-printSelectionOrder(array$D,array$c,array$s){print_fieldset_start("sort",lang(61),"sort",(bool)$D,true);$_GET["order"][""]="";$p=0;foreach((array)$_GET["order"]as$t=>$X){if($t!=""&&$X=="")continue;echo"<div ",($t!=""?"":"class='no-sort'"),">",icon("handle","handle jsonly"),select_input("name='order[$p]'",$c,$X,$t!==""?"selectFieldChange":"selectAddRow")," ",checkbox("desc[$p]",1,isset($_GET["desc"][$t]),lang(62))," <button class='button light remove jsonly' title='",lang(58),"'>",icon_solo("remove"),"</button>",script('qsl("#fieldset-sort .remove").onclick = selectRemoveRow;',""),"</div>\n";$p++;}print_fieldset_end("sort",true);}function
-printSelectionLimit($v){echo"<fieldset><legend>".lang(63)."</legend><div class='fieldset-content'>","<input type='number' name='limit' class='input size' value='$v'>",script("qsl('input').oninput = selectFieldChange;",""),"</div></fieldset>\n";}function
-printSelectionLength($ql){if($ql!==null)echo"<fieldset><legend>".lang(64)."</legend><div class='fieldset-content'>","<input type='number' name='text_length' class='input size' value='".h($ql)."'>","</div></fieldset>\n";}function
-printSelectionAction(array$s){echo"<fieldset><legend>".lang(65)."</legend><div class='fieldset-content'>","<input type='submit' class='button' value='".lang(55)."'>"," <span id='noindex' title='".lang(66)."'></span>","<script".nonce().">\n";$c=new
-stdClass();foreach($s
-as$r){$ic=reset($r["columns"]);if($r["type"]!="FULLTEXT"&&$ic)$c->$ic=null;}echo"const indexColumns = ".json_encode($c,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG).";\n","selectFieldChange.call(gid('form')['select']);\n","</script>\n","</div></fieldset>\n";}function
-processSelectionColumns(array$c,array$s){$M=[];$xe=[];foreach((array)$_GET["columns"]as$t=>$X){if($X["fun"]=="count"||($X["col"]!=""&&(!$X["fun"]||in_array($X["fun"],Driver::get()->getFunctions())||in_array($X["fun"],Driver::get()->getGrouping())))){$M[$t]=apply_sql_function($X["fun"],($X["col"]!=""?idf_escape($X["col"]):"*"));if(!in_array($X["fun"],Driver::get()->getGrouping()))$xe[]=$M[$t];}}return[$M,$xe];}function
-processSelectionSearch(array$k,array$s){$J=[];foreach($s
-as$p=>$r){if($r["type"]=="FULLTEXT"&&isset($_GET["fulltext"])&&$_GET["fulltext"][$p]!="")$J[]="MATCH (".implode(", ",array_map('AdminNeo\idf_escape',$r["columns"])).") AGAINST (".q($_GET["fulltext"][$p]).(isset($_GET["boolean"][$p])?" IN BOOLEAN MODE":"").")";}foreach((array)$_GET["where"]as$Z){$_b=$Z["col"];$Eh=$Z["op"];$X=$Z["val"];if("$_b$X"!=""&&in_array($Eh,$this->getOperators())){$Rb=[];foreach(($_b!=""?[$_b=>$k[$_b]]:$k)as$A=>$j){$Ki="";$Qb=" $Eh";$uh=DIALECT=="pgsql"&&$Eh=="="&&$j["type"]=="oid";if($uh)$Qb
-.=" ".$this->admin->processFieldInput($j,$X)."::regproc";elseif(preg_match('~IN$~',$Eh)){$Ze=process_length($X);$Qb
-.=" ".($Ze!=""?$Ze:"(NULL)");}elseif($Eh=="SQL")$Qb=" $X";elseif(preg_match('~^(I?LIKE) %%$~',$Eh,$y))$Qb=" $y[1] ".$this->admin->processFieldInput($j,"%$X%");elseif($Eh=="FIND_IN_SET"){$Ki="$Eh(".q($X).", ";$Qb=")";}elseif(!preg_match('~NULL$~',$Eh))$Qb
-.=" ".$this->admin->processFieldInput($j,$X);if($_b!=""||(isset($j["privileges"]["where"])&&(preg_match('~^[-\d.'.(preg_match('~IN$~',$Eh)?',':'').']+$~',$X)||!preg_match('~'.number_type().'|bit~',$j["type"]))&&(!preg_match("~[\x80-\xFF]~",$X)||preg_match('~char|text|enum|set~',$j["type"]))&&(!preg_match('~date|timestamp~',$j["type"])||preg_match('~^\d+-\d+-\d+~',$X))&&(!preg_match('~^elastic~',DRIVER)||$j["type"]!="boolean"||preg_match('~true|false~',$X))&&(!preg_match('~^elastic~',DRIVER)||strpos($Eh,"regexp")===false||preg_match('~text|keyword~',$j["type"])))){if($uh)$Rb[]=$Ki.idf_escape($A).$Qb;else$Rb[]=$Ki.Driver::get()->convertSearch(idf_escape($A),$Z,$j).$Qb;}}if(count($Rb)==1)$J[]=$Rb[0];elseif($Rb)$J[]="(".implode(" OR ",$Rb).")";else$J[]="1 = 0";}}return$J;}function
-processSelectionOrder(array$k,array$s){$J=[];foreach((array)$_GET["order"]as$t=>$X){if($X!="")$J[]=(preg_match('~^((COUNT\(DISTINCT |[A-Z0-9_]+\()(`(?:[^`]|``)+`|"(?:[^"]|"")+")\)|COUNT\(\*\))$~',$X)?$X:idf_escape($X)).(isset($_GET["desc"][$t])?" DESC":"");}return$J;}function
+as$L){$x=preg_replace('~ns=[^&]*~',"ns=".urlencode($L["ns"]),ME);echo"<li><a href='",h($x."table=".urlencode($L["table"])),"'>",icon("structure");if($L["ns"]!=$_GET["ns"])echo"<b>".h($L["ns"])."</b>.";echo
+h($L["table"]),"</a>";}echo"</ul>\n";}function
+printTableIndexes(array$t,array$Rl){$Bc=first(Driver::get()->getIndexAlgorithms($Rl));$Wi=false;foreach($t
+as$s){if(isset($s["partial"])?$s["partial"]:false){$Wi=true;break;}}echo"<table>\n","<thead><tr>","<th>",lang(45),"</th>","<td>",lang(53)," <span class='note'>(",lang(54),")</span></td>";if($Wi)echo"<td>",lang(55),"</td>";echo"</tr></thead>\n";foreach($t
+as$A=>$s){ksort($s["columns"]);$Bj=[];foreach($s["columns"]as$u=>$X)$Bj[]="<i>".h($X)."</i>".($s["lengths"][$u]?"(".h($s["lengths"][$u]).")":"").($s["descs"][$u]?" DESC":"");echo"<tr title='",h($A),"'>","<th>",h($s["type"]);if(isset($s['algorithm'])&&$s['algorithm']!=$Bc)echo" (",h($s['algorithm']),")";echo"</th>","<td>",implode(", ",$Bj),"</td>";if($Wi){echo"<td>";if($s['partial'])echo"<code class='jush-",DIALECT,"'>WHERE ",h($s['partial']),"</code>";echo"</td>";}echo"</tr>\n";}echo"</table>\n";}function
+printSelectionColumns(array$N,array$c){print_fieldset_start("select",lang(56),"columns",(bool)$N,true);$N[""]=[];$q=0;foreach($N
+as$u=>$X){$X=isset($_GET["columns"][$u])?$_GET["columns"][$u]:[];$b=select_input("name='columns[$q][col]'",$c,isset($X["col"])?$X["col"]:null,$u!==""?"selectFieldChange":"selectAddRow");echo"<div ",($u!=""?"":"class='no-sort'"),">",icon("handle","handle jsonly");if(Driver::get()->getFunctions()||Driver::get()->getGrouping())echo
+html_select("columns[$q][fun]",[-1=>""]+array_filter([lang(57)=>Driver::get()->getFunctions(),lang(58)=>Driver::get()->getGrouping()]),isset($X["fun"])?$X["fun"]:null),help_script_command("value && value.replace(/ |\$/, '(') + ')'",true),script("qsl('select').onchange = (event) => { ".($u!==""?"":" qsl('select, input:not(.remove)', event.target.parentNode).onchange();")." };",""),"($b)";else
+echo$b;echo" <button class='button light remove jsonly' title='",lang(59),"'>",icon_solo("remove"),"</button>",script("qsl('#fieldset-select .remove').onclick = selectRemoveRow;",""),"</div>\n";$q++;}print_fieldset_end("select",true);}function
+printSelectionSearch(array$Z,array$c,array$t){print_fieldset_start("search",lang(60),"search",(bool)$Z);foreach($t
+as$q=>$s){if($s["type"]=="FULLTEXT"){echo"<div>(<i>".implode("</i>, <i>",array_map('AdminNeo\h',$s["columns"]))."</i>) AGAINST","<input type='text' class='input' name='fulltext[".h($q)."]' value='".h(isset($_GET["fulltext"][$q])?$_GET["fulltext"][$q]:null)."'>",script("qsl('input').oninput = selectFieldChange;","");if(DIALECT=='sql')echo
+checkbox("boolean[$q]",1,isset($_GET["boolean"][$q]),"BOOL");echo"</div>\n";}}$ob="this.parentNode.firstChild.onchange();";foreach(array_merge(array_values((array)$_GET["where"]),[[]])as$q=>$X){if(!$X||("$X[col]$X[val]"!=""&&in_array($X["op"],$this->getOperators())))echo"<div>",select_input(" name='where[$q][col]'",$c,$X["col"],($X?"selectFieldChange":"selectAddRow"),"(".lang(61).")"),html_select("where[$q][op]",$this->getOperators(),$X["op"],$ob),"<input type='text' class='input' name='where[$q][val]' value='".h($X["val"])."'>",script("mixin(qsl('input'), {oninput: function () { $ob }, onkeydown: selectSearchKeydown});","")," <button class='button light remove jsonly' title='".lang(59)."'>",icon_solo("remove"),"</button>",script('qsl("#fieldset-search .remove").onclick = selectRemoveRow;',""),"</div>\n";}print_fieldset_end("search");}function
+printSelectionOrder(array$D,array$c,array$t){print_fieldset_start("sort",lang(62),"sort",(bool)$D,true);$_GET["order"][""]="";$q=0;foreach((array)$_GET["order"]as$u=>$X){if($u!=""&&$X=="")continue;echo"<div ",($u!=""?"":"class='no-sort'"),">",icon("handle","handle jsonly"),select_input("name='order[$q]'",$c,$X,$u!==""?"selectFieldChange":"selectAddRow")," ",checkbox("desc[$q]",1,isset($_GET["desc"][$u]),lang(63))," <button class='button light remove jsonly' title='",lang(59),"'>",icon_solo("remove"),"</button>",script('qsl("#fieldset-sort .remove").onclick = selectRemoveRow;',""),"</div>\n";$q++;}print_fieldset_end("sort",true);}function
+printSelectionLimit($w){echo"<fieldset><legend>".lang(64)."</legend><div class='fieldset-content'>","<input type='number' name='limit' class='input size' value='".h($w?:"")."'>",script("qsl('input').oninput = selectFieldChange;",""),"</div></fieldset>\n";}function
+printSelectionLength($lm){if($lm!==null)echo"<fieldset><legend>".lang(65)."</legend><div class='fieldset-content'>","<input type='number' name='text_length' class='input size' value='".h($lm)."'>","</div></fieldset>\n";}function
+printSelectionAction(array$t){echo"<fieldset><legend>".lang(66)."</legend><div class='fieldset-content'>","<input type='submit' class='button' value='".lang(56)."'>"," <span id='noindex' title='".lang(67)."'></span>","<script".nonce().">\n";$c=new
+stdClass();foreach($t
+as$s){$pc=reset($s["columns"]);if($s["type"]!="FULLTEXT"&&$pc)$c->$pc=null;}echo"const indexColumns = ".json_encode($c,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG).";\n","selectFieldChange.call(gid('form')['select']);\n","</script>\n","</div></fieldset>\n";}function
+processSelectionColumns(array$c,array$t){$N=[];$Ne=[];foreach((array)$_GET["columns"]as$u=>$X){if($X["fun"]=="count"||($X["col"]!=""&&(!$X["fun"]||in_array($X["fun"],Driver::get()->getFunctions())||in_array($X["fun"],Driver::get()->getGrouping())))){$N[$u]=apply_sql_function($X["fun"],($X["col"]!=""?idf_escape($X["col"]):"*"));if(!in_array($X["fun"],Driver::get()->getGrouping()))$Ne[]=$N[$u];}}return[$N,$Ne];}function
+processSelectionSearch(array$l,array$t){if(isset($_GET["where"]))$_GET["where"]=validate_search_conditions($_GET["where"]);$K=[];foreach($t
+as$q=>$s){if($s["type"]=="FULLTEXT"&&isset($_GET["fulltext"])&&$_GET["fulltext"][$q]!="")$K[]="MATCH (".implode(", ",array_map('AdminNeo\idf_escape',$s["columns"])).") AGAINST (".q($_GET["fulltext"][$q]).(isset($_GET["boolean"][$q])?" IN BOOLEAN MODE":"").")";}foreach((array)$_GET["where"]as$Z){$Cb=$Z["col"];$qi=$Z["op"];$X=$Z["val"];if("$Cb$X"!=""&&in_array($qi,$this->getOperators())){if($qi=="SQL"&&(!$_POST||!verify_token()))Connection::get()->setUntrusted(true);$Vb=[];$Kf='-?\d+';$B='-?(\d+(\.\d*)?|\.\d+)';$Rf=preg_match('~IN$~',$qi);$Lf="~^$Kf".($Rf?"(,$Kf)*":"")."$~";$ai="~^$B".($Rf?"(,$B)*":"")."$~";$xc='~^(\d+)-(\d+)-(\d+)([ T]([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(\s*(z|utc|[+-](0?\d|1[0-5])(:?[0-5]\d)?))?)?$~i';foreach(($Cb!=""?[$Cb=>isset($l[$Cb])?$l[$Cb]:[]]:$l)as$A=>$k){$yj="";$Tb=" $qi";$Sf=preg_match('~'.number_type().(DIALECT=="pgsql"?"":'|bit').'~',$k["type"])&&!preg_match('~\[~',$k["full_type"]);$fi=DIALECT=="pgsql"&&$qi=="="&&$k["type"]=="oid";if($fi)$Tb
+.=" ".$this->admin->processFieldInput($k,$X)."::regproc";elseif($Rf){$Tf=$Sf&&!(DIALECT=="pgsql"&&$k["type"]=="money");$tf=[];foreach(parse_search_list($X)as$Y)$tf[]=$Tf&&preg_match("~^$B$~",$Y)?$Y:q($Y);$Tb
+.=" (".($tf?implode(", ",$tf):"NULL").")";}elseif($qi=="SQL")$Tb=" $X";elseif(preg_match('~^(I?LIKE) %%$~',$qi,$z))$Tb=" $z[1] ".$this->admin->processFieldInput($k,"%$X%");elseif($qi=="FIND_IN_SET"){$yj="$qi(".q($X).", ";$Tb=")";}elseif(!preg_match('~NULL$~',$qi))$Tb
+.=" ".$this->admin->processFieldInput($k,$X);if($Cb!=""||(isset($k["privileges"]["where"])&&(preg_match(preg_match('~^'.int_type().'$~',$k["type"])?$Lf:$ai,$X)||!$Sf)&&(!preg_match("~[\x80-\xFF]~",$X)||preg_match('~char|text|enum|set|keyword~',$k["type"]))&&(!preg_match('~date|timestamp~',$k["type"])||(preg_match($xc,$X,$z)&&checkdate((int)$z[2],(int)$z[3],(int)$z[1])))&&Driver::get()->isSearchable($Z,$k)&&(!preg_match('~^elastic~',DRIVER)||$k["type"]!="boolean"||preg_match('~^(true|false)$~i',$X))&&(!preg_match('~^elastic~',DRIVER)||strpos($qi,"regexp")===false||preg_match('~text|keyword~',$k["type"]))&&(!preg_match('~^elastic~',DRIVER)||!preg_match('~^((unsigned_)?long|short|byte)$~',$k["type"])||preg_match('~^-?\d+$~',$X)))){if($fi)$Vb[]=$yj.idf_escape($A).$Tb;else$Vb[]=$yj.Driver::get()->convertSearch(idf_escape($A),$Z,$k).$Tb;}}if(count($Vb)==1)$K[]=$Vb[0];elseif($Vb)$K[]="(".implode(" OR ",$Vb).")";else$K[]="1 = 0";}}return$K;}function
+processSelectionOrder(array$l,array$t){$K=[];$Ed=(DIALECT=="clickhouse"?'\\\\':'');$p='~^((COUNT\(DISTINCT |[A-Z0-9_]+\()(`(?:[^`'.$Ed.']|``)+`|"(?:[^"'.$Ed.']|"")+")\)|COUNT\(\*\))$~';foreach((array)$_GET["order"]as$u=>$X){if($X!="")$K[]=(preg_match($p,$X)?$X:idf_escape($X)).(isset($_GET["desc"][$u])?" DESC".(DIALECT=="pgsql"&&(isset($l[$X]["null"])?$l[$X]["null"]:null)?" NULLS LAST":""):"");}return$K;}function
 processSelectionLength(){return
 isset($_GET["text_length"])?$_GET["text_length"]:"100";}function
-getFieldFunctions(array$j){$J=($j["null"]?"NULL/":"");$Zl=isset($_GET["select"])||where($_GET);foreach([Driver::get()->getInsertFunctions(),Driver::get()->getEditFunctions()]as$t=>$pe){if(!$t||(!isset($_GET["call"])&&$Zl)){foreach($pe
-as$vi=>$X){if(!$vi||preg_match("~$vi~",$j["type"]))$J
-.="/$X";}}if($t&&$pe&&!preg_match('~enum|set|bool~',$j["type"])&&!is_blob($j))$J
-.="/SQL";}if($j["auto_increment"]&&!$Zl)$J=lang(47);return
-explode("/",$J);}function
-getFieldInput($Q,array$j,$Ma,$Y,$o){return"";}function
-processFieldInput(array$j,$Y,$o=""){if($o=="SQL")return$Y;if(isset($j["full_type"]))$this->admin->detectJson($j["full_type"],$Y,false);$A=$j["field"];$J=q($Y);if(preg_match('~^(now|getdate|uuid)$~',$o))$J="$o()";elseif(preg_match('~^current_(date|timestamp)$~',$o))$J=$o;elseif(preg_match('~^([+-]|\|\|)$~',$o))$J=idf_escape($A)." $o $J";elseif(preg_match('~^[+-] interval$~',$o))$J=idf_escape($A)." $o ".(preg_match("~^(\\d+|'[0-9.: -]') [A-Z_]+\$~i",$Y)&&DIALECT!="pgsql"?$Y:$J);elseif(preg_match('~^(addtime|subtime|concat)$~',$o))$J="$o(".idf_escape($A).", $J)";elseif(preg_match('~^(md5|sha1|password|encrypt)$~',$o))$J="$o($J)";elseif($j["type"]=="boolean"&&DIALECT=="elastic")$J=$J=="0"?"false":"true";return
-unconvert_field($j,$J);}function
-getDumpOutputs(){$ci=['file'=>lang(67),'text'=>lang(68),];if(function_exists('gzencode'))$ci['gz']='gzip';return$ci;}function
-getDumpFormats(){return(support("dump")?['sql'=>'SQL']:[])+['csv'=>'CSV,','csv;'=>'CSV;','tsv'=>'TSV'];}function
-sendDumpHeaders($Ue,$Vg=false){$bi=$_POST["output"];$Cd=(str_contains($_POST["format"],"sql")?"sql":($Vg?"tar":"csv"));if($bi=="gz"){header("Content-Type: application/x-gzip");ob_start(function($Ek){return
-gzencode($Ek);},1e6);}elseif($Cd=="tar")header("Content-Type: application/x-tar");elseif($Cd=="sql"||$bi=="text")header("Content-Type: text/plain; charset=utf-8");else
-header("Content-Type: text/csv; charset=utf-8");return$Cd;}function
-dumpTable($Q,$Hk,$tm=0){if($_POST["format"]!="sql"){echo"\xef\xbb\xbf";if($Hk)dump_csv(array_keys(fields($Q)));}else{if($tm==2){$k=[];foreach(fields($Q)as$A=>$j)$k[]=idf_escape($A)." $j[full_type]";$cc="CREATE TABLE ".table($Q)." (".implode(", ",$k).")";}else$cc=create_sql($Q,$_POST["auto_increment"],$Hk);set_utf8mb4($cc);if($Hk&&$cc){if($Hk=="DROP+CREATE"||$tm==1)echo"DROP ".($tm==2?"VIEW":"TABLE")." IF EXISTS ".table($Q).";\n";if($tm==1)$cc=remove_definer($cc);echo"$cc;\n\n";}}}function
-dumpData($Q,$Hk,$H){if($Hk){$xg=(DIALECT=="sqlite"?0:1048576);$k=[];$Ve=false;if($_POST["format"]=="sql"){if($Hk=="TRUNCATE+INSERT")echo
-truncate_sql($Q).";\n";$k=fields($Q);if(DIALECT=="mssql"){foreach($k
-as$j){if($j["auto_increment"]){echo"SET IDENTITY_INSERT ".table($Q)." ON;\n";$Ve=true;break;}}}}$I=Connection::get()->query($H,1);if($I){$kf="";$eb="";$Jf=[];$re=[];$Kk="";$bc=0;while($K=($Q!=''?$I->fetchAssoc():$I->fetchRow())){if(!$Jf){$nm=[];foreach($K
-as$X){$j=$I->fetchField();if(!empty($k[$j->name]['generated'])){$re[$j->name]=true;continue;}$Jf[]=$j->name;$t=idf_escape($j->name);$nm[]="$t = VALUES($t)";}$Kk=($Hk=="INSERT+UPDATE"?"\nON DUPLICATE KEY UPDATE ".implode(", ",$nm):"").";\n";}if($_POST["format"]!="sql"){if($Hk=="table"){dump_csv($Jf);$Hk="INSERT";}dump_csv($K);}else{if(!$kf)$kf="INSERT INTO ".table($Q)." (".implode(", ",array_map('AdminNeo\idf_escape',$Jf)).") VALUES";foreach($K
-as$t=>$X){if(isset($re[$t])){unset($K[$t]);continue;}$j=$k[$t];$K[$t]=($X===null?"NULL":($X===false?0:unconvert_field($j,preg_match(number_type(),$j["type"])&&!preg_match('~\[~',$j["full_type"])&&is_numeric($X)?$X:(!is_blob($j)||is_utf8($X)?q($X):Driver::get()->quoteBinary($X)))));}$Dj=($xg?"\n":" ")."(".implode(",\t",$K).")";if(!$eb)$eb=$kf.$Dj;elseif(DIALECT=="mssql"?$bc%1000!=0:strlen($eb)+4+strlen($Dj)+strlen($Kk)<$xg)$eb
-.=",$Dj";else{echo$eb.$Kk;$eb=$kf.$Dj;}}$bc++;}if($eb)echo$eb.$Kk;}elseif($_POST["format"]=="sql")echo"-- ".str_replace("\n"," ",Connection::get()->getError())."\n";if($Ve)echo"SET IDENTITY_INSERT ".table($Q)." OFF;\n";}}function
+getFieldFunctions(array$k){$K=($k["null"]?"NULL/":"");$Ym=isset($_GET["select"])||where($_GET);foreach([Driver::get()->getInsertFunctions(),Driver::get()->getEditFunctions()]as$u=>$Fe){if(!$u||(!isset($_GET["call"])&&$Ym)){foreach($Fe
+as$ij=>$X){if(!$ij||preg_match("~$ij~",$k["type"]))$K
+.="/$X";}}if($u&&$Fe&&!preg_match('~enum|set|bool~',$k["type"])&&!is_blob($k))$K
+.="/SQL";}if($k["auto_increment"]&&!$Ym)$K=lang(49);return
+explode("/",$K);}function
+getFieldInput($Q,array$k,$Na,$Y,$p){return"";}function
+processFieldInput(array$k,$Y,$p=""){if($p=="SQL")return$Y;$A=$k["field"];$K=q($Y);if(preg_match('~^(now|getdate|uuid)$~',$p))$K="$p()";elseif(preg_match('~^current_(date|timestamp)$~',$p))$K=$p;elseif(preg_match('~^([+-]|\|\|)$~',$p))$K=idf_escape($A)." $p $K";elseif(preg_match('~^[+-] interval$~',$p))$K=idf_escape($A)." $p ".(preg_match("~^(\\d+|'[0-9.: -]') [A-Z_]+\$~i",$Y)&&DIALECT!="pgsql"?$Y:$K);elseif(preg_match('~^(addtime|subtime|concat)$~',$p))$K="$p(".idf_escape($A).", $K)";elseif(preg_match('~^(md5|sha1|password|encrypt)$~',$p))$K="$p($K)";elseif($k["type"]=="boolean"&&DIALECT=="elastic")$K=preg_match('~^(0|false)$~i',$Y)?"false":"true";return
+unconvert_field($k,$K);}function
+getDumpFormats(){return(support("dump")?['sql'=>'SQL']:[])+parent::getDumpFormats();}function
+sendDumpFormatHeaders($of,$Dh=false){$Rd=(str_contains($_POST["format"],"sql")?"sql":($Dh?"tar":"csv"));if($Rd=="tar")header("Content-Type: application/x-tar");elseif($Rd=="sql"||$_POST["output"]=="text")header("Content-Type: text/plain; charset=utf-8");else
+header("Content-Type: text/csv; charset=utf-8");return$Rd;}function
+getDumpOutputs(){$Pi=['file'=>lang(68),'text'=>lang(69),];if(function_exists('gzencode'))$Pi['gz']='gzip';return$Pi;}function
+sendDumpOutputHeaders($of,$Rd){if($_POST["output"]=="gz"){header("Content-Type: application/x-gzip");if(function_exists('deflate_init')){$cc=deflate_init(ZLIB_ENCODING_GZIP);ob_start(function($yl,$kj)use($cc){return
+deflate_add($cc,$yl,($kj&PHP_OUTPUT_HANDLER_END?ZLIB_FINISH:ZLIB_NO_FLUSH));},1e6);}else{ob_start(function($yl){return
+gzencode($yl);},1e6);}}}function
+dumpTable($Q,$Cl,$tn=0){if($_POST["format"]!="sql"){echo"\xef\xbb\xbf";if($Cl)dump_csv(array_keys(fields($Q)));}else{if($tn==2){$l=[];foreach(fields($Q)as$A=>$k)$l[]=idf_escape($A)." $k[full_type]";$e="CREATE TABLE ".table($Q)." (".implode(", ",$l).")";}else$e=create_sql($Q,$_POST["auto_increment"],$Cl);set_utf8mb4($e);if($Cl&&$e){if($Cl=="DROP+CREATE"||$tn==1)echo"DROP ".($tn==2?"VIEW":"TABLE")." IF EXISTS ".table($Q).";\n";if($tn==1)$e=remove_definer($e);echo"$e;\n\n";}}}function
+dumpData($Q,$Cl,$I){if($Cl){$dh=(DIALECT=="sqlite"?0:1048576);$l=[];$pf=false;if($_POST["format"]=="sql"){if($Cl=="TRUNCATE+INSERT")echo
+truncate_sql($Q).";\n";$l=fields($Q);if(DIALECT=="mssql"){foreach($l
+as$k){if($k["auto_increment"]){echo"SET IDENTITY_INSERT ".table($Q)." ON;\n";$pf=true;break;}}}}$J=Connection::get()->query($I,1);if($J){$Ef="";$gb="";$mg=[];$He=[];$Fl="";$jc=0;while($L=($Q!=''?$J->fetchAssoc():$J->fetchRow())){if(!$mg){$nn=[];foreach($L
+as$X){$k=$J->fetchField();if(!empty($l[$k->name]['generated'])){$He[$k->name]=true;continue;}$mg[]=$k->name;$u=idf_escape($k->name);$nn[]="$u = VALUES($u)";}$Fl=($Cl=="INSERT+UPDATE"?"\nON DUPLICATE KEY UPDATE ".implode(", ",$nn):"").";\n";}if($_POST["format"]!="sql"){if($Cl=="table"){dump_csv($mg);$Cl="INSERT";}dump_csv($L);}else{if(!$Ef)$Ef="INSERT INTO ".table($Q)." (".implode(", ",array_map('AdminNeo\idf_escape',$mg)).") VALUES";foreach($L
+as$u=>$X){if(isset($He[$u])){unset($L[$u]);continue;}$k=isset($l[$u])?$l[$u]:null;$L[$u]=($X===null?"NULL":($X===false?0:(!$k?(is_utf8($X)?q($X):Driver::get()->quoteBinary($X)):unconvert_field($k,preg_match(number_type(),$k["type"])&&!preg_match('~\[~',$k["full_type"])&&is_numeric($X)?$X:(!is_blob($k)||is_utf8($X)?q($X):Driver::get()->quoteBinary($X))))));}$sk=($dh?"\n":" ")."(".implode(",\t",$L).")";if(!$gb)$gb=$Ef.$sk;elseif(DIALECT=="mssql"?$jc%1000!=0:strlen($gb)+4+strlen($sk)+strlen($Fl)<$dh)$gb
+.=",$sk";else{echo$gb.$Fl;$gb=$Ef.$sk;}}$jc++;}if($gb)echo$gb.$Fl;}elseif($_POST["format"]=="sql")echo"-- ".str_replace("\n"," ",Connection::get()->getError())."\n";if($pf)echo"SET IDENTITY_INSERT ".table($Q)." OFF;\n";}}function
 getImportFilePath(){return"adminneo.sql";}function
-printDatabaseMenu(){echo"<p class='links top-links'>\n";$nh=isset($_GET["ns"])?$_GET["ns"]:null;if($nh==""&&support("database"))echo'<a href="',h(ME),'database=">',icon("edit"),lang(69),"</a>\n";if($nh!=""&&support("scheme"))echo"<a href='",h(ME),"scheme='>",icon("edit"),lang(70),"</a>\n";if($nh!=="")echo'<a href="',h(ME),'schema=">',icon("schema"),lang(71),"</a>\n";if(support("privileges"))echo"<a href='",h(ME),"privileges='>",icon("users"),lang(72),"</a>\n";echo"</p>\n";}function
-printNavigation($Pg){parent::printNavigation($Pg);if($Pg=="auth"){$bi="";foreach((array)$_SESSION["pwds"]as$pm=>$hk){foreach($hk
-as$N=>$jm){foreach($jm
-as$V=>$F){if($F!==null){$rc=$_SESSION["db"][$pm][$N][$V];foreach(($rc?array_keys($rc):[""])as$g){$ek=$this->admin->getServerName($N,false);$T=h(get_driver_name($pm,$N)).($V!=""||$ek!=""?" - ":"").h($V).($V!=""&&$ek!=""?"@":"").h($ek).($g!=""?h(" - $g"):"");$bi
-.="<li><a href='".h(auth_url($pm,$N,$V,$g))."' class='primary' title='$T'>$T</a></li>\n";}}}}}if($bi)echo"<nav id='logins'><menu>\n$bi</menu></nav>\n";}else{$this->admin->printDatabaseSwitcher($Pg);$va=[];if(DB==""||!$Pg){if(support("sql")){$va[]="<a href='".h(ME)."sql='".bold(isset($_GET["sql"])&&!isset($_GET["import"])).">".icon("command").lang(40)."</a>";$va[]="<a href='".h(ME)."import='".bold(isset($_GET["import"])).">".icon("import").lang(73)."</a>";}$va[]="<a href='".h(ME)."dump=".urlencode(isset($_GET["table"])?$_GET["table"]:$_GET["select"])."' id='dump'".bold(isset($_GET["dump"])).">".icon("export").lang(74)."</a>";}if(DB=="")$va[]='<a href="'.h(ME).'database="'.bold($_GET["database"]==="").">".icon("database-add").lang(75)."</a>\n";if(DB!=""&&$_GET["ns"]===""&&!$Pg)$va[]='<a href="'.h(ME).'scheme="'.bold($_GET["scheme"]==="").">".icon("database-add").lang(76)."</a>\n";if(DB!=""&&$_GET["ns"]!==""&&!$Pg)$va[]='<a href="'.h(ME).'create="'.bold($_GET["create"]==="").">".icon("table-add").lang(77)."</a>\n";if($va)echo"<p class='links'>".implode("\n",$va)."</p>";$S=[];if($_GET["ns"]!==""&&!$Pg&&DB!=""){Connection::get()->selectDatabase(DB);$S=table_status('',true);}if($_GET["ns"]!==""&&!$Pg&&DB!=""){if($S){$this->admin->printTablesFilter();$this->admin->printTableList($S);}else
-echo"<p class='message'>".lang(78)."</p>\n";}if(support("sql")||DIALECT=="elastic"||DIALECT=="mongo"){echo"<script".nonce().">\n";if(support("sql")&&$S){$jg=[];foreach($S
-as$Q=>$U)$jg[]=js_escape_re($Q);$Vk=support("table")&&!$this->config->isSelectionPreferred()?"table":"select";echo"window.jushLinks = { ".DIALECT.": {\n",js_escape_key(ME.$Vk.'=$&'),': /\b(?<!\$)('.implode('|',$jg).')(?!\$)\b/g';if(support('routine')){foreach(routines()as$K)echo",\n",js_escape_key(ME.'function='.urlencode($K["SPECIFIC_NAME"]).'&name=$&'),': /\b'.js_escape_re($K["ROUTINE_NAME"]).'(?=["`\]]?\()/g';}echo"\n}};\n";foreach(["bac","bra","sqlite_quo","mssql_bra"]as$X)echo"jushLinks.$X = jushLinks.".DIALECT.";\n";}if(DIALECT!="elastic"&&DIALECT!="mongo"&&$this->getConfig()->isSqlAutocompletionEnabled()&&(isset($_GET["sql"])||isset($_GET["trigger"])||isset($_GET["check"]))){$fl=array_fill_keys(array_keys($S),[]);foreach(Driver::get()->getAllFields()as$Q=>$k){foreach($k
-as$j)$fl[$Q][]=$j["field"];}echo"window.addEventListener('DOMContentLoaded', () => { autocompletion = jush.autocompleteSql('".idf_escape("")."', ".json_encode($fl,JSON_HEX_TAG)."); });\n";}echo"</script>\n";}echo
+printDatabaseMenu(){echo"<p class='links top-links'>\n";$Xh=isset($_GET["ns"])?$_GET["ns"]:null;if($Xh==""&&support("database"))echo'<a href="',h(ME),'database=">',icon("edit"),lang(70),"</a>\n";if($Xh!=""&&support("scheme"))echo"<a href='",h(ME),"scheme='>",icon("edit"),lang(71),"</a>\n";if($Xh!=="")echo'<a href="',h(ME),'schema=">',icon("schema"),lang(72),"</a>\n";if(support("privileges"))echo"<a href='",h(ME),"privileges='>",icon("users"),lang(73),"</a>\n";echo"</p>\n";}function
+printNavigation($xh){if($xh=="auth"){$Oi="";foreach((array)$_SESSION["pwds"]as$pn=>$Vk){foreach($Vk
+as$O=>$jn){foreach($jn
+as$V=>$F){if($F!==null){$_c=$_SESSION["db"][$pn][$O][$V];foreach(($_c?array_keys($_c):[""])as$h){$Sk=$this->admin->getServerName($O,false);$T=h(get_driver_name($pn,$O)).($V!=""||$Sk!=""?" - ":"").h($V).($V!=""&&$Sk!=""?"@":"").h($Sk).($h!=""?h(" - $h"):"");$Oi
+.="<li><a href='".h(auth_url($pn,$O,$V,$h))."' class='primary' title='$T'>$T</a></li>\n";}}}}}if($Oi)echo"<nav id='logins'><menu>\n$Oi</menu></nav>\n";}else{$this->admin->printDatabaseSwitcher($xh);$va=[];if(DB==""||!$xh){if(support("sql")){$va[]="<a href='".h(ME)."sql='".bold(isset($_GET["sql"])&&!isset($_GET["import"])).">".icon("command").lang(41)."</a>";$va[]="<a href='".h(ME)."import='".bold(isset($_GET["import"])).">".icon("import").lang(74)."</a>";}$va[]="<a href='".h(ME)."dump=".urlencode(isset($_GET["table"])?$_GET["table"]:$_GET["select"])."' id='dump'".bold(isset($_GET["dump"])).">".icon("export").lang(75)."</a>";}if(DB=="")$va[]='<a href="'.h(ME).'database="'.bold($_GET["database"]==="").">".icon("database-add").lang(76)."</a>\n";if(DB!=""&&$_GET["ns"]===""&&!$xh)$va[]='<a href="'.h(ME).'scheme="'.bold($_GET["scheme"]==="").">".icon("database-add").lang(77)."</a>\n";if(DB!=""&&$_GET["ns"]!==""&&!$xh)$va[]='<a href="'.h(ME).'create="'.bold($_GET["create"]==="").">".icon("table-add").lang(78)."</a>\n";if($va)echo"<p class='links'>".implode("\n",$va)."</p>";$S=[];if($_GET["ns"]!==""&&!$xh&&DB!=""){Connection::get()->selectDatabase(DB);$S=table_status('',true);}if($_GET["ns"]!==""&&!$xh&&DB!=""){if($S){$this->admin->printTablesFilter();$this->admin->printTableList($S);}else
+echo"<div id='tables'><p>".lang(79)."</p></div>\n";}elseif($_GET["ns"]!==""&&DB!="")echo"<div id='tables'></div>\n";if(support("sql")||DIALECT=="elastic"||DIALECT=="mongo"){echo"<script".nonce().">\n";if(support("sql")&&$S){$Mg=[];foreach($S
+as$Q=>$U)$Mg[]=js_escape_re($Q);$Ql=support("table")&&!$this->config->isSelectionPreferred()?"table":"select";echo"window.jushLinks = { ".DIALECT.": {\n",js_escape_key(ME.$Ql.'=$&'),': /\b(?<!\$)('.implode('|',$Mg).')(?!\$)\b/g';$pl=["sql","check","event","procedure","trigger","view","type","table","processlist"];if(support('routine')&&array_intersect_key($_GET,array_flip($pl))){foreach(routines()as$L)echo",\n",js_escape_key(ME.'function='.urlencode($L["SPECIFIC_NAME"]).'&name=$&'),': /\b'.js_escape_re($L["ROUTINE_NAME"]).'(?=["`\]]?\()/g';}echo"\n}};\n";foreach(["bac","bra","sqlite_quo","mssql_bra"]as$X)echo"jushLinks.$X = jushLinks.".DIALECT.";\n";}if(DIALECT!="elastic"&&DIALECT!="mongo"&&$this->getConfig()->isSqlAutocompletionEnabled()&&(isset($_GET["sql"])||isset($_GET["trigger"])||isset($_GET["check"]))){$am=array_fill_keys(array_keys($S),[]);foreach(Driver::get()->getAllFields()as$Q=>$l){foreach($l
+as$k)$am[$Q][]=$k["field"];}echo"window.addEventListener('DOMContentLoaded', () => { autocompletion = jush.autocompleteSql('".idf_escape("")."', ".json_encode($am,JSON_HEX_TAG)."); });\n";}echo"</script>\n";}echo
 script("let autocompletion;\nwindow.addEventListener('DOMContentLoaded', () => { initSyntaxHighlighting('".js_escape(doc_version())."', '".js_escape(Connection::get()->getFlavor())."', autocompletion); });");}}function
-printDatabaseSwitcher($Pg){$f=$this->admin->getDatabases();if(!$f&&DIALECT!="sqlite")return;echo"<div class='db-selector'><form action=''>";hidden_fields_get();echo"<div>";if($f)echo"<select id='database-select' name='db' title='",lang(30),"'>".optionlist([""=>"(".lang(79).")"]+$f,DB)."</select>".script("mixin(gid('database-select'), {onmousedown: dbMouseDown, onchange: dbChange});");else
-echo"<input id='database-select' class='input' name='db' value='".h(DB)."' title='",lang(30),"' autocapitalize='off'>\n";echo"<input type='submit' value='".lang(80)."' class='button ".($f?"hidden":"")."'>\n","</div>";foreach(["import","sql","schema","dump","privileges"]as$X){if(isset($_GET[$X])){echo
+printDatabaseSwitcher($xh){$g=$this->admin->getDatabases();if(!$g&&DIALECT!="sqlite")return;echo"<div class='db-selector'><form action=''>";hidden_fields_get();echo"<div>";if($g)echo"<select id='database-select' name='db' title='",lang(31),"'>".optionlist([""=>"(".lang(80).")"]+$g,DB)."</select>".script("mixin(gid('database-select'), {onmousedown: dbMouseDown, onchange: dbChange});");else
+echo"<input id='database-select' class='input' name='db' value='".h(DB)."' title='",lang(31),"' autocapitalize='off'>\n";echo"<input type='submit' value='".lang(81)."' class='button ".($g?"hidden":"")."'>\n","</div>";foreach(["import","sql","schema","dump","privileges"]as$X){if(isset($_GET[$X])){echo
 input_hidden($X);break;}}echo"</form></div>\n";}function
-printTableList(array$S){$Xc=$this->settings->isNavigationDual()||$this->settings->isNavigationHover();$Fg=($Xc?"class='dual".($this->settings->isNavigationHover()?" hover":"")."'":($this->settings->isNavigationReversed()?"class='reversed'":""));echo"<nav id='tables'><menu $Fg>";foreach($S
-as$Q=>$P){$Q="$Q";$A=$this->admin->getTableName($P);if($A==""||(isset($P["Partition"])?$P["Partition"]:false))continue;echo"<li>";$wa=in_array($Q,[$_GET["table"],$_GET["select"],$_GET["create"],$_GET["indexes"],$_GET["foreign"],$_GET["trigger"],$_GET["check"],$_GET["view"]]);$yb="primary".(is_view($P)?" view":"");$Ok=support("table")||support("indexes");$Sj=h(ME)."select=".urlencode($Q);$Xk=h(ME)."table=".urlencode($Q);if($this->settings->isSelectionPreferred()){if($this->settings->isNavigationReversed()&&$Ok)echo" <a href='$Xk' title='",lang(34),"' class='secondary'>",icon("structure"),"</a>";echo"<a href='$Sj'",bold($wa,$yb)," data-primary='true' title='$A'>$A</a>";if($Xc&&$Ok)echo" <a href='$Xk' title='",lang(34),"' class='secondary'>",icon_solo("structure"),"</a>";}else{if($this->settings->isNavigationReversed())echo" <a href='$Sj' title='",lang(33),"' class='secondary'>",icon("data"),"</a>";if($Ok)echo"<a href='$Xk'",bold($wa,$yb)," data-primary='true' title='$A'>$A</a>";else
-echo"<span data-primary='true'",bold($wa,$yb),">$A</span>";if($Xc)echo" <a href='$Sj' title='",lang(33),"' class='secondary'>",icon_solo("data"),"</a>";}echo"</li>\n";}echo"</menu></nav>\n",script("initTablesList(".json_encode($this->admin->getDatabase(),JSON_HEX_TAG).");");}function
-getSettingsRows($ze){$O=parent::getSettingsRows($ze);if($ze==1){$C=[""=>lang(14),Config::$NavigationSimple=>lang(81),Config::$NavigationDual=>lang(82),Config::$NavigationHover=>lang(83),Config::$NavigationReversed=>lang(84)];$h=$C[$this->config->getNavigationMode()];$C[""].=" ($h)";$O["navigationMode"]="<tr><th>".lang(85)."</th>"."<td>".html_radios("navigationMode",$C,($ra=$this->settings->getParameter("navigationMode"))!==null?$ra:"")."<span class='input-hint'>".lang(86)."</span>"."</td></tr>\n";$C=[""=>lang(14),0=>lang(34),1=>lang(33),];$h=$C[$this->config->isSelectionPreferred()?1:0];$C[""].=" ($h)";$O["preferSelection"]="<tr><th id='label-links'>".lang(87)."</th>"."<td>".html_select("preferSelection",$C,($ra=$this->settings->getParameter("preferSelection"))!==null?$ra:"","","label-links",true)."<span class='input-hint'>".lang(88)."</span>"."</td></tr>\n";}return$O;}function
-getForeignColumnInfo(array$de,$b){return
+printTableList(array$S){$jd=$this->settings->isNavigationDual()||$this->settings->isNavigationHover();$mh=($jd?"class='dual".($this->settings->isNavigationHover()?" hover":"")."'":($this->settings->isNavigationReversed()?"class='reversed'":""));echo"<nav id='tables'><div class='scroll-marker'></div><menu $mh>";foreach($S
+as$Q=>$vl){$Q="$Q";$A=$this->admin->getTableName($vl);if($A==""||(isset($vl["Partition"])?$vl["Partition"]:false))continue;echo"<li>";$wa=in_array($Q,[$_GET["table"],$_GET["select"],$_GET["create"],$_GET["indexes"],$_GET["foreign"],$_GET["trigger"],$_GET["check"],$_GET["view"]]);$Ab="primary".(is_view($vl)?" view":"");$Jl=support("table")||support("indexes");$Fk=h(ME)."select=".urlencode($Q);$Sl=h(ME)."table=".urlencode($Q);if($this->settings->isSelectionPreferred()){if($this->settings->isNavigationReversed()&&$Jl)echo" <a href='$Sl' title='",lang(35),"' class='secondary'>",icon("structure"),"</a>";echo"<a href='$Fk'",bold($wa,$Ab)," data-primary='true' title='$A'>$A</a>";if($jd&&$Jl)echo" <a href='$Sl' title='",lang(35),"' class='secondary'>",icon_solo("structure"),"</a>";}else{if($this->settings->isNavigationReversed())echo" <a href='$Fk' title='",lang(34),"' class='secondary'>",icon("data"),"</a>";if($Jl)echo"<a href='$Sl'",bold($wa,$Ab)," data-primary='true' title='$A'>$A</a>";else
+echo"<span data-primary='true'",bold($wa,$Ab),">$A</span>";if($jd)echo" <a href='$Fk' title='",lang(34),"' class='secondary'>",icon_solo("data"),"</a>";}echo"</li>\n";}echo"</menu></nav>\n",script("initTablesList(".json_encode($this->admin->getDatabase(),JSON_HEX_TAG).");");}function
+getSettingsRows($Pe){$P=parent::getSettingsRows($Pe);if($Pe==1){$C=[""=>lang(11),Config::$NavigationSimple=>lang(82),Config::$NavigationDual=>lang(83),Config::$NavigationHover=>lang(84),Config::$NavigationReversed=>lang(85)];$i=$C[$this->config->getNavigationMode()];$C[""].=" ($i)";$P["navigationMode"]="<tr><th>".lang(86)."</th>"."<td>".html_radios("navigationMode",$C,($ra=$this->settings->getParameter("navigationMode"))!==null?$ra:"")."<span class='input-hint'>".lang(87)."</span>"."</td></tr>\n";$C=[""=>lang(11),0=>lang(35),1=>lang(34),];$i=$C[$this->config->isSelectionPreferred()?1:0];$C[""].=" ($i)";$P["preferSelection"]="<tr><th id='label-links'>".lang(88)."</th>"."<td>".html_select("preferSelection",$C,($ra=$this->settings->getParameter("preferSelection"))!==null?$ra:"","","label-links",true)."<span class='input-hint'>".lang(89)."</span>"."</td></tr>\n";}return$P;}function
+getForeignColumnInfo(array$se,$b){return
 null;}}class
 TmpFile{private$handler;private$size;function
 __construct(){$this->handler=tmpfile();}function
 getSize(){return$this->size;}function
-write($Xb){if(!$this->handler)return;$this->size+=strlen($Xb);fwrite($this->handler,$Xb);}function
+write($bc){if(!$this->handler)return;$this->size+=strlen($bc);fwrite($this->handler,$bc);}function
 send(){if(!$this->handler)return;fseek($this->handler,0);fpassthru($this->handler);fclose($this->handler);}}function
-print_select_result(Result$I,$d=null,array$Th=[],$v=0){$jg=[];$s=[];$c=[];$ab=[];$Pl=[];$J=[];for($p=0;(!$v||$p<$v)&&($K=$I->fetchRow());$p++){if(!$p){echo"<div class='scrollable'>\n","<table class='nowrap'>\n","<thead><tr>";for($Cf=0;$Cf<count($K);$Cf++){$j=$I->fetchField();if(!$j){echo"<th></th>";continue;}$A=$j->name;$Sh=isset($j->orgtable)?$j->orgtable:"";$Rh=isset($j->orgname)?$j->orgname:$A;if(isset($j->table))$J[$j->table]=$Sh;if($Th&&DIALECT=="sql")$jg[$Cf]=($A=="table"?"table=":($A=="possible_keys"?"indexes=":null));elseif($Sh!=""){if(!isset($s[$Sh])){$s[$Sh]=[];foreach(indexes($Sh,$d)as$r){if($r["type"]=="PRIMARY"){$s[$Sh]=array_flip($r["columns"]);break;}}$c[$Sh]=$s[$Sh];}if(isset($c[$Sh][$Rh])){unset($c[$Sh][$Rh]);$s[$Sh][$Rh]=$Cf;$jg[$Cf]=$Sh;}}if($j->charsetnr==63)$ab[$Cf]=true;$Pl[$Cf]=$j->type;$T=trim(($Sh!=""?"$Sh.$Rh":($j->name!=$Rh?$Rh:""))." ".Driver::get()->getTypeName($j));echo"<th".($T!=""?" title='".h($T)."'":"").">".h($A).($Th?doc_link(['sql'=>"explain-output.html#explain_".strtolower($A),'mariadb'=>"reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/explain#columns-in-explain-...-select",]):"");}echo"</thead>\n";}echo"<tr>";foreach($K
-as$t=>$X){$w="";if(isset($jg[$t])&&!$c[$jg[$t]]){if($Th&&DIALECT=="sql"){$Q=$K[array_search("table=",$jg)];$w=ME.$jg[$t].urlencode($Th[$Q]!=""?$Th[$Q]:$Q);}else{$w=ME."edit=".urlencode($jg[$t]);foreach($s[$jg[$t]]as$_b=>$Cf)$w
-.="&where".urlencode("[".bracket_escape($_b)."]")."=".urlencode($K[$Cf]);}}$U=($ab[$t]?'blob':($Pl[$t]==254?'char':''));$j=['full_type'=>$U,'type'=>$U,];$X=select_value($X,$w,$j,null);$yb=$Pl[$t]<=9||$Pl[$t]==246?"class='number'":"";echo"<td $yb>$X</td>";}}if($p)echo"</table>\n</div>";else
-echo"<p class='message'>".lang(89);echo"\n";return$J;}function
-referencable_primary($Xj){$J=[];foreach(table_status('',true)as$Zk=>$Q){if($Zk!=$Xj&&fk_support($Q)){foreach(fields($Zk)as$j){if($j["primary"]){if($J[$Zk]){unset($J[$Zk]);break;}$J[$Zk]=$j;}}}}return$J;}function
-textarea($A,$Y,$L=10,$Fb=80){echo"<textarea name='".h($A)."' rows='$L' cols='$Fb' class='sqlarea jush-".DIALECT."' spellcheck='false' wrap='off'>";if(is_array($Y)){foreach($Y
+print_select_result(Result$J,$d=null,array$Fi=[],$w=0){$Mg=[];$t=[];$c=[];$cb=[];$Mm=[];$K=[];for($q=0;(!$w||$q<$w)&&($L=$J->fetchRow());$q++){if(!$q){echo"<div class='scrollable'>\n","<table class='nowrap'>\n","<thead><tr>";for($eg=0;$eg<count($L);$eg++){$k=$J->fetchField();if(!$k){echo"<th></th>";continue;}$A=$k->name;$Ei=isset($k->orgtable)?$k->orgtable:"";$Di=isset($k->orgname)?$k->orgname:$A;if(isset($k->table))$K[$k->table]=$Ei;if($Fi&&DIALECT=="sql")$Mg[$eg]=($A=="table"?"table=":($A=="possible_keys"?"indexes=":null));elseif($Ei!=""){if(!isset($t[$Ei])){$t[$Ei]=[];foreach(indexes($Ei,$d)as$s){if($s["type"]=="PRIMARY"){$t[$Ei]=array_flip($s["columns"]);break;}}$c[$Ei]=$t[$Ei];}if(isset($c[$Ei][$Di])){unset($c[$Ei][$Di]);$t[$Ei][$Di]=$eg;$Mg[$eg]=$Ei;}}if($k->charsetnr==63)$cb[$eg]=true;$Mm[$eg]=$k->type;$T=trim(($Ei!=""?"$Ei.$Di":($k->name!=$Di?$Di:""))." ".Driver::get()->getTypeName($k));echo"<th".($T!=""?" title='".h($T)."'":"").">".h($A).($Fi?doc_link(['sql'=>"explain-output.html#explain_".strtolower($A),'mariadb'=>"reference/sql-statements/administrative-sql-statements/analyze-and-explain-statements/explain#columns-in-explain-...-select",]):"");}echo"</thead>\n";}echo"<tr>";foreach($L
+as$u=>$X){$x="";if(isset($Mg[$u])&&!$c[$Mg[$u]]){if($Fi&&DIALECT=="sql"){$Q=$L[array_search("table=",$Mg)];$x=ME.$Mg[$u].urlencode($Fi[$Q]!=""?$Fi[$Q]:$Q);}else{$x=ME."edit=".urlencode($Mg[$u]);foreach($t[$Mg[$u]]as$Cb=>$eg)$x
+.="&where".urlencode("[".bracket_escape($Cb)."]")."=".urlencode($L[$eg]);}}$U=($cb[$u]?'blob':($Mm[$u]==254?'char':''));$k=['full_type'=>$U,'type'=>$U,];$X=select_value($X,$x,$k,null);$Ab=$Mm[$u]<=9||$Mm[$u]==246?"class='number'":"";echo"<td $Ab>$X</td>";}}if($q)echo"</table>\n</div>";else
+echo"<p class='message'>".lang(90);echo"\n";return$K;}function
+referencable_primary($Lk){$K=[];foreach(table_status('',true)as$Ul=>$Q){if($Ul!=$Lk&&fk_support($Q)){foreach(fields($Ul)as$k){if($k["primary"]){if($K[$Ul]){unset($K[$Ul]);break;}$K[$Ul]=$k;}}}}return$K;}function
+textarea($A,$Y,$M=10,$Jb=80){echo"<textarea name='".h($A)."' rows='$M' cols='$Jb' class='sqlarea jush-".DIALECT."' spellcheck='false' wrap='off'>";if(is_array($Y)){foreach($Y
 as$X)echo
 h($X[0])."\n\n\n";}else
 echo
 h($Y);echo"</textarea>";}function
-select_input($Ma,$C,$Y="",$Ch="",$yi=""){$jl=($C?"select":"input");return"<$jl $Ma".($C?"><option value=''>$yi".optionlist($C,$Y,true)."</select>":" size='10' value='".h($Y)."' placeholder='$yi'>").($Ch?script("qsl('$jl').onchange = $Ch;",""):"");}function
-json_row($t,$X=null){static$Wd=true;if($Wd)echo"{";if($t!=""){echo($Wd?"":",")."\n\t\"".addcslashes($t,"\r\n\t\"\\/").'": '.($X!==null?'"'.addcslashes($X,"\r\n\t\"\\/").'"':'null');$Wd=false;}else{echo"\n}\n";$Wd=true;}}function
-edit_type($t,$j,$Cb,$ee=[],$Fd=[]){$U=isset($j["type"])?$j["type"]:null;echo'<td><select name="',h($t),'[type]" class="type" aria-labelledby="label-type">';$Rc=Driver::get()->getTypes();if($U&&!isset($Rc[$U])&&!isset($ee[$U])&&!in_array($U,$Fd))$Fd[]=$U;$Gk=Driver::get()->getStructuredTypes();if($ee)$Gk[lang(90)]=$ee;echo
-optionlist(array_merge($Fd,$Gk),$U),'</select><td><input name="',h($t),'[length]" value="',h(isset($j["length"])?$j["length"]:null),'" size="3"',(!(isset($j["length"])?$j["length"]:null)&&preg_match('~var(char|binary)$~',$U)?" class='input required'":" class='input'"),' aria-labelledby="label-length"><td class="options">',($Cb?"<select name='".h($t)."[collation]'".(preg_match('~(char|text|enum|set)$~',$U)?"":" class='hidden'").'><option value="">('.lang(91).')'.optionlist($Cb,isset($j["collation"])?$j["collation"]:null).'</select>':''),(Driver::get()->getUnsigned()?"<select name='".h($t)."[unsigned]'".(!$U||preg_match(number_type(),$U)?"":" class='hidden'").'><option>'.optionlist(Driver::get()->getUnsigned(),isset($j["unsigned"])?$j["unsigned"]:null).'</select>':''),(isset($j['on_update'])?"<select name='".h($t)."[on_update]'".(preg_match('~timestamp|datetime~',$U)?"":" class='hidden'").'>'.optionlist([""=>"(".lang(92).")","CURRENT_TIMESTAMP"],(preg_match('~^CURRENT_TIMESTAMP~i',$j["on_update"])?"CURRENT_TIMESTAMP":$j["on_update"])).'</select>':''),($ee?"<select name='".h($t)."[on_delete]'".(preg_match("~`~",$U)?"":" class='hidden'")."><option value=''>(".lang(93).")".optionlist(Driver::get()->getOnActions(),isset($j["on_delete"])?$j["on_delete"]:null)."</select> ":" ");}function
-process_length($u){$nd=Driver::$EnumLengthPattern;return(preg_match("~^\\s*\\(?\\s*$nd(?:\\s*,\\s*$nd)*+\\s*\\)?\\s*\$~",$u)&&preg_match_all("~$nd~",$u,$z)?"(".implode(",",$z[0]).")":preg_replace('~^[0-9].*~','(\0)',preg_replace('~[^-0-9,+()[\]]~','',$u)));}function
-process_type($j,$Ab="COLLATE"){return" $j[type]".process_length($j["length"]).(preg_match(number_type(),$j["type"])&&in_array($j["unsigned"],Driver::get()->getUnsigned())?" $j[unsigned]":"").(preg_match('~char|text|enum|set~',$j["type"])&&$j["collation"]?" $Ab ".(DIALECT=="mssql"?$j["collation"]:q($j["collation"])):"");}function
-process_field($j,$Nl){if($j["on_update"])$j["on_update"]=preg_replace('~current_timestamp(\(\))?~i',"CURRENT_TIMESTAMP",$j["on_update"]);return[idf_escape(trim($j["field"])),process_type($Nl),($j["null"]?" NULL":" NOT NULL"),default_value($j),(preg_match('~timestamp|datetime~',$j["type"])&&$j["on_update"]?" ON UPDATE ".$j["on_update"]:""),(support("comment")&&$j["comment"]!=""?" COMMENT ".q(normalize_newlines($j["comment"])):""),($j["auto_increment"]?auto_increment():null),];}function
+select_input($Na,$C,$Y="",$oi="",$lj=""){if($C&&$Y!=""&&!isset($C[$Y]))$C=[$Y=>$Y]+$C;$em=($C?"select":"input");return"<$em $Na".($C?"><option value=''>$lj".optionlist($C,$Y,true)."</select>":" size='10' value='".h($Y)."' placeholder='$lj'>").($oi?script("qsl('$em').onchange = $oi;",""):"");}function
+json_row($u,$X=null){static$le=true;if($le)echo"{";if($u!=""){echo($le?"":",")."\n\t\"".addcslashes($u,"\r\n\t\"\\/").'": '.($X!==null?'"'.addcslashes($X,"\r\n\t\"\\/").'"':'null');$le=false;}else{echo"\n}\n";$le=true;}}function
+edit_type($u,$k,$Fb,$te=[],$Ud=[]){$U=isset($k["type"])?$k["type"]:null;echo'<td><select name="',h($u),'[type]" class="type" aria-labelledby="label-type">';$dd=Driver::get()->getTypes();if($U&&!isset($dd[$U])&&!isset($te[$U])&&!in_array($U,$Ud))$Ud[]=$U;$Bl=Driver::get()->getStructuredTypes();if($te)$Bl[lang(91)]=$te;echo
+optionlist(array_merge($Ud,$Bl),$U),'</select><td><input name="',h($u),'[length]" value="',h(isset($k["length"])?$k["length"]:null),'" size="3"',(!(isset($k["length"])?$k["length"]:null)&&preg_match('~var(char|binary)$~',$U)?" class='input required'":" class='input'"),' aria-labelledby="label-length"><td class="options">',($Fb?"<select name='".h($u)."[collation]'".option_types($U,'(char|text|enum|set)$').'><option value="">('.lang(92).')'.optionlist($Fb,isset($k["collation"])?$k["collation"]:null).'</select>':''),(Driver::get()->getUnsigned()?"<select name='".h($u)."[unsigned]'".option_types($U,'^$|'.number_type()).'><option>'.optionlist(Driver::get()->getUnsigned(),isset($k["unsigned"])?$k["unsigned"]:null).'</select>':''),(isset($k['on_update'])?"<select name='".h($u)."[on_update]'".option_types($U,'timestamp|datetime').'>'.optionlist([""=>"(".lang(93).")","CURRENT_TIMESTAMP"],(preg_match('~^CURRENT_TIMESTAMP~i',$k["on_update"])?"CURRENT_TIMESTAMP":$k["on_update"])).'</select>':''),($te?"<select name='".h($u)."[on_delete]'".option_types($U,'`')."><option value=''>(".lang(94).")".optionlist(Driver::get()->getOnActions(),isset($k["on_delete"])?$k["on_delete"]:null)."</select> ":" ");}function
+option_types($U,$Mm){return" data-types='".h($Mm)."'".(preg_match("~$Mm~",$U)?"":" class='hidden'");}function
+process_length($v){if(preg_match('~^\s*\(?\s*max\s*\)?\s*$~i',$v))return"(max)";$_d=Driver::$EnumLengthPattern;return(preg_match("~^\\s*\\(?\\s*$_d(?:\\s*,\\s*$_d)*+\\s*\\)?\\s*\$~",$v)&&preg_match_all("~$_d~",$v,$_)?"(".implode(",",$_[0]).")":preg_replace('~^[-+.0-9].*~','(\0)',preg_replace('~[^-0-9,.+()[\]]~','',$v)));}function
+process_type($k,$Db="COLLATE"){return" $k[type]".process_length($k["length"]).(preg_match(number_type(),$k["type"])&&in_array($k["unsigned"],Driver::get()->getUnsigned())?" $k[unsigned]":"").(preg_match('~char|text|enum|set~',$k["type"])&&$k["collation"]?" $Db ".(DIALECT=="mssql"?$k["collation"]:q($k["collation"])):"");}function
+process_field($k,$Jm){if($k["on_update"])$k["on_update"]=preg_replace('~current_timestamp(\(\))?~i',"CURRENT_TIMESTAMP",$k["on_update"]);return[idf_escape(trim($k["field"])),process_type($Jm),($k["null"]?" NULL":" NOT NULL"),default_value($k),(preg_match('~timestamp|datetime~',$k["type"])&&$k["on_update"]?" ON UPDATE ".$k["on_update"]:""),(support("comment")&&$k["comment"]!=""?" COMMENT ".q(normalize_newlines($k["comment"])):""),($k["auto_increment"]?auto_increment():null),];}function
 normalize_newlines($Y){return
 str_replace("\r","",(string)$Y);}function
-default_value($j){if($j["default"]===null)return"";$h=normalize_newlines($j["default"]);$qe=$j["generated"];if(in_array($qe,Driver::get()->getGenerated())){if(DIALECT=="mssql")return" AS ($h)".($qe=="VIRTUAL"?"":" $qe");else
-return" GENERATED ALWAYS AS ($h) $qe";}if(stripos($h,"GENERATED ")===0)return" $h";if(preg_match('~char|binary|text|json|enum|set~',$j["type"])||preg_match('~^(?![a-z])~i',$h)){if(DIALECT=="sql"&&preg_match('~text|json~',$j["type"]))return" DEFAULT (".q($h).")";else
-return" DEFAULT ".q($h);}else{$h=str_ireplace("current_timestamp()","CURRENT_TIMESTAMP",$h);return" DEFAULT ".(DIALECT=="sqlite"?"($h)":$h);}}function
-type_class($U){foreach(['char'=>'text','date'=>'time|year','binary'=>'blob','enum'=>'set',]as$yb=>$vi){if(preg_match("~$yb|$vi~",$U))return"class='$yb'";}return"";}function
-edit_fields(array$k,array$Cb,$U="TABLE",$ee=[]){$k=array_values($k);$Nb=$_POST?$_POST["comments"]:Admin::get()->getSettings()->getParameter("commentsOpened");$Lb=$Nb?"":"class='hidden'";echo"<thead><tr>\n";if(support("move_col"))echo"<td class='jsonly'></td>";if($U=="PROCEDURE")echo"<td></td>";echo"<th id='label-name'>",($U=="TABLE"?lang(94):lang(95)),"</th>\n","<td id='label-type'>",lang(44),"<textarea id='enum-edit' rows='4' cols='12' wrap='off' hidden></textarea>",script("gid('enum-edit').onblur = onFieldLengthBlur;"),"</td>\n","<td id='label-length'>",lang(96),"</td>\n","<td>",lang(97),"</td>\n";if($U=="TABLE")echo"<td id='label-null'>NULL</td>\n","<td><input type='radio' name='auto_increment_col' value=''><abbr id='label-ai' title='",lang(47),"'>AI</abbr>",doc_link(['sql'=>"example-auto-increment.html",'mariadb'=>"reference/data-types/auto_increment",]),"</td>\n","<td id='label-default'>",lang(48),"</td>\n",support("comment")?"<td id='label-comment' $Lb>".lang(46)."</td>\n":"";echo"<td>","<button name='add[",(support("move_col")?0:count($k)),"]' value='1' title='",lang(98),"' class='button light'>",icon_solo("add"),"</button>",(support("move_col")?"":script("qsl('button').onclick = onAddLastFieldRowClick;")),script("row_count = ".count($k).";"),"</td>\n","</tr></thead>\n";$yb=support("move_col")?"class='sortable'":"";echo"<tbody $yb>\n";foreach($k
-as$p=>$j){$p++;$Uh=$j[($_POST?"orig":"field")];$Hc=(isset($_POST["add"][$p-1])||(isset($j["field"])&&!(isset($_POST["drop_col"][$p])?$_POST["drop_col"][$p]:null)))&&(support("drop_col")||$Uh=="");echo"<tr",($Hc?"":" hidden"),">\n";if(support("move_col"))echo"<td class='handle jsonly'>",icon_solo("handle"),"</td>";if($U=="PROCEDURE")echo"<td>",html_select("fields[$p][inout]",Driver::get()->getInOut(),$j["inout"]),"</td>\n";echo"<th>";if($Hc)echo"<input class='input' name='fields[$p][field]' value='",h($j["field"]),"' data-maxlength='64' autocapitalize='off' aria-labelledby='label-name' ".(isset($_POST["add"][$p-1])?"autofocus":"").">";echo
-input_hidden("fields[$p][orig]",$Uh);edit_type("fields[$p]",$j,$Cb,$ee);echo"</th>\n";if($U=="TABLE"){echo"<td>",checkbox("fields[$p][null]",1,$j["null"],"","","block","label-null"),"</td>\n";$tb=$j["auto_increment"]?"checked":"";echo"<td><label class='block'><input type='radio' name='auto_increment_col' value='$p' $tb aria-labelledby='label-ai'></label></td>\n","<td class='default-value'>";if(Driver::get()->getGenerated())echo
-html_select("fields[$p][generated]",array_merge(["","DEFAULT"],Driver::get()->getGenerated()),$j["generated"]);else
+default_value($k){if($k["default"]===null)return"";$i=normalize_newlines($k["default"]);$Ge=$k["generated"];if(in_array($Ge,Driver::get()->getGenerated())){if(DIALECT=="mssql")return" AS ($i)".($Ge=="VIRTUAL"?"":" $Ge");else
+return" GENERATED ALWAYS AS ($i) $Ge";}if(stripos($i,"GENERATED ")===0)return" $i";if(preg_match('~char|binary|text|json|enum|set~',$k["type"])||preg_match('~^(?![a-z])~i',$i)){if(DIALECT=="sql"&&preg_match('~text|json~',$k["type"]))return" DEFAULT (".q($i).")";else
+return" DEFAULT ".q($i);}else{$i=str_ireplace("current_timestamp()","CURRENT_TIMESTAMP",$i);return" DEFAULT ".(DIALECT=="sqlite"?"($i)":$i);}}function
+type_class($U){foreach(['char'=>'text','date'=>'time|year','binary'=>'blob','enum'=>'set',]as$Ab=>$ij){if(preg_match("~$Ab|$ij~",$U))return"class='$Ab'";}return"";}function
+edit_fields(array$l,array$Fb,$U="TABLE",$te=[]){$l=array_values($l);$Rb=$_POST?$_POST["comments"]:Admin::get()->getSettings()->getParameter("commentsOpened");$Pb=$Rb?"":"class='hidden'";echo"<thead><tr>\n";if(support("move_col"))echo"<th class='jsonly'></th>";if($U=="PROCEDURE")echo"<td></td>";echo"<th id='label-name'>",($U=="TABLE"?lang(95):lang(96)),"</th>\n","<td id='label-type'>",lang(45),"<textarea id='enum-edit' rows='4' cols='12' wrap='off' hidden></textarea>",script("gid('enum-edit').onblur = onFieldLengthBlur;"),"</td>\n","<td id='label-length'>",lang(97),"</td>\n","<td>",lang(98),"</td>\n";if($U=="TABLE")echo"<td id='label-null'>NULL</td>\n","<td><input type='radio' name='auto_increment_col' value=''><abbr id='label-ai' title='",lang(49),"'>AI</abbr>",doc_link(['sql'=>"example-auto-increment.html",'mariadb'=>"reference/data-types/auto_increment",]),"</td>\n","<td id='label-default'>",lang(99),"</td>\n",support("comment")?"<td id='label-comment' $Pb>".lang(48)."</td>\n":"";echo"<td>","<button name='add[",(support("move_col")?0:count($l)),"]' value='1' title='",lang(100),"' class='button light'>",icon_solo("add"),"</button>",(support("move_col")?"":script("qsl('button').onclick = onAddLastFieldRowClick;")),script("row_count = ".count($l).";"),"</td>\n","</tr></thead>\n";$Ab=support("move_col")?"class='sortable'":"";echo"<tbody $Ab>\n";foreach($l
+as$q=>$k){$q++;$Gi=$k[($_POST?"orig":"field")];$Tc=(isset($_POST["add"][$q-1])||(isset($k["field"])&&!(isset($_POST["drop_col"][$q])?$_POST["drop_col"][$q]:null)))&&(support("drop_col")||$Gi=="");echo"<tr",($Tc?"":" hidden"),">\n";if(support("move_col"))echo"<th class='handle jsonly'>",icon_solo("handle"),"</th>";if($U=="PROCEDURE")echo"<td>",html_select("fields[$q][inout]",Driver::get()->getInOut(),$k["inout"]),"</td>\n";echo"<th>";if($Tc)echo"<input class='input' name='fields[$q][field]' value='",h($k["field"]),"' data-maxlength='64' autocapitalize='off' aria-labelledby='label-name' ".(isset($_POST["add"][$q-1])?"autofocus":"").">";echo
+input_hidden("fields[$q][orig]",$Gi);edit_type("fields[$q]",$k,$Fb,$te);echo"</th>\n";if($U=="TABLE"){echo"<td>",checkbox("fields[$q][null]",1,$k["null"],"","","block","label-null"),"</td>\n";$wb=$k["auto_increment"]?"checked":"";echo"<td><label class='block'><input type='radio' name='auto_increment_col' value='$q' $wb aria-labelledby='label-ai'></label></td>\n","<td class='default-value'>";if(Driver::get()->getGenerated())echo
+html_select("fields[$q][generated]",array_merge(["","DEFAULT"],Driver::get()->getGenerated()),$k["generated"]);else
 echo
-checkbox("fields[$p][generated]",1,$j["generated"],"","","","label-default");$Ma="name='fields[$p][default]' aria-labelledby='label-default'";$Y=h($j["default"]);if(str_contains($Y,"\n")){if($Y[0]=="\n")$Y="\n$Y";echo"<textarea $Ma rows='3' cols='30' style='vertical-align: bottom;'>$Y</textarea>";}else
-echo"<input class='input' $Ma value='$Y'>";echo"</td>\n";if(support("comment")){$wg=Connection::get()->isMinVersion("5.5")?1024:255;$Ma="name='fields[$p][comment]' data-maxlength='$wg' aria-labelledby='label-comment'";$Y=h($j["comment"]);echo"<td $Lb>";if(str_contains($Y,"\n")){if($Y[0]=="\n")$Y="\n$Y";echo"<textarea $Ma rows='3' cols='30' style='vertical-align: bottom;'>$Y</textarea>";}else
-echo"<input class='input' $Ma value='$Y'>";echo"</td>\n";}}echo"<td>";if(support("move_col"))echo"<button name='add[$p]' value='1' title='".lang(98)."' class='button light'>",icon_solo("add"),"</button>","<button name='up[$p]' value='1' title='".lang(99)."' class='button light hidden'>",icon_solo("arrow-up"),"</button>","<button name='down[$p]' value='1' title='".lang(100)."' class='button light hidden'>",icon_solo("arrow-down"),"</button>";if($Uh==""||support("drop_col"))echo"<button name='drop_col[$p]' value='1' title='".lang(58)."' class='button light'>",icon_solo("remove"),"</button>";echo"</td>\n</tr>\n";}echo"</tbody>";}function
-process_fields(&$k){$sh=0;if($_POST["up"]){$Uf=0;foreach($k
-as$t=>$j){if(key($_POST["up"])==$t){unset($k[$t]);array_splice($k,$Uf,0,[$j]);break;}if(isset($j["field"]))$Uf=$sh;$sh++;}}elseif($_POST["down"]){$je=false;foreach($k
-as$t=>$j){if(isset($j["field"])&&$je){unset($k[key($_POST["down"])]);array_splice($k,$sh,0,[$je]);break;}if(key($_POST["down"])==$t)$je=$j;$sh++;}}elseif($_POST["add"]){$k=array_values($k);array_splice($k,key($_POST["add"]),0,[[]]);}elseif(!$_POST["drop_col"])return
+checkbox("fields[$q][generated]",1,$k["generated"],"","","","label-default");$Na="name='fields[$q][default]' aria-labelledby='label-default'";$Y=h($k["default"]);if(str_contains($Y,"\n")){if($Y[0]=="\n")$Y="\n$Y";echo"<textarea $Na rows='3' cols='30' style='vertical-align: bottom;'>$Y</textarea>";}else
+echo"<input class='input' $Na value='$Y'>";echo"</td>\n";if(support("comment")){$ch=Connection::get()->isMinVersion("5.5")?1024:255;$Na="name='fields[$q][comment]' data-maxlength='$ch' aria-labelledby='label-comment'";$Y=h($k["comment"]);echo"<td $Pb>";if(str_contains($Y,"\n")){if($Y[0]=="\n")$Y="\n$Y";echo"<textarea $Na rows='3' cols='30' style='vertical-align: bottom;'>$Y</textarea>";}else
+echo"<input class='input' $Na value='$Y'>";echo"</td>\n";}}echo"<td>";if(support("move_col"))echo"<button name='add[$q]' value='1' title='".lang(100)."' class='button light'>",icon_solo("add"),"</button>","<button name='up[$q]' value='1' title='".lang(101)."' class='button light hidden'>",icon_solo("arrow-up"),"</button>","<button name='down[$q]' value='1' title='".lang(102)."' class='button light hidden'>",icon_solo("arrow-down"),"</button>";if($Gi==""||support("drop_col"))echo"<button name='drop_col[$q]' value='1' title='".lang(59)."' class='button light'>",icon_solo("remove"),"</button>";echo"</td>\n</tr>\n";}echo"</tbody>";}function
+process_fields(&$l){$di=0;if($_POST["up"]){$xg=0;foreach($l
+as$u=>$k){if(key($_POST["up"])==$u){unset($l[$u]);array_splice($l,$xg,0,[$k]);break;}if(isset($k["field"]))$xg=$di;$di++;}}elseif($_POST["down"]){$ze=false;foreach($l
+as$u=>$k){if(isset($k["field"])&&$ze){unset($l[key($_POST["down"])]);array_splice($l,$di,0,[$ze]);break;}if(key($_POST["down"])==$u)$ze=$k;$di++;}}elseif($_POST["add"]){$l=array_values($l);array_splice($l,key($_POST["add"]),0,[[]]);}elseif(!$_POST["drop_col"])return
 false;return
 true;}function
-normalize_enum($y){$X=$y[0];return"'".str_replace("'","''",addcslashes(stripcslashes(str_replace($X[0].$X[0],$X[0],substr($X,1,-1))),'\\'))."'";}function
-grant($ue,array$Ri,$c,$Ah,$hm){if(!$Ri)return
-true;if($Ri==["ALL PRIVILEGES","GRANT OPTION"]){if($ue)return(bool)queries("GRANT ALL PRIVILEGES ON $Ah TO $hm WITH GRANT OPTION");else
+normalize_enum($z){$X=$z[0];return"'".str_replace("'","''",addcslashes(stripcslashes(str_replace($X[0].$X[0],$X[0],substr($X,1,-1))),'\\'))."'";}function
+grant($Ke,array$Ej,$c,$mi,$gn){if(!$Ej)return
+true;if($Ej==["ALL PRIVILEGES","GRANT OPTION"]){if($Ke)return(bool)queries("GRANT ALL PRIVILEGES ON $mi TO $gn WITH GRANT OPTION");else
 return
-queries("REVOKE ALL PRIVILEGES ON $Ah FROM $hm")&&queries("REVOKE GRANT OPTION ON $Ah FROM $hm");}if($Ri==["GRANT OPTION","PROXY"]){if($ue)return(bool)queries("GRANT PROXY ON $Ah TO $hm WITH GRANT OPTION");else
-return(bool)queries("REVOKE PROXY ON $Ah FROM $hm");}return(bool)queries(($ue?"GRANT ":"REVOKE ").preg_replace('~(GRANT OPTION)\([^)]*\)~','$1',implode("$c, ",$Ri).$c)." ON $Ah ".($ue?"TO ":"FROM ").$hm);}function
-drop_create($Tc,$cc,$Uc,$ol,$Vc,$x,$Ig,$Gg,$Hg,$zh,$ih){if($_POST["drop"])query_redirect($Tc,$x,$Ig);elseif($zh=="")query_redirect($cc,$x,$Hg);elseif($zh!=$ih){$fc=queries($cc);queries_redirect($x,$Gg,$fc&&queries($Tc));if($fc)queries($Uc);}else
-queries_redirect($x,$Gg,queries($ol)&&queries($Vc)&&queries($Tc)&&queries($cc));}function
-create_trigger($Ah,array$Il){$xl=" $Il[Timing] $Il[Event]".(preg_match('~ OF~',$Il["Event"])?" $Il[Of]":"");return"CREATE TRIGGER ".idf_escape($Il["Trigger"]).(DIALECT=="mssql"?$Ah.$xl:$xl.$Ah).rtrim(" $Il[Type]\n$Il[Statement]",";").";";}function
-create_routine($_j,$K){$kk=[];$k=(array)$K["fields"];ksort($k);$af=implode("|",Driver::get()->getInOut());foreach($k
-as$j){if($j["field"]!="")$kk[]=(preg_match("~^($af)\$~",$j["inout"])?"$j[inout] ":"").idf_escape($j["field"]).process_type($j,"CHARACTER SET");}$xc=rtrim($K["definition"],";");return"CREATE $_j ".idf_escape(trim($K["name"]))." (".implode(", ",$kk).")".($_j=="FUNCTION"?" RETURNS".process_type($K["returns"],"CHARACTER SET"):"").($K["language"]?" LANGUAGE $K[language]":"").(DIALECT=="pgsql"?" AS ".q($xc):"\n$xc;");}function
-remove_definer($H){return
-preg_replace('~^([A-Z =]+) DEFINER=`'.preg_replace('~@(.*)~','`@`(%|\1)',logged_user()).'`~','\1',$H);}function
-format_foreign_key($n){$Bh=implode("|",Driver::get()->getOnActions());$g=$n["db"];$nh=$n["ns"];return" FOREIGN KEY (".implode(", ",array_map('AdminNeo\idf_escape',$n["source"])).") REFERENCES ".($g!=""&&$g!=$_GET["db"]?idf_escape($g).".":"").($nh!=""&&$nh!=$_GET["ns"]?idf_escape($nh).".":"").idf_escape($n["table"])." (".implode(", ",array_map('AdminNeo\idf_escape',$n["target"])).")".(preg_match("~^($Bh)\$~",$n["on_delete"])?" ON DELETE $n[on_delete]":"").(preg_match("~^($Bh)\$~",$n["on_update"])?" ON UPDATE $n[on_update]":"").(isset($n["deferrable"])?" $n[deferrable]":"");}function
-tar_file($m,TmpFile$_l){$Ie=pack("a100a8a8a8a12a12",$m,644,0,0,decoct($_l->getSize()),decoct(time()));$vb=8*32;for($p=0;$p<strlen($Ie);$p++)$vb+=ord($Ie[$p]);$Ie
-.=sprintf("%06o",$vb)."\0 ";echo$Ie,str_repeat("\0",512-strlen($Ie));$_l->send();echo
-str_repeat("\0",511-($_l->getSize()+511)%512);}function
-doc_link(array$ui,$pl="<sup>?</sup>"){if(!(isset($ui[DIALECT])?$ui[DIALECT]:null))return"";$qm=doc_version();$cm=['sql'=>"https://dev.mysql.com/doc/refman/$qm/en/",'sqlite'=>"https://www.sqlite.org/",'pgsql'=>"https://www.postgresql.org/docs/".(Connection::get()->isCockroachDB()?"current":$qm)."/",'mssql'=>"https://learn.microsoft.com/en-us/sql/",'oracle'=>"https://www.oracle.com/pls/topic/lookup?ctx=db".str_replace(".","",$qm)."&id=",'elastic'=>"https://www.elastic.co/guide/en/elasticsearch/reference/$qm/",];if(Connection::get()->isMariaDB()){$cm['sql']="https://mariadb.com/docs/server/";$ui['sql']=isset($ui['mariadb'])?$ui['mariadb']:str_replace(".html","",$ui['sql']);}return"<a href='".h($cm[DIALECT].$ui[DIALECT].(DIALECT=='mssql'?"?view=sql-server-ver$qm":""))."'".target_blank().">$pl</a>";}function
+queries("REVOKE ALL PRIVILEGES ON $mi FROM $gn")&&queries("REVOKE GRANT OPTION ON $mi FROM $gn");}if($Ej==["GRANT OPTION","PROXY"]){if($Ke)return(bool)queries("GRANT PROXY ON $mi TO $gn WITH GRANT OPTION");else
+return(bool)queries("REVOKE PROXY ON $mi FROM $gn");}return(bool)queries(($Ke?"GRANT ":"REVOKE ").preg_replace('~(GRANT OPTION)\([^)]*\)~','$1',implode("$c, ",$Ej).$c)." ON $mi ".($Ke?"TO ":"FROM ").$gn);}function
+drop_create($fd,$e,$gd,$jm,$hd,$y,$qh,$oh,$ph,$ki,$Rh){if($_POST["drop"])query_redirect($fd,$y,$qh);elseif($ki=="")query_redirect($e,$y,$ph);elseif(support("transaction_ddl")){Driver::get()->begin();queries_redirect($y,$oh,queries($fd)&&queries($e)&&Driver::get()->commit());Driver::get()->rollback();}elseif($ki!=$Rh){$mc=queries($e);queries_redirect($y,$oh,$mc&&queries($fd));if($mc)queries($gd);}else
+queries_redirect($y,$oh,queries($jm)&&queries($hd)&&queries($fd)&&queries($e));}function
+create_trigger($mi,array$Em){$sm=" $Em[Timing] $Em[Event]".(preg_match('~ OF~',$Em["Event"])?" $Em[Of]":"");return"CREATE TRIGGER ".idf_escape($Em["Trigger"]).(DIALECT=="mssql"?$mi.$sm:$sm.$mi).rtrim(" $Em[Type]\n$Em[Statement]",";").";";}function
+create_routine($ok,$L){$Yk=[];$l=(array)$L["fields"];ksort($l);$uf=implode("|",Driver::get()->getInOut());foreach($l
+as$k){if($k["field"]!="")$Yk[]=(preg_match("~^($uf)\$~",$k["inout"])?"$k[inout] ":"").idf_escape($k["field"]).process_type($k,"CHARACTER SET");}$Fc=rtrim($L["definition"],";");return"CREATE $ok ".idf_escape(trim($L["name"]))." (".implode(", ",$Yk).")".($ok=="FUNCTION"?" RETURNS".process_type($L["returns"],"CHARACTER SET"):"").($L["language"]?" LANGUAGE $L[language]":"").(DIALECT=="pgsql"?" AS ".q($Fc):"\n$Fc;");}function
+remove_definer($I){return
+preg_replace('~^([A-Z =]+) DEFINER=`'.preg_replace('~@(.*)~','`@`(%|\1)',logged_user()).'`~','\1',$I);}function
+format_foreign_key($o){$ni=implode("|",Driver::get()->getOnActions());$h=$o["db"];$Xh=$o["ns"];return" FOREIGN KEY (".implode(", ",array_map('AdminNeo\idf_escape',$o["source"])).") REFERENCES ".($h!=""&&$h!=$_GET["db"]?idf_escape($h).".":"").($Xh!=""&&$Xh!=$_GET["ns"]?idf_escape($Xh).".":"").idf_escape($o["table"])." (".implode(", ",array_map('AdminNeo\idf_escape',$o["target"])).")".(preg_match("~^($ni)\$~",$o["on_delete"])?" ON DELETE $o[on_delete]":"").(preg_match("~^($ni)\$~",$o["on_update"])?" ON UPDATE $o[on_update]":"").(isset($o["deferrable"])?" $o[deferrable]":"");}function
+tar_file($n,TmpFile$wm){$Ze=pack("a100a8a8a8a12a12",$n,644,0,0,decoct($wm->getSize()),decoct(time()));$yb=8*32;for($q=0;$q<strlen($Ze);$q++)$yb+=ord($Ze[$q]);$Ze
+.=sprintf("%06o",$yb)."\0 ";echo$Ze,str_repeat("\0",512-strlen($Ze));$wm->send();echo
+str_repeat("\0",511-($wm->getSize()+511)%512);}function
+doc_link(array$hj,$km="<sup>?</sup>"){if(!(isset($hj[DIALECT])?$hj[DIALECT]:null))return"";$qn=doc_version();$bn=['sql'=>"https://dev.mysql.com/doc/refman/$qn/en/",'sqlite'=>"https://www.sqlite.org/",'pgsql'=>"https://www.postgresql.org/docs/".(Connection::get()->isCockroachDB()?"current":$qn)."/",'mssql'=>"https://learn.microsoft.com/en-us/sql/",'oracle'=>"https://www.oracle.com/pls/topic/lookup?ctx=db".str_replace(".","",$qn)."&id=",'elastic'=>"https://www.elastic.co/guide/en/elasticsearch/reference/$qn/",];if(Connection::get()->isMariaDB()){$bn['sql']="https://mariadb.com/docs/server/";$hj['sql']=isset($hj['mariadb'])?$hj['mariadb']:str_replace(".html","",$hj['sql']);}return"<a href='".h($bn[DIALECT].$hj[DIALECT].(DIALECT=='mssql'?"?view=sql-server-ver$qn":""))."'".target_blank().">$km</a>";}function
 doc_version(){return
 preg_replace('~^(\d\.?\d).*~s','\1',Connection::get()->getVersion());}function
-db_size($g){if(!Connection::get()->selectDatabase($g))return"?";$J=0;foreach(table_status()as$R)$J+=$R["Data_length"]+$R["Index_length"];return
-format_number($J);}function
-set_utf8mb4($cc){static$kk=false;if(!$kk&&preg_match('~\butf8mb4~i',$cc)){$kk=true;echo"SET NAMES ".charset(Connection::get()).";\n\n";}}error_reporting(E_ALL&~E_DEPRECATED);set_error_handler(function($pd,$i){return(bool)preg_match('~^Undefined (array key|offset|index)~',$i);},E_WARNING|E_NOTICE);;$Td=!preg_match('~^(unsafe_raw)?$~',ini_get("filter.default"));if($Td||ini_get("filter.default_flags")){foreach(['_GET','_POST','_COOKIE','_SERVER']as$X){$Wl=filter_input_array(constant("INPUT$X"),FILTER_UNSAFE_RAW);if($Wl)$$X=$Wl;}}if(function_exists("mb_internal_encoding"))mb_internal_encoding("8bit");class
+db_size($h){if(!Connection::get()->selectDatabase($h))return"?";$K=0;foreach(table_status()as$R)$K+=$R["Data_length"]+$R["Index_length"];return
+format_number($K);}function
+set_utf8mb4($e){static$Yk=false;if(!$Yk&&preg_match('~\butf8mb4~i',$e)){$Yk=true;echo"SET NAMES ".charset(Connection::get()).";\n\n";}}error_reporting(E_ALL&~E_DEPRECATED);set_error_handler(function($Bd,$j){return(bool)preg_match('~^Undefined (array key|offset|index)~',$j);},E_WARNING|E_NOTICE);;$ie=!preg_match('~^(unsafe_raw)?$~',ini_get("filter.default"));if($ie||ini_get("filter.default_flags")){foreach(['_GET','_POST','_COOKIE','_SERVER']as$X){$Tm=filter_input_array(constant("INPUT$X"),FILTER_UNSAFE_RAW);if($Tm)$$X=$Tm;}}foreach(["file","ext","username","db","ns"]as$u){if(isset($_GET[$u])&&!is_string($_GET[$u])){http_response_code(400);exit;}}if(function_exists("mb_internal_encoding"))mb_internal_encoding("8bit");class
 Server{private$params;private$key;function
-__construct(array$gi,$t=null){$this->params=$gi;$this->key=$t;}function
+__construct(array$Ti,$u=null){$this->params=$Ti;$this->key=$u;}function
 getKey(){return
 isset($this->key)?$this->key:substr(md5($this->getDriver().$this->getServer()),0,8);}function
 getDriver(){return$this->params["driver"];}function
@@ -422,11 +433,11 @@ isset($this->params["username"])?$this->params["username"]:"";}function
 getPassword(){return
 isset($this->params["password"])?$this->params["password"]:"";}function
 hasCredentials(){return$this->getUsername()!=""||$this->getPassword()!="";}function
-getConfigParams(){$gi=isset($this->params["config"])?$this->params["config"]:[];$te=["servers"];foreach($te
-as$fi){if(isset($gi[$fi]))unset($gi[$fi]);}return$gi;}}class
+getConfigParams(){$Ti=isset($this->params["config"])?$this->params["config"]:[];$Je=["servers"];foreach($Je
+as$Si){if(isset($Ti[$Si]))unset($Ti[$Si]);}return$Ti;}}class
 Config{static$NavigationSimple="simple";static$NavigationDual="dual";static$NavigationHover="hover";static$NavigationReversed="reversed";private$params;private$servers=[];function
-__construct(array$gi){$this->params=$gi;if(isset($this->params["servers"])){foreach($this->params["servers"]as$t=>$N){$ck=new
-Server($N,is_string($t)?$t:null);$this->params["servers"][$t]=$ck;$this->servers[$ck->getKey()]=$ck;}}}function
+__construct(array$Ti){$this->params=$Ti;if(isset($this->params["servers"])){foreach($this->params["servers"]as$u=>$O){$Qk=new
+Server($O,is_string($u)?$u:null);$this->params["servers"][$u]=$Qk;$this->servers[$Qk->getKey()]=$Qk;}}}function
 getTheme(){return
 isset($this->params["theme"])?$this->params["theme"]:"default";}function
 getColorVariant(){return
@@ -457,9 +468,9 @@ isset($this->params["sqlAutocompletion"])?$this->params["sqlAutocompletion"]:tru
 getHiddenDatabases(){return$this->parseList(isset($this->params["hiddenDatabases"])?$this->params["hiddenDatabases"]:[]);}function
 getHiddenSchemas(){return$this->parseList(isset($this->params["hiddenSchemas"])?$this->params["hiddenSchemas"]:[]);}function
 getVisibleCollations(){return$this->parseList(isset($this->params["visibleCollations"])?$this->params["visibleCollations"]:[]);}function
-getDefaultDriver(array$Sc){$Qc=isset($this->params["defaultDriver"])?$this->params["defaultDriver"]:null;return$Qc&&isset($Sc[$Qc])?$Qc:key($Sc);}function
-getDefaultServer(){$N=isset($this->params["defaultServer"])?$this->params["defaultServer"]:null;if($N===null)return
-null;$ck=isset($this->params["servers"][$N])?$this->params["servers"][$N]:null;if($ck)return$ck->getKey();return$N;}function
+getDefaultDriver(array$ed){$cd=isset($this->params["defaultDriver"])?$this->params["defaultDriver"]:null;return$cd&&isset($ed[$cd])?$cd:key($ed);}function
+getDefaultServer(){$O=isset($this->params["defaultServer"])?$this->params["defaultServer"]:null;if($O===null)return
+null;$Qk=isset($this->params["servers"][$O])?$this->params["servers"][$O]:null;if($Qk)return$Qk->getKey();return$O;}function
 getDefaultDatabase(){return
 isset($this->params["defaultDatabase"])?$this->params["defaultDatabase"]:null;}function
 getDefaultPasswordHash(){return
@@ -478,36 +489,37 @@ getSslMode(){return
 isset($this->params["sslMode"])?$this->params["sslMode"]:null;}function
 hasServers(){return
 isset($this->params["servers"]);}function
-getServerPairs(array$Sc){$qk=null;foreach($this->servers
-as$N){if(!isset($Sc[$N->getDriver()]))continue;if(!$qk)$qk=$N->getDriver();elseif($N->getDriver()!=$qk){$qk=null;break;}}$dk=[];foreach($this->servers
-as$t=>$N){if(!isset($Sc[$N->getDriver()]))continue;$bk=$N->getName();if($qk&&$bk)$dk[$t]=$bk;else$dk[$t]=$Sc[$N->getDriver()].($bk!=""?" - $bk":"");}return$dk;}function
-getServer($ak){return
-isset($this->servers[$ak])?$this->servers[$ak]:null;}function
-applyServer($N){$N=$this->getServer($N);if(!$N)return;$this->params=array_merge($this->params,$N->getConfigParams());}private
+getServerPairs(array$ed){$el=null;foreach($this->servers
+as$O){if(!isset($ed[$O->getDriver()]))continue;if(!$el)$el=$O->getDriver();elseif($O->getDriver()!=$el){$el=null;break;}}$Rk=[];foreach($this->servers
+as$u=>$O){if(!isset($ed[$O->getDriver()]))continue;$Pk=$O->getName();if($el&&$Pk)$Rk[$u]=$Pk;else$Rk[$u]=$ed[$O->getDriver()].($Pk!=""?" - $Pk":"");}return$Rk;}function
+getServer($Ok){return
+isset($this->servers[$Ok])?$this->servers[$Ok]:null;}function
+applyServer($O){$O=$this->getServer($O);if(!$O)return;$this->params=array_merge($this->params,$O->getConfigParams());}private
 function
-parseList($lg){if(is_array($lg))return$lg;return
-preg_split('~\s*,\s*~',(string)$lg);}}class
+parseList($Og){if(is_array($Og))return$Og;return
+preg_split('~\s*,\s*~',(string)$Og);}}class
 Settings{private
 static$CookieName="neo_settings";static$ColorSchemeLight="light";static$ColorSchemeDark="dark";static$NavigationWidthMin=10;static$NavigationWidthMax=30;private$config;private$params=[];function
-__construct(Config$Sb){$this->config=$Sb;if(isset($_COOKIE[self::$CookieName])){parse_str($_COOKIE[self::$CookieName],$this->params);$this->save();}if(isset($_COOKIE["neo_lang"])){$this->updateParameter("lang",$_COOKIE["neo_lang"]);unset($_COOKIE["neo_lang"]);cookie("neo_lang","",-3600);}}static
+__construct(Config$Wb){$this->config=$Wb;if(isset($_COOKIE[self::$CookieName])){parse_str($_COOKIE[self::$CookieName],$this->params);$this->save();}if(isset($_COOKIE["neo_lang"])){$this->updateParameter("lang",$_COOKIE["neo_lang"]);unset($_COOKIE["neo_lang"]);cookie("neo_lang","",-3600);}}static
 function
-readParameter($t){parse_str(isset($_COOKIE[self::$CookieName])?$_COOKIE[self::$CookieName]:"",$gi);return
-isset($gi[$t])?$gi[$t]:null;}function
-getParameter($t,$h=null){return
-isset($this->params[$t])?$this->params[$t]:$h;}function
-updateParameter($t,$Y){$this->updateParameters([$t=>$Y]);}function
-updateParameters(array$gi){$this->params=array_filter(array_merge($this->params,$gi),function($Y){return$Y!==null;});$this->save();}private
+readParameter($u){parse_str(isset($_COOKIE[self::$CookieName])?$_COOKIE[self::$CookieName]:"",$Ti);return
+isset($Ti[$u])?$Ti[$u]:null;}function
+getParameter($u,$i=null){return
+isset($this->params[$u])?$this->params[$u]:$i;}function
+updateParameter($u,$Y){$this->updateParameters([$u=>$Y]);}function
+updateParameters(array$Ti){$this->params=array_filter(array_merge($this->params,$Ti),function($Y){return$Y!==null;});$this->save();}private
 function
 save(){cookie(self::$CookieName,http_build_query($this->params),7776000);}function
+getTheme(){return($ra=$this->getParameter("theme"))!==null?$ra:$this->config->getTheme();}function
 getColorScheme(){return$this->getParameter("colorScheme");}function
 getNavigationMode(){return($ra=$this->getParameter("navigationMode"))!==null?$ra:$this->config->getNavigationMode();}function
 isNavigationSimple(){return$this->getNavigationMode()==Config::$NavigationSimple;}function
 isNavigationDual(){return$this->getNavigationMode()==Config::$NavigationDual;}function
 isNavigationHover(){return$this->getNavigationMode()==Config::$NavigationHover;}function
 isNavigationReversed(){return$this->getNavigationMode()==Config::$NavigationReversed;}function
-getNavigationWidth(){$Fm=$this->getParameter("navigationWidth");if($Fm===null)return
+getNavigationWidth(){$Hn=$this->getParameter("navigationWidth");if($Hn===null)return
 null;return
-min(max((float)$Fm,self::$NavigationWidthMin),self::$NavigationWidthMax);}function
+min(max((float)$Hn,self::$NavigationWidthMin),self::$NavigationWidthMax);}function
 isSelectionPreferred(){return($ra=$this->getParameter("preferSelection"))!==null?$ra:$this->config->isSelectionPreferred();}function
 isRelationLinks(){return
 isset($this->params["relationLinks"])?$this->params["relationLinks"]:$this->config->isRelationLinks();}function
@@ -516,302 +528,324 @@ getEnumAsSelectThreshold(){$Y=$this->getParameter("enumAsSelectThreshold");if($Y
 null;return$Y!==null?(int)$Y:$this->config->getEnumAsSelectThreshold();}}class
 Hash{static
 function
-hkdf($u,$t,$ff="",$Ej=""){if(extension_loaded("hash")&&PHP_VERSION_ID>=70120)return
-hash_hkdf("sha1",$t,$u,$ff,$Ej);if($Ej=="")$Ej=str_repeat("\0",20);$Si=self::hmacSha1($t,$Ej);$wh="";for($If="",$bb=1;!isset($wh[$u-1]);$bb++){$If=self::hmacSha1($If.$ff.chr($bb),$Si);$wh
-.=$If;}return
-substr($wh,0,$u);}static
+hkdf($v,$u,$_f="",$tk=""){if(extension_loaded("hash")&&PHP_VERSION_ID>=70120)return
+hash_hkdf("sha1",$u,$v,$_f,$tk);if($tk=="")$tk=str_repeat("\0",20);$Fj=self::hmacSha1($u,$tk);$hi="";for($lg="",$db=1;!isset($hi[$v-1]);$db++){$lg=self::hmacSha1($lg.$_f.chr($db),$Fj);$hi
+.=$lg;}return
+substr($hi,0,$v);}static
 function
-hmacSha1($e,$t){if(!extension_loaded("hash"))return
-hash_hmac("sha1",$e,$t,true);if(strlen($t)>64)$t=sha1($t,true);$t=str_pad($t,64,"\0");$uf=($t^str_repeat("\x36",64));$Fh=($t^str_repeat("\x5C",64));return
-sha1($Fh.sha1($uf.$e,true),true);}}class
+hmacSha1($f,$u){if(!extension_loaded("hash"))return
+hash_hmac("sha1",$f,$u,true);if(strlen($u)>64)$u=sha1($u,true);$u=str_pad($u,64,"\0");$Qf=($u^str_repeat("\x36",64));$ri=($u^str_repeat("\x5C",64));return
+sha1($ri.sha1($Qf.$f,true),true);}}class
 Random{static
 function
 strongKey(){return
 strtr(rtrim(base64_encode(Random::bytes(32)),"="),"+/","-_");}static
 function
-bytes($u){if(PHP_VERSION_ID>=70000)return
-random_bytes($u);$I=self::tryAlternatives($u);if($I!==false)return$I;$I=self::lastResortRandom($u);if($I!==false)return$I;throw
+bytes($v){if(PHP_VERSION_ID>=70000)return
+random_bytes($v);$J=self::tryAlternatives($v);if($J!==false)return$J;$J=self::lastResortRandom($v);if($J!==false)return$J;throw
 new
 Exception("Error generating random bytes");}private
 static
 function
-tryAlternatives($u){if(extension_loaded("libsodium"))return
-\Sodium\randombytes_buf($u);$Vl=DIRECTORY_SEPARATOR==="/";if($Vl){$I=self::readDevUrandom($u);if($I!==false)return$I;}$fb=$Vl&&PHP_VERSION_ID>50609&&PHP_VERSION_ID<50613;if(extension_loaded("mcrypt")&&!$fb){$I=mcrypt_create_iv($u,MCRYPT_DEV_URANDOM);if($I!==false)return$I;}$gb=PHP_VERSION_ID<50444||(PHP_VERSION_ID>50500&&PHP_VERSION_ID<50528)||(PHP_VERSION_ID>50600&&PHP_VERSION_ID<50612);if(extension_loaded("openssl")&&!$gb){$I=openssl_random_pseudo_bytes($u,$Fk);if($Fk)return$I;}return
+tryAlternatives($v){if(extension_loaded("libsodium"))return
+\Sodium\randombytes_buf($v);$Sm=DIRECTORY_SEPARATOR==="/";if($Sm){$J=self::readDevUrandom($v);if($J!==false)return$J;}$hb=$Sm&&PHP_VERSION_ID>50609&&PHP_VERSION_ID<50613;if(extension_loaded("mcrypt")&&!$hb){$J=mcrypt_create_iv($v,MCRYPT_DEV_URANDOM);if($J!==false)return$J;}$ib=PHP_VERSION_ID<50444||(PHP_VERSION_ID>50500&&PHP_VERSION_ID<50528)||(PHP_VERSION_ID>50600&&PHP_VERSION_ID<50612);if(extension_loaded("openssl")&&!$ib){$J=openssl_random_pseudo_bytes($v,$_l);if($_l)return$J;}return
 false;}private
 static
 function
-readDevUrandom($u){static$l=null;if($l===null)$l=@fopen("/dev/urandom","rb");if(!$l)return
-false;$pj=$u;$I="";do{$e=fread($l,$pj);if($e===false)return
-false;$pj-=strlen($e);$I
-.=$e;}while($pj>0);return$I;}private
+readDevUrandom($v){static$m=null;if($m===null)$m=@fopen("/dev/urandom","rb");if(!$m)return
+false;$dk=$v;$J="";do{$f=fread($m,$dk);if($f===false)return
+false;$dk-=strlen($f);$J
+.=$f;}while($dk>0);return$J;}private
 static
 function
-readCapicom($u){$Hb=new
-\COM("CAPICOM.Utilities.1");$pj=$u;$I="";do{$e=base64_decode((string)$Hb->GetRandom($u,0));$pj-=strlen($e);$I
-.=$e;}while($pj>0);return$I;}private
+readCapicom($v){$Lb=new
+\COM("CAPICOM.Utilities.1");$dk=$v;$J="";do{$f=base64_decode((string)$Lb->GetRandom($v,0));$dk-=strlen($f);$J
+.=$f;}while($dk>0);return$J;}private
 static
 function
-lastResortRandom($u){static$t=null;static$Ej=null;if($t===null){$e=$_SERVER;$e[]=uniqid("",true);shuffle($e);$t=sha1(serialize($e),true);if(extension_loaded("openssl"))$Ej=openssl_random_pseudo_bytes(20);else{$Ej="";for($p=0;$p<20;$p++)$Ej
-.=chr((mt_rand()^mt_rand())%256);}}else{if((ord($t)%2===0)===(ord($Ej)%2===0))$t=Hash::hmacSha1($t,$Ej);else$Ej=Hash::hmacSha1($Ej,$t);}return
-Hash::hkdf($u,$t,"$u",$Ej);}}if(!function_exists("str_starts_with")){function
-str_starts_with($He,$eh){return
-strpos($He,$eh)===0;}}if(!function_exists("str_contains")){function
-str_contains($He,$eh){return
-strpos($He,$eh)!==false;}}if(!function_exists("password_verify")){function
-password_verify($F,$Ge){return
+lastResortRandom($v){static$u=null;static$tk=null;if($u===null){$f=$_SERVER;$f[]=uniqid("",true);shuffle($f);$u=sha1(serialize($f),true);if(extension_loaded("openssl"))$tk=openssl_random_pseudo_bytes(20);else{$tk="";for($q=0;$q<20;$q++)$tk
+.=chr((mt_rand()^mt_rand())%256);}}else{if((ord($u)%2===0)===(ord($tk)%2===0))$u=Hash::hmacSha1($u,$tk);else$tk=Hash::hmacSha1($tk,$u);}return
+Hash::hkdf($v,$u,"$v",$tk);}}if(!function_exists("str_starts_with")){function
+str_starts_with($Ye,$Nh){return
+strpos($Ye,$Nh)===0;}}if(!function_exists("str_contains")){function
+str_contains($Ye,$Nh){return
+strpos($Ye,$Nh)!==false;}}if(!function_exists("password_verify")){function
+password_verify($F,$Xe){return
 false;}}if(!function_exists("ini_set")){function
-ini_set($Lh,$Y){return
+ini_set($xi,$Y){return
 false;}}function
 version(){return
 VERSION;}function
-idf_unescape($We){if(!preg_match('~^[`\'"[]~',$We))return$We;$Uf=substr($We,-1);return
-str_replace($Uf.$Uf,$Uf,substr($We,1,-1));}function
-q($Ek){return
-Connection::get()->quote($Ek);}function
+idf_unescape($qf){if(!preg_match('~^[`\'"[]~',$qf))return$qf;$xg=substr($qf,-1);$K=str_replace($xg.$xg,$xg,substr($qf,1,-1));return(DIALECT=="clickhouse"?str_replace("\\\\","\\",$K):$K);}function
+q($yl){return
+Connection::get()->quote($yl);}function
 number($X){return
 preg_replace('~[^0-9]+~','',$X);}function
-number_type(){return'((?<!o)int(?!er)|numeric|real|float|double|decimal|money)';}function
-remove_slashes(array$nm,$Td=false){$J=[];foreach($nm
-as$t=>$X)$J[stripslashes($t)]=(is_array($X)?remove_slashes($X,$Td):($Td?$X:stripslashes($X)));return$J;}function
-bracket_escape($We,$Ta=false){static$Fl=[':'=>':1',']'=>':2','['=>':3','"'=>':4'];return
-strtr($We,($Ta?array_flip($Fl):$Fl));}function
-min_version($qm,$tg=null,$d=null){if(!$d)$d=Connection::get();if($tg&&$d->isMariaDB())$qm=$tg;return$qm&&$d->isMinVersion($qm);}function
+int_type(){return'(tiny|small|medium|big)?int(eger|\d)?';}function
+number_type(){return'(^('.int_type().'|decimal|numeric|real|(binary_|half_|scaled_)?float\d?|(binary_)?double( precision)?|(small)?money)$)';}function
+remove_slashes(array$nn,$ie=false){$K=[];foreach($nn
+as$u=>$X)$K[stripslashes($u)]=(is_array($X)?remove_slashes($X,$ie):($ie?$X:stripslashes($X)));return$K;}function
+bracket_escape($qf,$Va=false){static$Bm=[':'=>':1',']'=>':2','['=>':3','"'=>':4'];return
+strtr($qf,($Va?array_flip($Bm):$Bm));}function
+min_version($qn,$Xg=null,$d=null){if(!$d)$d=Connection::get();if($Xg&&$d->isMariaDB())$qn=$Xg;return$qn&&$d->isMinVersion($qn);}function
 charset(Connection$d){return($d->isMinVersion("5.5.3")?"utf8mb4":"utf8");}function
-link_files($A,array$Sd){switch($A){case'favicon-blue.ico':$m='favicon-blue-0f5ce53a66b1e25395d0048da369f19e__aff407a3.ico';break;case'favicon-blue.svg':$m='favicon-blue-17e440832c1eac07527560a0d6f0d2ee__aff407a3.svg';break;case'apple-touch-icon-blue.png':$m='apple-touch-icon-blue-f2a5f6f50418d7293b806faf273fe381__aff407a3.png';break;case'logo.svg':$m='logo-de272eb4bdca9c6fffd38c073270fb1a__9d7e398f.svg';break;case'jush.css':$m='jush-b3a93b18444da26820ff61746521dede__72e4fe51.css';break;case'jush-dark.css':$m='jush-dark-f8dac59c6ad1018686e52a0e0357e421__2ec7793c.css';break;case'jush.js':$m='jush-615bc0b9720a1de8edd2c6876a3495b6__aab91337.js';break;case'icons.svg':$m='icons-70163a2695280bf75edba563e7b5471b__2ec7793c.svg';break;case'default-blue.css':$m='default-blue-564b3ff62703b0741b8754503c621af3__7018279f.css';break;case'default-blue-dark.css':$m='default-blue-dark-79895bd8e65cadab7d67d31c191a833d__7a7f64b1.css';break;case'main.js':$m='main-eaf2ce2c3d91edbef355936903e47e59__0b522a02.js';break;default:$m=null;break;}if(!$m)return
+link_files($A,array$he){switch($A){case'favicon-blue.ico':$n='favicon-blue-0f5ce53a66b1e25395d0048da369f19e__32847818.ico';break;case'favicon-blue.svg':$n='favicon-blue-17e440832c1eac07527560a0d6f0d2ee__32847818.svg';break;case'apple-touch-icon-blue.png':$n='apple-touch-icon-blue-f2a5f6f50418d7293b806faf273fe381__32847818.png';break;case'logo.svg':$n='logo-de272eb4bdca9c6fffd38c073270fb1a__9d7e398f.svg';break;case'jush.css':$n='jush-b3a93b18444da26820ff61746521dede__9e257fe9.css';break;case'jush-dark.css':$n='jush-dark-f8dac59c6ad1018686e52a0e0357e421__2ec7793c.css';break;case'jush.js':$n='jush-615bc0b9720a1de8edd2c6876a3495b6__0e2d7929.js';break;case'icons.svg':$n='icons-70163a2695280bf75edba563e7b5471b__32847818.svg';break;case'default-blue.css':$n='default-blue-e7acfdb81453b86f081569afa115859e__cefac2cb.css';break;case'default-blue-dark.css':$n='default-blue-dark-1061ad7d216f143e3626560b92b66061__9e257fe9.css';break;case'main.js':$n='main-c1727fb392fab162b6611efe18642a5a__f59bfcb7.js';break;default:$n=null;break;}if(!$n)return
 null;return
-BASE_URL."?file=".urldecode($m);}function
-ini_bool($Lh){$X=ini_get($Lh);return
+BASE_URL."?file=".urldecode($n);}function
+ini_bool($xi){$X=ini_get($xi);return
 preg_match('~^(on|true|yes)$~i',$X)||(int)$X;}function
-ini_bytes($hf){$X=ini_get($hf);switch(strtolower(substr($X,-1))){case'g':$X=(int)$X*1024;case'm':$X=(int)$X*1024;case'k':$X=(int)$X*1024;}return$X;}function
-sid(){static$J;if($J===null)$J=(session_id()&&!($_COOKIE&&ini_bool("session.use_cookies")));return$J;}function
-save_driver_name($Qc,$N,$A){restart_session();$_SESSION["drivers"][$Qc][$N]=$A;stop_session();}function
-get_driver_name($Qc,$N=null){return
-isset($_SESSION["drivers"][$Qc][$N])?$_SESSION["drivers"][$Qc][$N]:Drivers::get($Qc);}function
-save_login($Qc,$N,$V,$F,$g=""){$t=isset($_COOKIE["neo_key"])?$_COOKIE["neo_key"]:null;$_SESSION["pwds"][$Qc][$N][$V]=$t?[encrypt_string($F,$t)]:$F;$_SESSION["db"][$Qc][$N][$V][$g]=true;}function
-delete_login($Qc,$N,$V){unset($_SESSION["pwds"][$Qc][$N][$V]);unset($_SESSION["db"][$Qc][$N][$V]);}function
+ini_bytes($Bf){$X=ini_get($Bf);switch(strtolower(substr($X,-1))){case'g':$X=(int)$X*1024;case'm':$X=(int)$X*1024;case'k':$X=(int)$X*1024;}return$X;}function
+max_input_vars($L,$Mi){$Zg=(int)ini_get("max_input_vars");return($Zg?(int)floor(($Zg-$Mi)/$L):0);}function
+max_input_vars_error(){$Bf="max_input_vars";return
+lang(103,"$Bf = ".(int)ini_get($Bf));}function
+sid(){static$K;if($K===null)$K=(session_id()&&!($_COOKIE&&ini_bool("session.use_cookies")));return$K;}function
+save_driver_name($cd,$O,$A){restart_session();$_SESSION["drivers"][$cd][$O]=$A;stop_session();}function
+get_driver_name($cd,$O=null){return
+isset($_SESSION["drivers"][$cd][$O])?$_SESSION["drivers"][$cd][$O]:Drivers::get($cd);}function
+save_login($cd,$O,$V,$F,$h=""){$u=isset($_COOKIE["neo_key"])?$_COOKIE["neo_key"]:null;$_SESSION["pwds"][$cd][$O][$V]=$u?[encrypt_string($F,$u)]:$F;$_SESSION["db"][$cd][$O][$V][$h]=true;}function
+delete_login($cd,$O,$V){unset($_SESSION["pwds"][$cd][$O][$V]);unset($_SESSION["db"][$cd][$O][$V]);unset($_SESSION["permanent"][$cd][$O][$V]);}function
 get_password(){$F=get_session("pwds");if(is_array($F))return$_COOKIE["neo_key"]?decrypt_string($F[0],$_COOKIE["neo_key"]):false;return$F;}function
-get_vals($H,$b=0){$J=[];$I=Connection::get()->query($H);if(is_object($I)){while($K=$I->fetchRow())$J[]=$K[$b];}return$J;}function
-get_key_vals($H,$d=null,$lk=true){if(!$d)$d=Connection::get();$J=[];$I=$d->query($H);if(is_object($I)){while($K=$I->fetchRow()){if($lk)$J[$K[0]]=$K[1];else$J[]=$K[0];}}return$J;}function
-get_rows($H,$d=null,$i="<p class='error'>"){if(!$d)$d=Connection::get();$J=[];$I=$d->query($H);if(is_object($I)){while($K=$I->fetchAssoc())$J[]=$K;}elseif(!$I&&!is_object($d)&&$i&&(defined("AdminNeo\PAGE_HEADER")||$i=="-- "))echo$i.error()."\n";return$J;}function
-unique_array(array$K,array$s){foreach($s
-as$r){if(!preg_match("~PRIMARY|UNIQUE~",$r["type"])&&!$r["partial"])continue;$Sl=[];foreach($r["columns"]as$t){if(!isset($K[$t]))continue
-2;$Sl[$t]=$K[$t];}return$Sl;}return
+get_vals($I,$b=0){$K=[];$J=Connection::get()->query($I);if(is_object($J)){while($L=$J->fetchRow())$K[]=$L[$b];}return$K;}function
+get_key_vals($I,$d=null,$Zk=true){if(!$d)$d=Connection::get();$K=[];$J=$d->query($I);if(is_object($J)){while($L=$J->fetchRow()){if($Zk)$K[$L[0]]=$L[1];else$K[]=$L[0];}}return$K;}function
+get_rows($I,$d=null,$j="<p class='error'>"){if(!$d)$d=Connection::get();$K=[];$J=$d->query($I);if(is_object($J)){while($L=$J->fetchAssoc())$K[]=$L;}elseif(!$J&&!is_object($d)&&$j&&(defined("AdminNeo\PAGE_HEADER")||$j=="-- "))echo$j.error()."\n";return$K;}function
+unique_array(array$L,array$t){foreach($t
+as$s){if(!preg_match("~^(PRIMARY|UNIQUE)$~",$s["type"])||(isset($s["partial"])?$s["partial"]:"")!="")continue;$Pm=[];foreach($s["columns"]as$u){if(!isset($L[$u]))continue
+2;$Pm[$u]=$L[$u];}return$Pm;}return
 null;}function
-escape_key($t){if(preg_match('(^([\w(]+)('.str_replace("_",".*",preg_quote(idf_escape("_"))).')([ \w)]+)$)',$t,$y))return$y[1].idf_escape(idf_unescape($y[2])).$y[3];return
-idf_escape($t);}function
-where($Z,$k=[]){$Rb=[];foreach((array)$Z["where"]as$t=>$X){$t=bracket_escape($t,true);$b=escape_key($t);$Od=isset($k[$t]["type"])?$k[$t]["type"]:null;$ne=isset($k[$t]["full_type"])?$k[$t]["full_type"]:null;if(DIALECT=="sql"&&$Od=="json")$Rb[]="$b = CAST(".q($X)." AS JSON)";elseif(DIALECT=="pgsql"&&preg_match('~^jsonb?$~',$ne))$Rb[]="$b::jsonb = ".q($X)."::jsonb";elseif(DIALECT=="sql"&&is_numeric($X)&&strpos($X,".")!==false)$Rb[]="$b LIKE ".q($X);elseif(DIALECT=="mssql"&&strpos($Od,"datetime")===false)$Rb[]="$b LIKE ".q(preg_replace('~[_%[]~','[\0]',$X));else$Rb[]="$b = ".(isset($k[$t])?unconvert_field($k[$t],q($X)):q($X));if(DIALECT=="sql"&&preg_match('~char|text~',$Od)&&preg_match("~[^ -@]~",$X))$Rb[]="$b = ".q($X)." COLLATE ".charset(Connection::get())."_bin";}foreach((array)$Z["null"]as$t)$Rb[]=escape_key($t)." IS NULL";return
-implode(" AND ",$Rb);}function
-where_check($X,$k=[]){parse_str($X,$qb);remove_slashes([&$qb]);return
-where($qb,$k);}function
-where_link($p,$b,$Y,$Ih="="){return"&where%5B$p%5D%5Bcol%5D=".urlencode($b)."&where%5B$p%5D%5Bop%5D=".urlencode(($Y!==null?$Ih:"IS NULL"))."&where%5B$p%5D%5Bval%5D=".urlencode($Y);}function
-convert_fields(array$c,array$k,array$M=[]){$I="";foreach($c
-as$t=>$X){if($M&&!in_array(idf_escape($t),$M))continue;$La=convert_field($k[$t]);if($La)$I
-.=", $La AS ".idf_escape($t);}return$I;}function
+escape_key($u){if(preg_match('(^([\w(]+)('.str_replace("_",".*",preg_quote(idf_escape("_"))).')([ \w)]+)$)',$u,$z))return$z[1].idf_escape(idf_unescape($z[2])).$z[3];return
+idf_escape($u);}function
+where($Z,$l=[]){$Vb=[];foreach((array)$Z["where"]as$u=>$X){$u=bracket_escape($u,true);$b=escape_key($u);$k=isset($l[$u])?$l[$u]:null;$de=isset($k["type"])?$k["type"]:null;$Ce=isset($k["full_type"])?$k["full_type"]:null;$Vf=$k&&(is_blob($k)||preg_match('~binary~',$de));if($Vf&&!is_utf8($X))$Vb[]="$b = ".Driver::get()->quoteBinary($X);elseif(DIALECT=="sql"&&$de=="json")$Vb[]="$b = CAST(".q($X)." AS JSON)";elseif(DIALECT=="pgsql"&&preg_match('~^jsonb?$~',$Ce))$Vb[]="$b::jsonb = ".q($X)."::jsonb";elseif(DIALECT=="sql"&&is_numeric($X)&&strpos($X,".")!==false)$Vb[]="$b LIKE ".q($X);elseif(DIALECT=="mssql"&&strpos($de,"datetime")===false)$Vb[]="$b LIKE ".q(preg_replace('~[_%[]~','[\0]',$X));else$Vb[]="$b = ".(isset($l[$u])?unconvert_field($l[$u],q($X)):q($X));if(DIALECT=="sql"&&preg_match('~char|text~',$de)&&preg_match("~[^ -@]~",$X))$Vb[]="$b = ".q($X)." COLLATE ".charset(Connection::get())."_bin";}foreach((array)$Z["null"]as$u)$Vb[]=escape_key($u)." IS NULL";return
+implode(" AND ",$Vb);}function
+where_columns($Z,$l=[]){$c=[];foreach((array)$Z["null"]as$u)$c[$u]=true;foreach((array)$Z["where"]as$u=>$X){$u=bracket_escape($u,true);foreach($l
+as$A=>$k){if($u==$A||strpos($u,idf_escape($A))!==false)$c[$A]=true;}}return$c;}function
+where_check($X,$l=[]){parse_str($X,$tb);remove_slashes([&$tb]);return
+where($tb,$l);}function
+validate_search_conditions($Vb,array$Pg=[]){$K=[];foreach((is_array($Vb)?$Vb:[])as$u=>$Ub){if(!is_array($Ub))continue;$Cb=isset($Ub["col"])?$Ub["col"]:"";$qi=isset($Ub["op"])?$Ub["op"]:"";$X=isset($Ub["val"])?$Ub["val"]:"";if(!is_string($Cb)||!is_string($qi))continue;$Yf=is_array($X)&&in_array($Cb,array_map('strval',$Pg),true)&&array_filter($X,'is_string')===$X;if(is_string($X)||$Yf)$K[$u]=$Ub;}return$K;}function
+parse_search_list($Og){if(preg_match('~^\s*\((.*)\)\s*$~s',$Og,$z))$Og=$z[1];preg_match_all("~\\G\\s*+(?:'((?:''|[^'])*+)'\\s*+|([^,]*+))(?:,|\$)~s",$Og,$_,PREG_SET_ORDER);$K=[];foreach($_
+as$z){if(!isset($z[2]))$K[]=str_replace("''","'",$z[1]);elseif(trim($z[2])!="")$K[]=trim($z[2]);}return$K;}function
+where_link($q,$b,$Y,$ui="="){return"&where%5B$q%5D%5Bcol%5D=".urlencode($b)."&where%5B$q%5D%5Bop%5D=".urlencode(($Y!==null?$ui:"IS NULL"))."&where%5B$q%5D%5Bval%5D=".urlencode($Y);}function
+convert_fields(array$c,array$l,array$N=[]){$J="";foreach($c
+as$u=>$X){if($N&&!in_array(idf_escape($u),$N))continue;$Ma=convert_field($l[$u]);if($Ma)$J
+.=", $Ma AS ".idf_escape($u);}return$J;}function
 cookie_path(){return
 strtr(preg_replace('~\?.*~','',$_SERVER["REQUEST_URI"]),[";"=>"%3B",","=>"%2C"]);}function
-cookie($A,$Y,$eg=2592000){header("Set-Cookie: $A=".rawurlencode($Y).($eg?"; expires=".gmdate("D, d M Y H:i:s",time()+$eg)." GMT":"")."; path=".cookie_path().(HTTPS?"; secure":"")."; HttpOnly; SameSite=lax",false);}function
-get_url($bm,$Yb){$J=@file_get_contents($bm,false,$Yb);if(function_exists('http_get_last_response_headers'))$http_response_header=($ra=http_get_last_response_headers())!==null?$ra:[];return[$J,isset($http_response_header)?$http_response_header:[]];}function
-get_settings($ac="neo_settings"){parse_str(isset($_COOKIE[$ac])?$_COOKIE[$ac]:"",$O);return$O;}function
-get_setting($t,$ac="neo_settings"){$O=get_settings($ac);return
-isset($O[$t])?$O[$t]:null;}function
-save_settings(array$O,$ac="neo_settings"){cookie($ac,http_build_query($O+get_settings($ac)));}function
+cookie($A,$Y,$Gg=2592000){header("Set-Cookie: $A=".rawurlencode($Y).($Gg?"; expires=".gmdate("D, d M Y H:i:s",time()+$Gg)." GMT":"")."; path=".cookie_path().(HTTPS?"; secure":"")."; HttpOnly; SameSite=lax",false);}function
+get_url($an,$cc){$http_response_header=null;$Dd=[];set_error_handler(function($Bd,$j)use(&$Dd){$Dd[]=preg_replace('~^file_get_contents\([^)]*\):\s*~','',$j);return
+true;});$K=file_get_contents($an,false,$cc);restore_error_handler();$af=function_exists('http_get_last_response_headers')?http_get_last_response_headers():$http_response_header;return[$K,(array)$af,$K===false?implode("\n",$Dd):"",];}function
+get_settings($fc="neo_settings"){parse_str(isset($_COOKIE[$fc])?$_COOKIE[$fc]:"",$P);return$P;}function
+get_setting($u,$fc="neo_settings"){$P=get_settings($fc);return
+isset($P[$u])?$P[$u]:null;}function
+save_settings(array$P,$fc="neo_settings"){cookie($fc,http_build_query($P+get_settings($fc)));}function
 restart_session(){if(!ini_bool("session.use_cookies")&&session_status()==PHP_SESSION_NONE)session_start();}function
-stop_session($be=false){$fm=ini_bool("session.use_cookies");if(!$fm||$be){session_write_close();if($fm&&ini_set("session.use_cookies","0")===false)session_start();}}function&get_session($t){return$_SESSION[$t][DRIVER][SERVER][$_GET["username"]];}function
-set_session($t,$X){$_SESSION[$t][DRIVER][SERVER][$_GET["username"]]=$X;}function
-auth_url($pm,$N,$V,$g=null){$am=remove_from_uri(implode("|",array_keys(Drivers::getList()))."|username|ext|".($g!==null?"db|":"").($pm=='mssql'||$pm=='pgsql'?"":"ns|").session_name());preg_match('~([^?]*)\??(.*)~',$am,$y);return"$y[1]?".(sid()?session_name()."=".urlencode(session_id())."&":"").urlencode($pm)."=".urlencode($N)."&".($_GET["ext"]?"ext=".urlencode($_GET["ext"])."&":"")."username=".urlencode($V).($g!=""?"&db=".urlencode($g):"").($y[2]?"&$y[2]":"");}function
+stop_session($qe=false){$en=ini_bool("session.use_cookies");if(!$en||$qe){session_write_close();if($en&&ini_set("session.use_cookies","0")===false)session_start();}}function&get_session($u){return$_SESSION[$u][DRIVER][SERVER][$_GET["username"]];}function
+set_session($u,$X){$_SESSION[$u][DRIVER][SERVER][$_GET["username"]]=$X;}function
+auth_url($pn,$O,$V,$h=null){$Zm=remove_from_uri(implode("|",array_keys(Drivers::getList()))."|username|ext|".($h!==null?"db|":"").($pn=='mssql'||$pn=='pgsql'?"":"ns|").session_name());preg_match('~([^?]*)\??(.*)~',$Zm,$z);return"$z[1]?".(sid()?session_name()."=".urlencode(session_id())."&":"").($_GET["ext"]?"ext=".urlencode($_GET["ext"])."&":"").urlencode($pn)."=".urlencode($O)."&"."username=".urlencode($V).($h!=""?"&db=".urlencode($h):"").($z[2]?"&$z[2]":"");}function
 is_ajax(){return($_SERVER["HTTP_X_REQUESTED_WITH"]=="XMLHttpRequest");}function
-redirect($x,$_=null){if($_!==null){restart_session();$_SESSION["messages"][preg_replace('~^[^?]*~','',($x!==null?$x:$_SERVER["REQUEST_URI"]))][]=$_;}if($x!==null){if($x=="")$x=".";header("Location: $x");exit;}}function
-query_redirect($H,$x,$_,$gj=true,$wd=true,$Gd=false,$vl=""){if($wd){$Ak=microtime(true);$Gd=!Connection::get()->query($H);$vl=format_time($Ak);}$xk=$H?Admin::get()->formatMessageQuery($H,$vl,$Gd):"";if($Gd){Admin::get()->addError(error().$xk.script("initToggles();"));return
-false;}if($gj)redirect($x,$_.$xk);return
+redirect($y,$nh=null){if($nh!==null){restart_session();$_SESSION["messages"][preg_replace('~^[^?]*~','',($y!==null?$y:$_SERVER["REQUEST_URI"]))][]=$nh;}if($y!==null){if($y=="")$y=".";header("Location: $y");exit;}}function
+query_redirect($I,$y,$nh,$Uj=true,$Jd=true,$Vd=false,$qm=""){if($Jd){$tl=microtime(true);$Vd=!Connection::get()->query($I);$qm=format_time($tl);}$nl=$I?Admin::get()->formatMessageQuery($I,$qm,$Vd):"";if($Vd){Admin::get()->addError(error().$nl.script("initToggles();"));return
+false;}if($Uj)redirect($y,$nh.$nl);return
 true;}function
-queries_redirect($x,$_,$gj){$Xi=implode("\n",Queries::$queries);$vl=format_time(Queries::$start);return
-query_redirect($Xi,$x,$_,$gj,false,!$gj,$vl);}class
+queries_redirect($y,$nh,$Uj){$Kj=implode("\n",Queries::$queries);$qm=format_time(Queries::$start);return
+query_redirect($Kj,$y,$nh,$Uj,false,!$Uj,$qm);}class
 Queries{static$queries=[];static$start=0.0;}function
-queries($H){if(!Queries::$start)Queries::$start=microtime(true);if(support("sql")){Queries::$queries[]=(preg_match('~;$~',$H)?"DELIMITER ;;\n$H;\nDELIMITER ":$H).";";return
-Connection::get()->query($H);}else{Queries::$queries[]=$H;return[];}}function
-apply_queries($H,array$S,$rd='AdminNeo\table'){foreach($S
-as$Q){if(!queries("$H ".$rd($Q)))return
+remember_query($I){if(!Queries::$start)Queries::$start=microtime(true);if(support("sql"))Queries::$queries[]=(preg_match('~;$~',$I)?"DELIMITER ;;\n$I;\nDELIMITER ":$I).";";else
+Queries::$queries[]=$I;}function
+queries($I){remember_query($I);return
+support("sql")?Connection::get()->query($I):[];}function
+apply_queries($I,array$S,$Ed='AdminNeo\table'){foreach($S
+as$Q){if(!queries("$I ".$Ed($Q)))return
 false;}return
 true;}function
-format_time($Ak){return
-lang(101,max(0,microtime(true)-$Ak));}function
+format_time($tl){return
+lang(104,max(0,microtime(true)-$tl));}function
 relative_uri(){return
 str_replace(":","%3a",preg_replace('~^[^?]*/([^?]*)~','\1',$_SERVER["REQUEST_URI"]));}function
-remove_from_uri($fi=""){return
-substr(preg_replace("~(?<=[?&])($fi".(sid()?"":"|".session_name()).")=[^&]*&~",'',relative_uri()."&"),0,-1);}function
-get_file($t,$sc=false,$zc=""){$l=$_FILES[$t];if(!$l)return
-null;foreach($l
-as$t=>$X)$l[$t]=(array)$X;$J='';foreach($l["error"]as$t=>$i){if($i)return$i;$A=$l["name"][$t];$Al=$l["tmp_name"][$t];$Wb=file_get_contents($sc&&preg_match('~\.gz$~',$A)?"compress.zlib://$Al":$Al);if($sc){$Ak=substr($Wb,0,3);if(function_exists("iconv")&&preg_match("~^\xFE\xFF|^\xFF\xFE~",$Ak))$Wb=iconv("utf-16","utf-8",$Wb);elseif($Ak=="\xEF\xBB\xBF")$Wb=substr($Wb,3);}if($zc){if(!preg_match("~$zc\\s*\$~",$Wb))$Wb
-.=";";$Wb
-.="\n\n";}$J
-.=$Wb;}return$J;}function
-upload_error($i){$_g=($i==UPLOAD_ERR_INI_SIZE?ini_get("upload_max_filesize"):0);return($i?lang(102).($_g?" ".lang(103,$_g):""):lang(104));}function
-repeat_pattern($vi,$u){return
-str_repeat("$vi{0,65535}",$u/65535)."$vi{0,".($u%65535)."}";}function
+remove_from_uri($Si=""){return
+substr(preg_replace("~(?<=[?&])($Si".(sid()?"":"|".session_name()).")=[^&]*&~",'',relative_uri()."&"),0,-1);}function
+get_file($u,$Ac=false,$Hc=""){$m=$_FILES[$u];if(!$m)return
+null;foreach($m
+as$u=>$X)$m[$u]=(array)$X;$K='';foreach($m["error"]as$u=>$j){if($j)return$j;$A=$m["name"][$u];$xm=$m["tmp_name"][$u];$ac=file_get_contents($Ac&&preg_match('~\.gz$~',$A)?"compress.zlib://$xm":$xm);if($Ac){$tl=substr($ac,0,3);if(function_exists("iconv")&&preg_match("~^\xFE\xFF|^\xFF\xFE~",$tl))$ac=iconv("utf-16","utf-8",$ac);elseif($tl=="\xEF\xBB\xBF")$ac=substr($ac,3);}if($Hc){if(!preg_match("~$Hc\\s*\$~",$ac))$ac
+.=";";$ac
+.="\n\n";}$K
+.=$ac;}return$K;}function
+upload_error($j){$hh=($j==UPLOAD_ERR_INI_SIZE?ini_get("upload_max_filesize"):0);return($j?lang(105).($hh?" ".lang(106,$hh):""):lang(107));}function
+repeat_pattern($ij,$v){return
+str_repeat("$ij{0,65535}",$v/65535)."$ij{0,".($v%65535)."}";}function
 is_utf8($X){return(preg_match('~~u',$X)&&!preg_match('~[\0-\x8\xB\xC\xE-\x1F]~',$X));}function
 format_number($X){return
-strtr(number_format($X,0,".",lang(105)),preg_split('~~u',lang(106),-1,PREG_SPLIT_NO_EMPTY));}function
-format_rows(array$R){$L=$R["Rows"];$Ia=($L&&(DIALECT=="sqlite"||(isset($R["Engine"])?$R["Engine"]:"")==(DIALECT=="pgsql"?"table":"InnoDB")));return($Ia?"~ ":"").format_number($L);}function
+strtr(number_format($X,0,".",lang(108)),preg_split('~~u',lang(109),-1,PREG_SPLIT_NO_EMPTY));}function
+format_rows(array$R){$M=$R["Rows"];$Ja=($M&&(DIALECT=="sqlite"||(isset($R["Engine"])?$R["Engine"]:"")==(DIALECT=="pgsql"?"table":"InnoDB")));return($Ja?"~ ":"").format_number($M);}function
 friendly_url($X){return
 preg_replace('~\W~i','-',$X);}function
-table_status1($Q,$Id=false){$J=table_status($Q,$Id);return($J?reset($J):["Name"=>$Q]);}function
-column_foreign_keys($Q){$J=[];foreach(Admin::get()->getForeignKeys($Q)as$n){foreach($n["source"]as$X)$J[$X][]=$n;}return$J;}function
-fields_from_edit(){$J=[];foreach((array)$_POST["field_keys"]as$t=>$X){if($X!=""){$X=bracket_escape($X);$_POST["function"][$X]=$_POST["field_funs"][$t];$_POST["fields"][$X]=$_POST["field_vals"][$t];}}foreach((array)$_POST["fields"]as$t=>$X){$A=bracket_escape($t,true);$J[$A]=["field"=>$A,"full_type"=>"varchar","type"=>"varchar","privileges"=>["insert"=>1,"update"=>1,"where"=>1,"order"=>1],"null"=>true,"auto_increment"=>($t==Driver::get()->primary),];}return$J;}function
-dump_headers($Ue,$Wg=false){$Ue=friendly_url($Ue).date("-Ymd-His");$Cd=Admin::get()->sendDumpHeaders($Ue,$Wg);$bi=$_POST["output"];if($bi!="text")header("Content-Disposition: attachment; filename=$Ue.$Cd".($bi!="file"&&preg_match('~^[0-9a-z]+$~',$bi)?".$bi":""));session_write_close();if(!ob_get_level())ob_start(null,4096);ob_flush();flush();return$Cd;}function
-dump_table_order(array$ch,array$mj){$Nf=array_flip($ch);$Ph=[];$ym=[];$kc=false;$xm=function($A)use(&$xm,&$Ph,&$ym,&$kc,$Nf,$mj){if(isset($Ph[$A]))return;if(isset($ym[$A])){$kc=true;return;}$ym[$A]=true;foreach(isset($mj[$A])?$mj[$A]:[]as$kj){if(isset($Nf[$kj]))$xm($kj);}unset($ym[$A]);$Ph[$A]=true;};foreach($ch
-as$A)$xm($A);return($kc?null:array_keys($Ph));}function
-dump_csv($K){$Ml=$_POST["format"]=="tsv";foreach($K
-as$t=>$X){if(preg_match('~["\n]|^0[^.]|\.\d*0$|'.($Ml?'\t':'[,;]|^$').'~',$X))$K[$t]='"'.str_replace('"','""',$X).'"';}echo
-implode(($_POST["format"]=="csv"?",":($Ml?"\t":";")),$K)."\r\n";}function
-apply_sql_function($o,$b){return($o?($o=="unixepoch"?"DATETIME($b, '$o')":($o=="count distinct"?"COUNT(DISTINCT ":strtoupper("$o("))."$b)"):$b);}function
-get_temp_dir(){$ti=ini_get("upload_tmp_dir");if(!$ti)$ti=sys_get_temp_dir();return$ti;}function
-open_file_with_lock($m){if(is_link($m))return
-null;$l=@fopen($m,"c+");if(!$l)return
-null;@chmod($m,0660);if(!flock($l,LOCK_EX)){fclose($l);return
-null;}return$l;}function
-write_and_unlock_file($l,$e){rewind($l);fwrite($l,$e);ftruncate($l,strlen($e));unlock_file($l);}function
-unlock_file($l){flock($l,LOCK_UN);fclose($l);}function
-first(array$Ka){return
-reset($Ka);}function
-get_private_key($cc){$m=get_temp_dir()."/adminneo.key";if(!$cc&&!file_exists($m))return
-false;$l=open_file_with_lock($m);if(!$l)return
-false;$t=stream_get_contents($l);if(!$t){$t=Random::strongKey();write_and_unlock_file($l,$t);}else
-unlock_file($l);return$t;}function
+table_status1($Q,$Xd=false){$K=table_status($Q,$Xd);return($K?reset($K):["Name"=>$Q]);}function
+column_foreign_keys($Q){$K=[];foreach(Admin::get()->getForeignKeys($Q)as$o){foreach($o["source"]as$X)$K[$X][]=$o;}return$K;}function
+fields_from_edit(){$K=[];foreach((array)$_POST["field_keys"]as$u=>$X){if($X!=""){$X=bracket_escape($X);$_POST["function"][$X]=$_POST["field_funs"][$u];$_POST["fields"][$X]=$_POST["field_vals"][$u];}}foreach((array)$_POST["fields"]as$u=>$X){$A=bracket_escape($u,true);$K[$A]=["field"=>$A,"full_type"=>"varchar","type"=>"varchar","privileges"=>["insert"=>1,"update"=>1,"where"=>1,"order"=>1],"null"=>true,"auto_increment"=>($u==Driver::get()->primary),];}return$K;}function
+dump_headers($of,$Eh=false){$of=friendly_url($of).date("-Ymd-His");$Rd=Admin::get()->sendDumpHeaders($of,$Eh);if($Rd===null)$Rd=Admin::get()->sendDumpFormatHeaders($of,$Eh);Admin::get()->sendDumpOutputHeaders($of,$Rd);$Oi=$_POST["output"];if($Oi!="text")header("Content-Disposition: attachment; filename=$of.$Rd".($Oi!="file"&&preg_match('~^[0-9a-z]+$~',$Oi)?".$Oi":""));session_write_close();if(!ob_get_level())ob_start(null,4096);ob_flush();flush();return$Rd;}function
+dump_table_order(array$Lh,array$ak){$qg=array_flip($Lh);$Bi=[];$yn=[];$rc=false;$xn=function($A)use(&$xn,&$Bi,&$yn,&$rc,$qg,$ak){if(isset($Bi[$A]))return;if(isset($yn[$A])){$rc=true;return;}$yn[$A]=true;foreach(isset($ak[$A])?$ak[$A]:[]as$Yj){if(isset($qg[$Yj]))$xn($Yj);}unset($yn[$A]);$Bi[$A]=true;};foreach($Lh
+as$A)$xn($A);return($rc?null:array_keys($Bi));}function
+dump_csv($L){$Im=$_POST["format"]=="tsv";foreach($L
+as$u=>$X){if(preg_match('~["\n]|^0[^.]|\.\d*0$|'.($Im?'\t':'[,;]|^$').'~',$X))$L[$u]='"'.str_replace('"','""',$X).'"';}echo
+implode(($_POST["format"]=="csv"?",":($Im?"\t":";")),$L)."\r\n";}function
+apply_sql_function($p,$b){return($p?($p=="unixepoch"?"DATETIME($b, '$p')":($p=="count distinct"?"COUNT(DISTINCT ":strtoupper("$p("))."$b)"):$b);}function
+get_temp_dir(){$gj=ini_get("upload_tmp_dir");if(!$gj)$gj=sys_get_temp_dir();return$gj;}function
+open_file_with_lock($n){if(is_link($n))return
+null;$m=@fopen($n,"c+");if(!$m)return
+null;@chmod($n,0660);if(!flock($m,LOCK_EX)){fclose($m);return
+null;}return$m;}function
+write_and_unlock_file($m,$f){rewind($m);fwrite($m,$f);ftruncate($m,strlen($f));unlock_file($m);}function
+unlock_file($m){flock($m,LOCK_UN);fclose($m);}function
+first(array$La){return
+reset($La);}function
+get_private_key($e){$n=get_temp_dir()."/adminneo.key";if(!$e&&!file_exists($n))return
+false;$m=open_file_with_lock($n);if(!$m)return
+false;$u=stream_get_contents($m);if(!$u){$u=Random::strongKey();write_and_unlock_file($m,$u);}else
+unlock_file($m);return$u;}function
 get_random_string(){return
 Random::strongKey();}function
-select_value($X,$w,$j,$rl){if(is_array($X)){$J="";if(array_filter($X,'is_array')==array_values($X)){$Jf=[];foreach($X
-as$W)$Jf+=array_fill_keys(array_keys($W),null);foreach(array_keys($Jf)as$Ef)$J
-.="<th>".h($Ef);foreach($X
-as$W){$J
-.="<tr>";foreach(array_merge($Jf,$W)as$km)$J
-.="<td>".select_value($km,$w,$j,$rl);}}else{foreach($X
-as$Ef=>$W)$J
-.="<tr>".($X!=array_values($X)?"<th>".h($Ef):"")."<td>".select_value($W,$w,$j,$rl);}return"<table>$J</table>";}$Jj="";if($j&&$X!==null&&($rl===null||strlen($X)<=$rl)&&($nm=Driver::get()->explodeArrayValue($X,$j["full_type"],$Jj))){$Ij=$j;$Ij["type"]=$Ij["full_type"]=$Jj;$J=select_array_value($nm,$X,$w,$Ij,$rl);return
-Driver::get()->implodeArrayValues($J,$j["full_type"]);}if(!$w)$w=Admin::get()->getFieldValueLink($X,$j);if($j)$X=Connection::get()->formatValue($X,$j);$J=$j?Admin::get()->formatFieldValue($X,$j):$X;if($J!==null){if(!is_utf8($J))$J="\0";elseif($rl!=""&&is_shortable($j))$J=truncate_utf8($J,max(0,+$rl));else$J=h($J);}return
-Admin::get()->formatSelectionValue($J,$w,$j,$X);}function
-select_array_value(array$nm,$X,$w,array$j,$rl){$I=[];foreach($nm
-as$Y){if(is_array($Y))$I[]=select_array_value($Y,$X,$w,$j,$rl);else{$Of=preg_replace('~(where%5B\d+%5D%5Bval%5D=)'.preg_quote(urlencode($X),"~")."~",'${1}'.urlencode($Y),$w);$I[]=select_value($Y,$Of,$j,$rl);}}return$I;}function
-is_blob(array$j){$Pl=Driver::get()->getStructuredTypes();$U=lang(107);return
-preg_match('~blob|bytea|raw|file'.(DIALECT=="mssql"?'|binary|image':'').'~',$j["type"])&&!in_array($j["type"],isset($Pl[$U])?$Pl[$U]:[]);}function
+select_value($X,$x,$k,$mm){if(is_array($X)){$K="";if(array_filter($X,'is_array')==array_values($X)){$mg=[];foreach($X
+as$W)$mg+=array_fill_keys(array_keys($W),null);foreach(array_keys($mg)as$hg)$K
+.="<th>".h($hg);foreach($X
+as$W){$K
+.="<tr>";foreach(array_merge($mg,$W)as$kn)$K
+.="<td>".select_value($kn,$x,$k,$mm);}}else{foreach($X
+as$hg=>$W)$K
+.="<tr>".($X!=array_values($X)?"<th>".h($hg):"")."<td>".select_value($W,$x,$k,$mm);}return"<table>$K</table>";}$yk="";if($k&&$X!==null&&($mm===null||strlen($X)<=$mm)&&($nn=Driver::get()->explodeArrayValue($X,$k["full_type"],$yk))){$xk=$k;$xk["type"]=$xk["full_type"]=$yk;$K=select_array_value($nn,$X,$x,$xk,$mm);return
+Driver::get()->implodeArrayValues($K,$k["full_type"]);}if(!$x)$x=Admin::get()->getFieldValueLink($X,$k);if($k)$X=Connection::get()->formatValue($X,$k);$K=$k?Admin::get()->formatFieldValue($X,$k):$X;if($K!==null){if(!is_utf8($K))$K="\0";elseif($mm!=""&&is_shortable($k))$K=truncate_utf8($K,max(0,+$mm));else$K=h($K);}return
+Admin::get()->formatSelectionValue($K,$x,$k,$X);}function
+select_array_value(array$nn,$X,$x,array$k,$mm){$J=[];foreach($nn
+as$Y){if(is_array($Y))$J[]=select_array_value($Y,$X,$x,$k,$mm);else{$rg=preg_replace('~(where%5B\d+%5D%5Bval%5D=)'.preg_quote(urlencode($X),"~")."~",'${1}'.urlencode($Y),$x);$J[]=select_value($Y,$rg,$k,$mm);}}return$J;}function
+is_blob(array$k){$Mm=Driver::get()->getStructuredTypes();$U=lang(110);return
+preg_match('~blob|bytea|raw|file'.(DIALECT=="mssql"?'|binary|image':'').'~',$k["type"])&&!in_array($k["type"],isset($Mm[$U])?$Mm[$U]:[]);}function
+is_generated_always(array$k){return(isset($k["generated"])?$k["generated"]:"")!=""||stripos((string)(isset($k["default"])?$k["default"]:""),"GENERATED ALWAYS AS ")===0;}function
+parenthesize_expression($Pd){$zl=preg_replace('~\'(?:[^\']|\'\')*\'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^]]*]~',"",$Pd);if(!preg_match('~^\(.*\)$~s',$zl))return"($Pd)";$Jc=0;$xg=strlen($zl)-1;for($q=0;$q<$xg;$q++){if($zl[$q]=="(")$Jc++;elseif($zl[$q]==")"&&--$Jc==0)return"($Pd)";}return$Pd;}function
 is_mail($Y){return
 is_string($Y)&&filter_var($Y,FILTER_VALIDATE_EMAIL);}function
 is_web_url($Y){if(!is_string($Y)||!preg_match('~^(https?:)?//~i',$Y))return
-false;$Ob=parse_url($Y);if(!$Ob)return
-false;$bm=$Y;if(isset($Ob['path'])){$jd=array_map('urlencode',explode('/',$Ob['path']));$bm=str_replace($Ob['path'],implode('/',$jd),$bm);}if(isset($Ob['query'])){parse_str($Ob['query'],$gi);$bm=str_replace($Ob['query'],http_build_query($gi),$bm);}if(!isset($Ob['scheme']))$bm="https:$bm";return(bool)filter_var($bm,FILTER_VALIDATE_URL);}function
-is_shortable($j){return$j&&!preg_match('~'.number_type().'|date|time|year~',$j["type"]);}function
-host_port($N){return(preg_match('~^(:([^:].*)|(\[(.+)]|(([^:]+://)?[^:]+))(:(\d+))?)$~',$N,$y)?[(isset($y[4])?$y[4]:"").(isset($y[5])?$y[5]:""),$y[2].(isset($y[8])?$y[8]:"")]:[$N,'']);}function
-count_rows($Q,$Z,$wf,$xe){$H=" FROM ".table($Q).($Z?" WHERE ".implode(" AND ",$Z):"");return($wf&&(DIALECT=="sql"||count($xe)==1)?"SELECT COUNT(DISTINCT ".implode(", ",$xe).")$H":"SELECT COUNT(*)".($wf?" FROM (SELECT 1$H GROUP BY ".implode(", ",$xe).") x":$H));}function
-slow_query($H){$g=Admin::get()->getDatabase();$wl=Admin::get()->getQueryTimeout();$sk=Driver::get()->slowQuery($H,$wl);$d=null;if(!$sk&&support("kill")){$d=connect();if($d&&($g==""||$d->selectDatabase($g))){$Lf=$d->getValue(connection_id());echo'<script',nonce(),'>
+false;$Sb=parse_url($Y);if(!$Sb)return
+false;$an=$Y;if(isset($Sb['path'])){$wd=array_map('urlencode',explode('/',$Sb['path']));$an=str_replace($Sb['path'],implode('/',$wd),$an);}if(isset($Sb['query'])){parse_str($Sb['query'],$Ti);$an=str_replace($Sb['query'],http_build_query($Ti),$an);}if(!isset($Sb['scheme']))$an="https:$an";return(bool)filter_var($an,FILTER_VALIDATE_URL);}function
+is_shortable($k){return$k&&!preg_match('~'.number_type().'|date|time|year~',$k["type"]);}function
+host_port($O){return(preg_match('~^(:([^:].*)|(\[(.+)]|(([^:]+://)?[^:]+))(:(\d+))?)$~',$O,$z)?[(isset($z[4])?$z[4]:"").(isset($z[5])?$z[5]:""),$z[2].(isset($z[8])?$z[8]:"")]:[$O,'']);}function
+is_host_valid($jf){if(preg_match('~^\[(.+)]$~D',$jf,$z))return(bool)filter_var($z[1],FILTER_VALIDATE_IP,FILTER_FLAG_IPV6);return(bool)preg_match('~^[-\w.]+$~Du',$jf);}function
+count_rows($Q,$Z,$Wf,$Ne){$I=" FROM ".table($Q).($Z?" WHERE ".implode(" AND ",$Z):"");return($Wf&&(DIALECT=="sql"||count($Ne)==1)?"SELECT COUNT(DISTINCT ".implode(", ",$Ne).")$I":"SELECT COUNT(*)".($Wf?" FROM (SELECT 1$I GROUP BY ".implode(", ",$Ne).") x":$I));}function
+slow_query($I){$h=Admin::get()->getDatabase();$rm=Admin::get()->getQueryTimeout();$gl=Driver::get()->slowQuery($I,$rm);$d=null;if(!$gl&&support("kill")){$d=connect();if($d&&($h==""||$d->selectDatabase($h))){$og=number($d->getValue(connection_id()));echo'<script',nonce(),'>
 	const timeout = setTimeout(() => {
 		ajax(\'',js_escape(ME),'script=kill\', function() {
-		}, \'kill=',$Lf,'&token=',get_token(),'\');
-	}, ',1000*$wl,');
+		}, \'kill=',$og,'&token=',get_token(),'\');
+	}, ',1000*$rm,');
 </script>
-';}}ob_flush();flush();$J=@get_key_vals(($sk?:$H),$d,false);if($d){echo
-script("clearTimeout(timeout);");ob_flush();flush();}return$J;}function
-get_token(){$cj=rand(1,1e6);return($cj^$_SESSION["token"]).":$cj";}function
-verify_token(){list($Bl,$cj)=explode(":",$_POST["token"]);return($cj^$_SESSION["token"])==$Bl&&in_array($_SERVER["HTTP_SEC_FETCH_SITE"],["","same-origin"]);}function
-script($uk,$El="\n"){return"<script".nonce().">$uk</script>$El";}function
-script_src($bm,$wc=false){return"<script src='".h($bm)."'".nonce().($wc?" defer":"")."></script>\n";}function
+';}}ob_flush();flush();$K=@get_key_vals(($gl?:$I),$d,false);if($d){echo
+script("clearTimeout(timeout);");ob_flush();flush();}return$K;}function
+get_token(){$Pj=rand(1,1e6);return($Pj^$_SESSION["token"]).":$Pj";}function
+verify_token(){list($ym,$Pj)=explode(":",$_POST["token"]);return($Pj^$_SESSION["token"])==$ym&&in_array($_SERVER["HTTP_SEC_FETCH_SITE"],["","same-origin"]);}function
+is_same_origin(){if(isset($_SERVER["HTTP_SEC_FETCH_SITE"]))return$_SERVER["HTTP_SEC_FETCH_SITE"]=="same-origin";return
+isset($_SERVER["HTTP_REFERER"])&&is_same_host($_SERVER["HTTP_REFERER"]);}function
+is_same_host($an){return
+isset($_SERVER["HTTP_HOST"])&&preg_match('~^https?://([^/?#]*)~i',$an,$z)&&!strcasecmp($z[1],$_SERVER["HTTP_HOST"]);}function
+is_authenticated($Pa=false){static$J=false;if($Pa)$J=true;return$J;}function
+script($kl,$Am="\n"){return"<script".nonce().">$kl</script>$Am";}function
+script_src($an,$Ec=false){return"<script src='".h($an)."'".nonce().($Ec?" defer":"")."></script>\n";}function
 nonce(){return' nonce="'.get_nonce().'"';}function
 input_hidden($A,$Y=""){return"<input type='hidden' name='".h($A)."' value='".h($Y)."'>";}function
 input_token(){return
 input_hidden("token",get_token());}function
 target_blank(){return' target="_blank" rel="noreferrer noopener"';}function
-h($Ek){if($Ek===null||$Ek==="")return"";return
-str_replace(["&","<","\"","'","\0"],["&amp;","&lt;","&quot;","&#039;","&#0;"],$Ek);}function
-truncate_utf8($Ek,$u=80){if($Ek=="")return"";if(!preg_match("(^(".repeat_pattern("[\t\r\n -\x{10FFFF}]",$u).")($)?)u",$Ek,$y))preg_match("(^(".repeat_pattern("[\t\r\n -~]",$u).")($)?)",$Ek,$y);return
-h($y[1]).(isset($y[2])?"":"<i>…</i>");}function
-icon_solo($q){return
-icon($q,"solo");}function
+h($yl){if($yl===null||$yl==="")return"";return
+str_replace(["&","<","\"","'","\0"],["&amp;","&lt;","&quot;","&#039;","&#0;"],$yl);}function
+truncate_utf8($yl,$v=80){if($yl=="")return"";if(!preg_match("(^(".repeat_pattern("[\t\r\n -\x{10FFFF}]",$v).")($)?)u",$yl,$z))preg_match("(^(".repeat_pattern("[\t\r\n -~]",$v).")($)?)",$yl,$z);return
+h($z[1]).(isset($z[2])?"":"<i>…</i>");}function
+icon_solo($r){return
+icon($r,"solo");}function
 icon_chevron_down(){return
 icon("chevron-down","chevron");}function
 icon_chevron_right(){return
 icon("chevron-down","chevron-right");}function
-icon($q,$yb=null){$q=h($q);return"<svg class='icon ic-$q $yb'><use href='".link_files("icons.svg",[])."#$q'/></svg>";}function
-checkbox($A,$Y,$tb,$Pf="",$Dh="",$yb="",$Rf=""){$J="<input type='checkbox' name='$A' value='".h($Y)."'".($tb?" checked":"").($Rf?" aria-labelledby='$Rf'":"").">".($Dh?script("qsl('input').onclick = function () { $Dh };",""):"");return($Pf!=""||$yb?"<label".($yb?" class='$yb'":"").">$J".h($Pf)."</label>":$J);}function
-optionlist($C,$Uj=null,$gm=false){$J="";foreach($C
-as$Ef=>$W){$Nh=[$Ef=>$W];if(is_array($W)){$J
-.='<optgroup label="'.h($Ef).'">';$Nh=$W;}foreach($Nh
-as$t=>$X)$J
-.='<option'.($gm||is_string($t)?' value="'.h($t).'"':'').($Uj!==null&&($gm||is_string($t)?(string)$t:$X)===$Uj?' selected':'').'>'.h($X);if(is_array($W))$J
-.='</optgroup>';}return$J;}function
-html_select($A,$C,$Y="",$Ch="",$Rf="",$gm=false){static$Pf=0;$Qf="";if(!$Rf&&substr(isset($C[""])?$C[""]:"",0,1)=="("){$Pf++;$Rf="label-$Pf";$Qf="<option value='' id='$Rf'>".h($C[""]);unset($C[""]);}return"<select name='".h($A)."'".($Rf?" aria-labelledby='$Rf'":"").">".$Qf.optionlist($C,$Y,$gm)."</select>".($Ch?script("qsl('select').onchange = function () { $Ch };",""):"");}function
-html_radios($A,$C,$Y=""){$I="<span class='labels'>";foreach($C
-as$t=>$X)$I
-.="<label><input type='radio' name='".h($A)."' value='".h($t)."'".($t==$Y?" checked":"").">".h($X)."</label>";$I
-.="</span>";return$I;}function
-confirm($_="",$Wj="qsl('input')"){return
-script("$Wj.onclick = () => confirm('".js_escape($_?:lang(108))."');","");}function
-print_fieldset_start($q,$ag,$Te,$vm=false,$tk=false){echo"<fieldset id='fieldset-$q' class='closable ".(!$vm?" closed":"")."'>","<legend><a href='#'>$ag</a></legend>",icon($Te,"fieldset-icon jsonly"),"<div class='fieldset-content".($tk?" sortable":"")."'>";}function
-print_fieldset_end($q,$tk=false){echo"</div>",script("initFieldset('$q');","");if($tk)echo
-script("initSortable('#fieldset-$q .fieldset-content');","");echo"</fieldset>\n";}function
-bold($cb,$yb=""){return($cb?" class='$yb active'":($yb?" class='$yb'":""));}function
-js_escape($Ek){return
-str_replace("<","\\x3C",addcslashes($Ek,"\r\n'\\"));}function
-js_escape_key($Ek){return'"'.str_replace("<","\\x3C",addcslashes($Ek,"\r\n\t\"\\")).'"';}function
-js_escape_re($Ek){return
-addcslashes(preg_quote($Ek,"/"),"\r\n");}function
-pagination($E,$hc){return"<li>".($E==$hc?"<strong>".($E+1)."</strong>":'<a href="'.h(remove_from_uri("page").($E?"&page=$E".($_GET["next"]?"&next=".urlencode($_GET["next"]):""):"")).'">'.($E+1)."</a>")."</li>";}function
-print_hidden_fields(array$Ti,array$Xe=[],$Ki=""){$I=false;foreach($Ti
-as$t=>$X){if(!in_array($t,$Xe)){if(is_array($X))print_hidden_fields($X,[],$t);else{$I=true;echo
-input_hidden($Ki?$Ki."[$t]":$t,$X);}}}return$I;}function
+icon($r,$Ab=null){$r=h($r);return"<svg class='icon ic-$r $Ab'><use href='".h(link_files("icons.svg",[]))."#$r'/></svg>";}function
+checkbox($A,$Y,$wb,$sg="",$pi="",$Ab="",$ug=""){$K="<input type='checkbox' name='".h($A)."' value='".h($Y)."'".($wb?" checked":"").($ug?" aria-labelledby='$ug'":"").">".($pi?script("qsl('input').onclick = function () { $pi };",""):"");return($sg!=""||$Ab?"<label".($Ab?" class='$Ab'":"").">$K".h($sg)."</label>":$K);}function
+optionlist($C,$Ik=null,$fn=false){$K="";foreach($C
+as$hg=>$W){$zi=[$hg=>$W];if(is_array($W)){$K
+.='<optgroup label="'.h($hg).'">';$zi=$W;}foreach($zi
+as$u=>$X)$K
+.='<option'.($fn||is_string($u)?' value="'.h($u).'"':'').($Ik!==null&&($fn||is_string($u)?(string)$u:$X)===$Ik?' selected':'').'>'.h($X);if(is_array($W))$K
+.='</optgroup>';}return$K;}function
+html_select($A,$C,$Y="",$oi="",$ug="",$fn=false){static$sg=0;$tg="";if(!$ug&&substr(isset($C[""])?$C[""]:"",0,1)=="("){$sg++;$ug="label-$sg";$tg="<option value='' id='$ug'>".h($C[""]);unset($C[""]);}return"<select name='".h($A)."'".($ug?" aria-labelledby='$ug'":"").">".$tg.optionlist($C,$Y,$fn)."</select>".($oi?script("qsl('select').onchange = function () { $oi };",""):"");}function
+html_radios($A,$C,$Y=""){$J="<span class='labels'>";foreach($C
+as$u=>$X)$J
+.="<label><input type='radio' name='".h($A)."' value='".h($u)."'".($u==$Y?" checked":"").">".h($X)."</label>";$J
+.="</span>";return$J;}function
+confirm($nh="",$Kk="qsl('input')"){return
+script("$Kk.onclick = () => confirm('".js_escape($nh?:lang(111))."');","");}function
+print_fieldset_start($r,$Cg,$nf,$vn=false,$il=false){echo"<fieldset id='fieldset-$r' class='closable ".(!$vn?" closed":"")."'>","<legend><a href='#'>$Cg</a></legend>",icon($nf,"fieldset-icon jsonly"),"<div class='fieldset-content".($il?" sortable":"")."'>";}function
+print_fieldset_end($r,$il=false){echo"</div>",script("initFieldset('$r');","");if($il)echo
+script("initSortable('#fieldset-$r .fieldset-content');","");echo"</fieldset>\n";}function
+bold($eb,$Ab=""){return($eb?" class='$Ab active'":($Ab?" class='$Ab'":""));}function
+js_escape($yl){return
+str_replace("<","\\x3C",addcslashes($yl,"\r\n'\\"));}function
+js_escape_key($yl){return'"'.str_replace("<","\\x3C",addcslashes($yl,"\r\n\t\"\\")).'"';}function
+js_escape_re($yl){return
+addcslashes(preg_quote($yl,"/"),"\r\n");}function
+pagination($E,$oc){return"<li>".($E==$oc?"<strong>".($E+1)."</strong>":'<a href="'.h(remove_from_uri("page").($E?"&page=$E".($_GET["next"]?"&next=".urlencode($_GET["next"]):""):"")).'">'.($E+1)."</a>")."</li>";}function
+print_hidden_fields(array$Gj,array$rf=[],$yj=""){$J=false;foreach($Gj
+as$u=>$X){if(!in_array($u,$rf)){if(is_array($X))print_hidden_fields($X,[],$u);else{$J=true;echo
+input_hidden($yj?$yj."[$u]":$u,$X);}}}return$J;}function
 hidden_fields_get(){if(sid())echo
-input_hidden(session_name(),session_id());if(SERVER!==null)echo
+input_hidden(session_name(),session_id());if($_GET["ext"])echo
+input_hidden("ext",$_GET["ext"]);if(SERVER!==null)echo
 input_hidden(DRIVER,SERVER);echo
 input_hidden("username",$_GET["username"]);}function
-enum_input($Ma,array$j,$Y,$hd=null,$sb=false){preg_match_all("~'((?:[^']|'')*)'~",$j["length"],$z);$nm=$z[1];$ul=Admin::get()->getSettings()->getEnumAsSelectThreshold();$M=!$sb&&$ul!==null&&count($nm)>$ul;$U=$sb?"checkbox":"radio";$xa=$M?"selected":"checked";$I=$M?"<select $Ma>":"<span class='labels'>";if($M&&$j["null"]&&$hd!==""){$tb=$Y===null?$xa:"";$I
-.="<option value='__adminneo_empty__' disabled $tb></option>";}if($hd!==null){$tb=(is_array($Y)?in_array($hd,$Y):$Y===$hd)?$xa:"";if($M)$I
-.="<option value='$hd' $tb>".lang(109)."</option>";else$I
-.="<label><input type='$U' $Ma value='$hd' $tb><i>".lang(109)."</i></label>";}foreach($nm
-as$X){if($hd===""&&$X==="")continue;$X=stripcslashes(str_replace("''","'",$X));$tb=is_array($Y)?in_array($X,$Y):$Y===$X;$tb=$tb?$xa:"";$ie=$X===""?("<i>".lang(109)."</i>"):h(Admin::get()->formatFieldValue($X,$j));if($M)$I
-.="<option value='".h($X)."' $tb>$ie</option>";else$I
-.=" <label><input type='$U' $Ma value='".h($X)."' $tb>$ie</label>";}$I
-.=$M?"</select>":"</span>";return$I;}function
-input($j,$Y,$o,$Qa=false){$A=h(bracket_escape($j["field"]));$Pl=Driver::get()->getTypes();$xf=isset($j["full_type"])&&Admin::get()->detectJson($j["full_type"],$Y,true);$rj=(DIALECT=="mssql"&&$j["auto_increment"]&&!$_POST["clone"]);if($rj&&!$_POST["save"])$o=null;if(in_array($j["type"],Driver::get()->getUserTypes())){$od=type_values($Pl[$j["type"]]);if($od){$j["type"]="enum";$j["length"]=$od;}}$Ma=" name='fields[$A]' ".($Qa?" autofocus":"");$pe=(isset($_GET["select"])||$rj?["orig"=>lang(110)]:[])+Admin::get()->getFieldFunctions($j);$Fe=(in_array($o,$pe)||isset($pe[$o]));echo"<td class='function'>",Driver::get()->getUnconvertFunction($j)." ";if(count($pe)>1){$Uj=$o===null||$Fe?$o:"";echo"<select name='function[$A]'>".optionlist($pe,$Uj)."</select>",help_script_command("value.replace(/^SQL\$/, '')",true),script("qsl('select').onchange = functionChange;","");}else
+enum_input($Na,array$k,$Y,$ud=null,$vb=false){preg_match_all("~'((?:[^']|'')*)'~",$k["length"],$_);$nn=$_[1];$pm=Admin::get()->getSettings()->getEnumAsSelectThreshold();$N=!$vb&&$pm!==null&&count($nn)>$pm;$U=$vb?"checkbox":"radio";$xa=$N?"selected":"checked";$J=$N?"<select $Na>":"<span class='labels'>";if($N&&$k["null"]&&$ud!==""){$wb=$Y===null?$xa:"";$J
+.="<option value='__adminneo_empty__' disabled $wb></option>";}if($ud!==null){$wb=(is_array($Y)?in_array($ud,$Y):$Y===$ud)?$xa:"";if($N)$J
+.="<option value='$ud' $wb>".lang(112)."</option>";else$J
+.="<label><input type='$U' $Na value='$ud' $wb><i>".lang(112)."</i></label>";}foreach($nn
+as$X){if($ud===""&&$X==="")continue;$X=stripcslashes(str_replace("''","'",$X));$wb=is_array($Y)?in_array($X,$Y):$Y===$X;$wb=$wb?$xa:"";$ye=$X===""?("<i>".lang(112)."</i>"):h(Admin::get()->formatFieldValue($X,$k));if($N)$J
+.="<option value='".h($X)."' $wb>$ye</option>";else$J
+.=" <label><input type='$U' $Na value='".h($X)."' $wb>$ye</label>";}$J
+.=$N?"</select>":"</span>";return$J;}function
+input($k,$Y,$p,$Sa=false){$A=h(bracket_escape($k["field"]));$Mm=Driver::get()->getTypes();$Xf=isset($k["full_type"])&&Admin::get()->detectJson($k["full_type"],$Y,true);$fk=(DIALECT=="mssql"&&$k["auto_increment"]&&!$_POST["clone"]);if($fk&&!$_POST["save"])$p=null;$Km=Driver::get()->getUserTypeId(isset($k["type"])?$k["type"]:"");if($Km){$Ad=type_values($Km);if($Ad){$k["type"]="enum";$k["length"]=$Ad;}}$Na=" name='fields[$A]' ".($Sa?" autofocus":"");$Fe=(isset($_GET["select"])||$fk?["orig"=>lang(113)]:[])+Admin::get()->getFieldFunctions($k);$We=(in_array($p,$Fe)||isset($Fe[$p]));echo"<td class='function'>",Driver::get()->getUnconvertFunction($k)." ";if(count($Fe)>1){$Ik=$p===null||$We?$p:"";echo"<select name='function[$A]'>".optionlist($Fe,$Ik)."</select>",help_script_command("value.replace(/^SQL\$/, '')",true),script("qsl('select').onchange = functionChange;","");}else
 echo
-h(reset($pe));echo"</td><td>";$if=Admin::get()->getFieldInput(isset($_GET["edit"])?$_GET["edit"]:null,$j,$Ma,$Y,$o);if($if!="")echo$if;elseif(preg_match('~bool~',$j["type"]))echo"<input type='hidden'$Ma value='0'>"."<input type='checkbox'".(preg_match('~^(1|t|true|y|yes|on)$~i',$Y)?" checked='checked'":"")."$Ma value='1'>";elseif($j["type"]=="enum")echo
-enum_input($Ma,$j,$Y);elseif($j["type"]=="set"){preg_match_all("~'((?:[^']|'')*)'~",$j["length"],$z);echo"<span class='labels'>";foreach($z[1]as$X){$X=stripcslashes(str_replace("''","'",$X));$tb=$Y!==null&&in_array($X,explode(",",$Y),true);$tb=$tb?"checked":"";$ie=$X===""?("<i>".lang(109)."</i>"):h(Admin::get()->formatFieldValue($X,$j));echo" <label><input type='checkbox' name='fields[$A][]' value='".h($X)."' $tb>$ie</label>";}echo"</span>";}elseif(is_blob($j)&&ini_bool("file_uploads"))echo"<input type='file' name='fields-$A'>";elseif($xf)echo"<textarea $Ma cols='50' rows='12' class='jush-json'>".h($Y).'</textarea>';elseif(($pl=preg_match('~text|lob|memo|json~i',$j["type"]))||preg_match("~\n~",$Y)){if($pl&&DIALECT!="sqlite")$Ma
-.=" cols='50' rows='12'";else{$L=min(12,substr_count($Y,"\n")+1);$Ma
-.=" cols='30' rows='$L'";}echo"<textarea $Ma>".h($Y).'</textarea>';}else{$Cg=!preg_match('~int~',$j["type"])&&preg_match('~^(\d+)(,(\d+))?$~',$j["length"],$y)?((preg_match("~binary~",$j["type"])?2:1)*$y[1]+($y[3]?1:0)+($y[2]&&!$j["unsigned"]?1:0)):($Pl&&$Pl[$j["type"]]?$Pl[$j["type"]]+($j["unsigned"]?0:1):0);if(DIALECT=='sql'&&Connection::get()->isMinVersion("5.6")&&preg_match('~time~',$j["type"]))$Cg+=7;echo"<input class='input'".((!$Fe||$o==="")&&preg_match('~(?<!o)int(?!er)~',$j["type"])&&!preg_match('~\[\]~',$j["full_type"])?" type='number'":"").($o!="now"?" value='".h($Y)."'":" data-last-value='".h($Y)."'").($Cg?" data-maxlength='$Cg'":"").(preg_match('~char|binary~',$j["type"])&&$Cg>20?" size='44'":"")."$Ma>";}$Ke=Admin::get()->getFieldInputHint($_GET["edit"],$j,$Y);if($Ke!="")echo" <span class='input-hint'>$Ke</span>";if(count($pe)>1)echo
-script("qs('select', qsl('td').previousSibling).onchange(null, true);","");$Xd=0;foreach($pe
-as$t=>$X){if($t===""||!$X)break;$Xd++;}if(count($pe)>1)echo
-script("qsl('td').oninput = partial(skipOriginal, $Xd);");}function
-process_input($j){$We=bracket_escape($j["field"]);$o=isset($_POST["function"][$We])?$_POST["function"][$We]:"";if($o=="orig")return(preg_match('~^CURRENT_TIMESTAMP~i',$j["on_update"])?idf_escape($j["field"]):false);if($o=="NULL")return
-Driver::get()->getNull();if(is_blob($j)&&ini_bool("file_uploads")){$l=get_file("fields-$We");if(!is_string($l))return
+h(reset($Fe));echo"</td><td>";$Cf=Admin::get()->getFieldInput(isset($_GET["edit"])?$_GET["edit"]:null,$k,$Na,$Y,$p);if($Cf!="")echo$Cf;elseif(preg_match('~bool~',$k["type"]))echo"<input type='hidden'$Na value='0'>"."<input type='checkbox'".(preg_match('~^(1|t|true|y|yes|on)$~i',$Y)?" checked":"")."$Na value='1'>";elseif($k["type"]=="enum")echo
+enum_input($Na,$k,$Y);elseif($k["type"]=="set"){preg_match_all("~'((?:[^']|'')*)'~",$k["length"],$_);echo"<span class='labels'>";foreach($_[1]as$X){$X=stripcslashes(str_replace("''","'",$X));$wb=$Y!==null&&in_array($X,explode(",",$Y),true);$wb=$wb?"checked":"";$ye=$X===""?("<i>".lang(112)."</i>"):h(Admin::get()->formatFieldValue($X,$k));echo" <label><input type='checkbox' name='fields[$A][]' value='".h($X)."' $wb>$ye</label>";}echo"</span>";}elseif(is_blob($k)&&ini_bool("file_uploads"))echo"<input type='file' name='fields-$A'>";elseif($Xf)echo"<textarea $Na cols='50' rows='12' class='jush-json'>".h($Y).'</textarea>';elseif(($km=preg_match('~text|lob|memo|json~i',$k["type"])||(preg_match('~char|binary~',$k["type"])&&$k["length"]=="max"))||preg_match("~\n~",$Y)){if($km&&DIALECT!="sqlite")$Na
+.=" cols='50' rows='12'";else{$M=min(12,substr_count($Y,"\n")+1);$Na
+.=" cols='30' rows='$M'";}echo"<textarea $Na>".h($Y).'</textarea>';}else{$jh=!preg_match('~int~',$k["type"])&&preg_match('~^(\d+)(,(\d+))?$~',$k["length"],$z)?((preg_match("~binary~",$k["type"])?2:1)*$z[1]+($z[3]?1:0)+($z[2]&&!$k["unsigned"]?1:0)):($Mm&&$Mm[$k["type"]]?$Mm[$k["type"]]+($k["unsigned"]?0:1):0);if(DIALECT=='sql'&&Connection::get()->isMinVersion("5.6")&&preg_match('~time~',$k["type"]))$jh+=7;echo"<input class='input'".((!$We||$p==="")&&preg_match('~^'.int_type().'$~',$k["type"])&&!preg_match('~\[]~',$k["full_type"])?" type='number'":"").($p!="now"?" value='".h($Y)."'":" data-last-value='".h($Y)."'").($jh?" data-maxlength='$jh'":"").(preg_match('~char|binary~',$k["type"])&&$jh>20?" size='44'":"")."$Na>";}$ef=Admin::get()->getFieldInputHint($_GET["edit"],$k,$Y);if($ef!="")echo" <span class='input-hint'>$ef</span>";if(count($Fe)>1)echo
+script("qs('select', qsl('td').previousSibling).onchange(null, true);","");$me=0;foreach($Fe
+as$u=>$X){if($u===""||!$X)break;$me++;}if(count($Fe)>1)echo
+script("qsl('td').oninput = partial(skipOriginal, $me);");}function
+process_input($k){if(is_generated_always($k))return
+null;$qf=bracket_escape($k["field"]);$p=isset($_POST["function"][$qf])?$_POST["function"][$qf]:"";if($p=="orig")return(preg_match('~^CURRENT_TIMESTAMP~i',$k["on_update"])?idf_escape($k["field"]):false);if($p=="NULL")return
+Driver::get()->getNull();if(is_blob($k)&&ini_bool("file_uploads")){$m=get_file("fields-$qf");if(!is_string($m))return
 false;return
-Driver::get()->quoteBinary($l);}$Y=isset($_POST["fields"][$We])?$_POST["fields"][$We]:(isset($_FILES["fields"]["name"][$We])?$_FILES["fields"]["name"][$We]:null);if($Y===null)return
-false;if($j["auto_increment"]&&$Y=="")return
-null;if($j["type"]=="set")$Y=implode(",",(array)$Y);if($o=="json"){$Y=json_decode($Y,true);if(!is_array($Y))return
-false;return$Y;}return
-Admin::get()->processFieldInput($j,$Y,$o);}function
-search_tables(){$_GET["where"][0]["val"]=$_POST["query"];$wj=$qd=[];foreach(table_status("",true)as$Q=>$R){$Zk=Admin::get()->getTableName($R);if(!isset($R["Engine"])||$Zk==""||($_POST["tables"]&&!in_array($Q,$_POST["tables"])))continue;$I=Connection::get()->query("SELECT".limit("1 FROM ".table($Q)," WHERE ".implode(" AND ",Admin::get()->processSelectionSearch(fields($Q),[])),1));if($I&&!$I->fetchRow())continue;$w=h(ME."select=".urlencode($Q)."&where[0][op]=".urlencode($_GET["where"][0]["op"])."&where[0][val]=".urlencode($_GET["where"][0]["val"]));if($I)$wj[]="<li><a href='$w'>".icon("search")."$Zk</a></li>";else$qd[]="<div class='error'><a href='$w'>$Zk</a>: ".error()."</div>";}if($wj)echo"<ul class='links'>\n",implode("\n",$wj),"</ul>\n";if($qd)echo
-implode("\n",$qd),"\n";if(!$wj&&!$qd)echo"<p class='message'>".lang(78)."</p>\n";}function
-help_script($pl,$pk=false){return
-script("initHelpFor(qsl('select, input'), '".h($pl)."', $pk);","");}function
-help_script_command($Ib,$pk=false){return
-script("initHelpFor(qsl('select, input'), (value) => { return $Ib; }, $pk);","");}function
-edit_form($Q,$k,$K,$Zl){$Zk=Admin::get()->getTableName(table_status1($Q,true));$T=$Zl?lang(38):lang(111);page_header("$T: $Zk",["select"=>[$Q,$Zk],$T]);if($K===false){echo"<p class='error'>".lang(89)."\n";return;}echo"<form action='' method='post' enctype='multipart/form-data' id='form'>\n";$dd=false;if(!$k)echo"<p class='error'>".lang(112)."\n";else{echo"<table class='box'>".script("qsl('table').onkeydown = onEditingKeydown;");$Qa=!$_POST;foreach($k
-as$A=>$j){echo"<tr><th>".Admin::get()->getFieldName($j);$t=bracket_escape($A);$h=isset($_GET["preset"][$t])?$_GET["preset"][$t]:null;if($h===null){$h=$j["default"];if($j["type"]=="bit"&&preg_match("~^b'([01]*)'\$~",$h,$oj))$h=$oj[1];if(DIALECT=="sql"&&preg_match('~binary~',$j["type"]))$h=bin2hex($h);}$Y=($K!==null?($K[$A]!=""&&DIALECT=="sql"&&preg_match("~enum|set~",$j["type"])&&is_array($K[$A])?implode(",",$K[$A]):(is_bool($K[$A])?+$K[$A]:$K[$A])):(!$Zl&&$j["auto_increment"]?"":(isset($_GET["select"])?false:$h)));if(!$_POST["save"]&&is_string($Y))$Y=Admin::get()->formatFieldValue($Y,$j);if(($Zl&&!isset($j["privileges"]["update"]))||$j["generated"]){echo"<td class='function'></td><td>";if($Zl||!$j["generated"])echo
-select_value($Y,'',$j,null);else
-echo"<code class='jush-".DIALECT."'>",h($Y),"</code>";echo"</td>";}else{$dd=true;$o=($_POST["save"]?isset($_POST["function"][$t])?$_POST["function"][$t]:"":($Zl&&preg_match('~^CURRENT_TIMESTAMP~i',$j["on_update"])?"now":($Y===false?null:($Y!==null?'':'NULL'))));if(!$_POST&&!$Zl&&$Y==$j["default"]&&preg_match('~^[\w.]+\(~',$Y))$o="SQL";if(preg_match("~time~",$j["type"])&&preg_match('~^CURRENT_TIMESTAMP~i',$Y)){$Y="";$o="now";}if($j["type"]=="uuid"&&$Y=="uuid()"){$Y="";$o="uuid";}if($Qa!==false)$Qa=($j["auto_increment"]||$o=="now"||$o=="uuid"?null:true);input($j,$Y,$o,(bool)$Qa);if($Qa)$Qa=false;}echo"\n";}if(!support("table")&&!fields($Q))echo"<tr>"."<th><input class='input' name='field_keys[]'>".script("qsl('input').oninput = fieldChange;","")."<td class='function'>".html_select("field_funs[]",Admin::get()->getFieldFunctions(["null"=>isset($_GET["select"])]))."<td><input class='input' name='field_vals[]'>"."\n";echo"</table>\n",script("initToggles(gid('form'));");}echo"<p>";if($dd){echo"<input type='submit' class='button default' value='".lang(113)."'>\n";if(!isset($_GET["select"]))echo"<input type='submit' class='button' name='insert' value='".($Zl?lang(114):lang(115))."' title='Ctrl+Shift+Enter'>\n",($Zl?script("qsl('input').onclick = function () { return !ajaxForm(this.form, '".js_escape(lang(116))."…', this); };"):"");}echo($Zl?"<input type='submit' class='button' name='delete' value='".lang(117)."'>".confirm()."\n":"");if(isset($_GET["select"]))print_hidden_fields(["check"=>(array)$_POST["check"],"clone"=>$_POST["clone"],"all"=>$_POST["all"]]);echo
+Driver::get()->quoteBinary($m);}$Y=isset($_POST["fields"][$qf])?$_POST["fields"][$qf]:(isset($_FILES["fields"]["name"][$qf])?$_FILES["fields"]["name"][$qf]:null);if($Y===null)return
+false;if($k["auto_increment"]&&$Y=="")return
+null;if($k["type"]=="set")$Y=implode(",",(array)$Y);if($p=="json"){$Y=json_decode($Y,true);if(!is_array($Y))return
+false;return$Y;}if($p!="SQL"&&isset($k["full_type"]))Admin::get()->detectJson($k["full_type"],$Y,false);return
+Admin::get()->processFieldInput($k,$Y,$p);}function
+search_tables(){$_GET["where"][0]["val"]=$_POST["query"];$kk=$Dd=[];foreach(table_status("",true)as$Q=>$R){$Ul=Admin::get()->getTableName($R);if(!isset($R["Engine"])||$Ul==""||($_POST["tables"]&&!in_array($Q,$_POST["tables"])))continue;$J=Connection::get()->query("SELECT".limit("1 FROM ".table($Q)," WHERE ".implode(" AND ",Admin::get()->processSelectionSearch(fields($Q),[])),1));if($J&&!$J->fetchRow())continue;$x=h(ME."select=".urlencode($Q)."&where[0][op]=".urlencode($_GET["where"][0]["op"])."&where[0][val]=".urlencode($_GET["where"][0]["val"]));if($J)$kk[]="<li><a href='$x'>".icon("search")."$Ul</a></li>";else$Dd[]="<div class='error'><a href='$x'>$Ul</a>: ".error()."</div>";}if($kk)echo"<ul class='links'>\n",implode("\n",$kk),"</ul>\n";if($Dd)echo
+implode("\n",$Dd),"\n";if(!$kk&&!$Dd)echo"<p class='message'>".lang(79)."</p>\n";}function
+help_script($km,$dl=false){return
+script("initHelpFor(qsl('select, input'), '".js_escape($km)."', $dl);","");}function
+help_script_command($Mb,$dl=false){return
+script("initHelpFor(qsl('select, input'), (value) => { return $Mb; }, $dl);","");}function
+edit_form($Q,$l,$L,$Ym){$Ul=Admin::get()->getTableName(table_status1($Q,true));$T=$Ym?lang(39):lang(114);page_header("$T: $Ul",["select"=>[$Q,$Ul],$T]);if($L===false){echo"<p class='error'>".lang(90)."\n";return;}echo"<form action='' method='post' enctype='multipart/form-data' id='form'>\n";$qd=false;$Gn=($Ym&&!isset($_GET["select"])?where_columns($_GET,$l):[]);$dc=(count($Gn)!=count($l));if(!$dc)$Gn=[];if(!$l)echo"<p class='error'>".lang(115)."\n";else{echo"<table class='box'>".script("qsl('table').onkeydown = onEditingKeydown;");$Sa=!$_POST;foreach($l
+as$A=>$k){echo"<tr".(isset($Gn[$A])?" class='where-column'":"")."><th>".Admin::get()->getFieldName($k);$u=bracket_escape($A);$i=isset($_GET["preset"][$u])?$_GET["preset"][$u]:null;if($i===null){$i=$k["default"];if($k["type"]=="bit"&&preg_match("~^b'([01]*)'\$~",$i,$ck))$i=$ck[1];if(DIALECT=="sql"&&preg_match('~binary~',$k["type"]))$i=bin2hex($i);}$Y=($L!==null?($L[$A]!=""&&DIALECT=="sql"&&preg_match("~enum|set~",$k["type"])&&is_array($L[$A])?implode(",",$L[$A]):(is_bool($L[$A])?+$L[$A]:$L[$A])):(!$Ym&&$k["auto_increment"]?"":(isset($_GET["select"])?false:$i)));if(!$_POST["save"]&&is_string($Y))$Y=Admin::get()->formatFieldValue($Y,$k);if(($Ym&&!isset($k["privileges"]["update"]))||is_generated_always($k)){echo"<td class='function'></td><td>";if($Ym||!$k["generated"])echo
+select_value($Y,'',$k,null);else
+echo"<code class='jush-".DIALECT."'>",h($Y),"</code>";echo"</td>";}else{$qd=true;$p=($_POST["save"]?isset($_POST["function"][$u])?$_POST["function"][$u]:"":($Ym&&preg_match('~^CURRENT_TIMESTAMP~i',$k["on_update"])?"now":($Y===false?null:($Y!==null?'':'NULL'))));if(!$_POST&&!$Ym&&$Y==$k["default"]&&preg_match('~^[\w.]+\(~',$Y))$p="SQL";if(preg_match("~time~",$k["type"])&&preg_match('~^CURRENT_TIMESTAMP~i',$Y)){$Y="";$p="now";}if($k["type"]=="uuid"&&$Y=="uuid()"){$Y="";$p="uuid";}if($Sa!==false)$Sa=($k["auto_increment"]||$p=="now"||$p=="uuid"?null:true);input($k,$Y,$p,(bool)$Sa);if($Sa)$Sa=false;}echo"\n";}if(!support("table")&&!fields($Q))echo"<tr>"."<th><input class='input' name='field_keys[]'>".script("qsl('input').oninput = fieldChange;","")."<td class='function'>".html_select("field_funs[]",Admin::get()->getFieldFunctions(["null"=>isset($_GET["select"])]))."<td><input class='input' name='field_vals[]'>"."\n";echo"</table>\n",script("initToggles(gid('form'));");if($Gn)echo
+script("initWhereChange();");}echo"<p>";if($qd){echo"<input type='submit' class='button default' value='".lang(116)."'>\n";if(!isset($_GET["select"])&&$dc){$Sc=($Gn&&Admin::get()->getErrors()?" disabled":"");echo"<input type='submit' class='button' name='insert' value='".($Ym?lang(117):lang(118))."' title='Ctrl+Shift+Enter'$Sc>\n",($Ym?script("qsl('input').onclick = function () { return !ajaxForm(this.form, '".js_escape(lang(119))."', this); };"):"");}}echo($Ym?"<input type='submit' class='button' name='delete' value='".lang(120)."'>".confirm()."\n":"");if(isset($_GET["select"]))print_hidden_fields(["check"=>(array)$_POST["check"],"clone"=>$_POST["clone"],"all"=>$_POST["all"]]);echo
 input_hidden("referer",isset($_POST["referer"])?$_POST["referer"]:$_SERVER["HTTP_REFERER"]),input_hidden("save","1"),input_token(),"</form>\n";}function
-file_upload_form_script($fe,$jf){$vg=ini_get("max_file_uploads");$_g=ini_get("upload_max_filesize");$Ag=ini_bytes("upload_max_filesize");return
-script("initFilesUploadForm('".js_escape($fe)."', '".js_escape($jf)."', "."$vg, '".js_escape(lang(118,$vg,"'max_file_uploads'"))."', "."$Ag, '".js_escape(lang(119,$_g,"'upload_max_filesize'"))."')");}function
+file_upload_form_script($ue,$Df){$bh=ini_get("max_file_uploads");$hh=ini_get("upload_max_filesize");$ih=ini_bytes("upload_max_filesize");return
+script("initFilesUploadForm('".js_escape($ue)."', '".js_escape($Df)."', "."$bh, '".js_escape(lang(121,$bh,"'max_file_uploads'"))."', "."$ih, '".js_escape(lang(122,$hh,"'upload_max_filesize'"))."')");}function
 compress_alphabet(){return
 strtr(implode(range('"','~')),"'\\","!\n");}function
-decompress_string($Ek){$Fa=array_flip(str_split(compress_alphabet()));$u=strlen($Ek);$mm=($u?13*($u-1)/2-$Fa[$Ek[0]]:0);$Ya="";$uj=0;$vj=0;for($p=1;$p<$u;$p+=2){$uj=($uj<<13)+$Fa[$Ek[$p]]*93+$Fa[$Ek[$p+1]];$vj+=13;while($vj>=8&&$mm>=8){$vj-=8;$mm-=8;$Ya
-.=chr($uj>>$vj);$uj&=(1<<$vj)-1;}}if($Ya=="")return"";return
-function_exists('gzinflate')?gzinflate($Ya):inflate($Ya);}function
-inflate($Ya){$bg=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];$cg=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];$Jc=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];$Lc=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];$J="";$G=0;do{$Vd=inflate_bits($Ya,$G,1);$U=inflate_bits($Ya,$G,2);if(!$U){$G=($G+7)&~7;$u=inflate_bits($Ya,$G,16);$G+=16;$J
-.=substr($Ya,$G>>3,$u);$G+=$u<<3;}else{if($U==1){$ng=array_merge(array_fill(0,144,8),array_fill(0,112,9),array_fill(0,24,7),array_fill(0,8,8));$Mc=array_fill(0,30,5);}else{$mg=inflate_bits($Ya,$G,5)+257;$Kc=inflate_bits($Ya,$G,5)+1;$D=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];$Lg=array_fill(0,19,0);$Kg=inflate_bits($Ya,$G,4)+4;for($p=0;$p<$Kg;$p++)$Lg[$D[$p]]=inflate_bits($Ya,$G,3);$Mg=inflate_table($Lg);$dg=[];while(count($dg)<$mg+$Kc){$Pk=inflate_symbol($Ya,$G,$Mg);if($Pk==16)$dg=array_merge($dg,array_fill(0,inflate_bits($Ya,$G,2)+3,end($dg)));elseif($Pk==17)$dg=array_merge($dg,array_fill(0,inflate_bits($Ya,$G,3)+3,0));elseif($Pk==18)$dg=array_merge($dg,array_fill(0,inflate_bits($Ya,$G,7)+11,0));else$dg[]=$Pk;}$ng=array_slice($dg,0,$mg);$Mc=array_slice($dg,$mg);}$og=inflate_table($ng);$Oc=inflate_table($Mc);while(($Pk=inflate_symbol($Ya,$G,$og))!=256){if($Pk<256)$J
-.=chr($Pk);else{$u=$bg[$Pk-257]+inflate_bits($Ya,$G,$cg[$Pk-257]);$Nc=inflate_symbol($Ya,$G,$Oc);$sh=strlen($J)-$Jc[$Nc]-inflate_bits($Ya,$G,$Lc[$Nc]);for($p=0;$p<$u;$p++)$J
-.=$J[$sh+$p];}}}}while(!$Vd);return$J;}function
-inflate_bits($Ya,&$G,$bc){$J=0;for($p=0;$p<$bc;$p++){$J+=((ord($Ya[$G>>3])>>($G&7))&1)<<$p;$G++;}return$J;}function
-inflate_table(array$dg){$Q=[];$zb=0;for($Za=1;$Za<=max($dg);$Za++){foreach($dg
-as$Pk=>$u){if($u==$Za){$Q[$Za][$zb]=$Pk;$zb++;}}$zb<<=1;}return$Q;}function
-inflate_symbol($Ya,&$G,array$Q){$zb=0;$Za=0;do{$zb=($zb<<1)+inflate_bits($Ya,$G,1);$Za++;}while(!isset($Q[$Za][$zb]));return$Q[$Za][$zb];}if(isset($_GET["file"]))load_compiled_file($_GET["file"]);function
-load_compiled_file($m){if($m==""){http_response_code(404);exit;}if($_SERVER["HTTP_IF_MODIFIED_SINCE"]){http_response_code(304);exit;}header("Expires: ".gmdate("D, d M Y H:i:s",time()+365*24*60*60)." GMT");header("Last-Modified: ".gmdate("D, d M Y H:i:s")." GMT");header("Cache-Control: immutable");ini_set("zlib.output_compression","1");$Cd=pathinfo($m,PATHINFO_EXTENSION);switch($Cd){case"css":header("Content-Type: text/css; charset=utf-8");break;case"js":header("Content-Type: text/javascript; charset=utf-8");break;case"ico":header("Content-Type: image/x-icon");break;case"png":header("Content-Type: image/png");break;case"svg":header("Content-Type: image/svg+xml");break;}switch($m){case'favicon-blue-0f5ce53a66b1e25395d0048da369f19e__aff407a3.ico':$e='AAABAAEAICAAAAEAIAC6AQAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAYFJREFUeNrV1wEEGmEYh/FztCYBRATANhCAAEGAEGZowEUFhM2G6A4QAJksoMi2AYRlAxgcAUgthAS2yTFo5d2DDzbO6r2PhB9APY73z+cUn3+6qbsJcFGCjxlCbPHL2CLEDD5KcG0EPESAH5ArfUeAtDbgCb5BElrjsSbgI8SSD5qAM8SSsyZAbNIErCGWrDQBTYglTe0ZNnCAKB3gJR2iAnwsIBdawEchyRC9jompoYUe3hg9tFCL+dNX2ivo4wEcpTT6EF0AsEMHeTgXyqODnf4M489phC7aeGq00cUIK1s7sLr1DryEWPJCE5DBBJLQBJkkO9DAHnKlPbwkO/AMjuGijCGWiCD/iLDEEGW4f/2WIuA3qnBiZPHIyMKJUcVJe4ZHDJCDc6UcBjhqz/AEMSKMUf9PTA51jBFBAN0X+AKJEWGDr8YGESTGZ02AB7HE0wSk8B6S0DuktDvgYgRRegvXxsuogjnkQnNUrL8NUUSAKUL8NEJMEaB4x4/TG/gDMBOIUjRp9w0AAAAASUVORK5CYII=';break;case'favicon-blue-17e440832c1eac07527560a0d6f0d2ee__aff407a3.svg':$e='+<bATb3V?$so%el,wEIwK&mlYjGZ$a8-HGs8y$j)-UBmQx`Cf?>]C6?xmhS1<w
+decompress_string($yl,$Nc=""){$Ga=array_flip(str_split(compress_alphabet()));$v=strlen($yl);$mn=($v?13*($v-1)/2-$Ga[$yl[0]]:0);$ab="";$ik=0;$jk=0;for($q=1;$q<$v;$q+=2){$ik=($ik<<13)+$Ga[$yl[$q]]*93+$Ga[$yl[$q+1]];$jk+=13;while($jk>=8&&$mn>=8){$jk-=8;$mn-=8;$ab
+.=chr($ik>>$jk);$ik&=(1<<$jk)-1;}}if($ab=="")return"";if($Nc!=""&&function_exists('inflate_init'))return
+inflate_add(inflate_init(ZLIB_ENCODING_RAW,['dictionary'=>$Nc]),$ab,ZLIB_FINISH);return$Nc==""&&function_exists('gzinflate')?gzinflate($ab):inflate($ab,$Nc);}function
+inflate($ab,$Nc=""){$Dg=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];$Eg=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];$Vc=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];$Xc=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];$K=$Nc;$H=0;do{$ke=inflate_bits($ab,$H,1);$U=inflate_bits($ab,$H,2);if(!$U){$H=($H+7)&~7;$v=inflate_bits($ab,$H,16);$H+=16;$K
+.=substr($ab,$H>>3,$v);$H+=$v<<3;}else{if($U==1){$Rg=array_merge(array_fill(0,144,8),array_fill(0,112,9),array_fill(0,24,7),array_fill(0,8,8));$Yc=array_fill(0,30,5);}else{$Qg=inflate_bits($ab,$H,5)+257;$Wc=inflate_bits($ab,$H,5)+1;$D=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];$th=array_fill(0,19,0);$sh=inflate_bits($ab,$H,4)+4;for($q=0;$q<$sh;$q++)$th[$D[$q]]=inflate_bits($ab,$H,3);$uh=inflate_table($th);$Fg=[];while(count($Fg)<$Qg+$Wc){$Kl=inflate_symbol($ab,$H,$uh);if($Kl==16)$Fg=array_merge($Fg,array_fill(0,inflate_bits($ab,$H,2)+3,end($Fg)));elseif($Kl==17)$Fg=array_merge($Fg,array_fill(0,inflate_bits($ab,$H,3)+3,0));elseif($Kl==18)$Fg=array_merge($Fg,array_fill(0,inflate_bits($ab,$H,7)+11,0));else$Fg[]=$Kl;}$Rg=array_slice($Fg,0,$Qg);$Yc=array_slice($Fg,$Qg);}$Sg=inflate_table($Rg);$ad=inflate_table($Yc);while(($Kl=inflate_symbol($ab,$H,$Sg))!=256){if($Kl<256)$K
+.=chr($Kl);else{$v=$Dg[$Kl-257]+inflate_bits($ab,$H,$Eg[$Kl-257]);$Zc=inflate_symbol($ab,$H,$ad);$di=strlen($K)-$Vc[$Zc]-inflate_bits($ab,$H,$Xc[$Zc]);for($q=0;$q<$v;$q++)$K
+.=$K[$di+$q];}}}}while(!$ke);return$Nc==""?$K:substr($K,strlen($Nc));}function
+inflate_bits($ab,&$H,$jc){$K=0;for($q=0;$q<$jc;$q++){$K+=((ord($ab[$H>>3])>>($H&7))&1)<<$q;$H++;}return$K;}function
+inflate_table(array$Fg){$Q=[];$Bb=0;for($bb=1;$bb<=max($Fg);$bb++){foreach($Fg
+as$Kl=>$v){if($v==$bb){$Q[$bb][$Bb]=$Kl;$Bb++;}}$Bb<<=1;}return$Q;}function
+inflate_symbol($ab,&$H,array$Q){$Bb=0;$bb=0;do{$Bb=($Bb<<1)+inflate_bits($ab,$H,1);$bb++;}while(!isset($Q[$bb][$Bb]));return$Q[$bb][$Bb];}if(isset($_GET["file"]))load_compiled_file($_GET["file"]);function
+load_compiled_file($n){if($n==""){http_response_code(404);exit;}if($_SERVER["HTTP_IF_MODIFIED_SINCE"]){http_response_code(304);exit;}header("Expires: ".gmdate("D, d M Y H:i:s",time()+365*24*60*60)." GMT");header("Last-Modified: ".gmdate("D, d M Y H:i:s")." GMT");header("Cache-Control: immutable");ini_set("zlib.output_compression","1");$Rd=pathinfo($n,PATHINFO_EXTENSION);switch($Rd){case"css":header("Content-Type: text/css; charset=utf-8");break;case"js":header("Content-Type: text/javascript; charset=utf-8");break;case"ico":header("Content-Type: image/x-icon");break;case"png":header("Content-Type: image/png");break;case"svg":header("Content-Type: image/svg+xml");break;}switch($n){case'favicon-blue-0f5ce53a66b1e25395d0048da369f19e__32847818.ico':$f='AAABAAEAICAAAAEAIAC6AQAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAYFJREFUeNrV1wEEGmEYh/FztCYBRATANhCAAEGAEGZowEUFhM2G6A4QAJksoMi2AYRlAxgcAUgthAS2yTFo5d2DDzbO6r2PhB9APY73z+cUn3+6qbsJcFGCjxlCbPHL2CLEDD5KcG0EPESAH5ArfUeAtDbgCb5BElrjsSbgI8SSD5qAM8SSsyZAbNIErCGWrDQBTYglTe0ZNnCAKB3gJR2iAnwsIBdawEchyRC9jompoYUe3hg9tFCL+dNX2ivo4wEcpTT6EF0AsEMHeTgXyqODnf4M489phC7aeGq00cUIK1s7sLr1DryEWPJCE5DBBJLQBJkkO9DAHnKlPbwkO/AMjuGijCGWiCD/iLDEEGW4f/2WIuA3qnBiZPHIyMKJUcVJe4ZHDJCDc6UcBjhqz/AEMSKMUf9PTA51jBFBAN0X+AKJEWGDr8YGESTGZ02AB7HE0wSk8B6S0DuktDvgYgRRegvXxsuogjnkQnNUrL8NUUSAKUL8NEJMEaB4x4/TG/gDMBOIUjRp9w0AAAAASUVORK5CYII=';break;case'favicon-blue-17e440832c1eac07527560a0d6f0d2ee__32847818.svg':$f='+<bATb3V?$so%el,wEIwK&mlYjGZ$a8-HGs8y$j)-UBmQx`Cf?>]C6?xmhS1<w
 ZNSJl63"aZ]nB<rgk|tG)vC,pHYx;Wb2NVXBMxd!lQ=g0"!mM[]c*SW?7
 E^]B7t[fHolNczfsymCW
 CM~8Ult[(brlOx`71nDc
@@ -821,7 +855,7 @@ Y2!K`1Q9d
 tys6C=xmJfXFCT%0xl`H&%njK7`N[.q6jET6kV
 VqmiJoIrZ#rsP~q0vDN<FH1w9l4R-?A#H:#onn0@0]3dNk3,E{<7r;2q
 u)F!d(nhskXC~JT4N!~!g52r#`3hF[%j
-oPE~ZV(W_~g#t?WXQCxEe7)ZQKGxei4.gu_R>pAL]HDZf!uSL)$_)^vZ:Xk![_HKh=C|S~PjqHcgjUutq#-~?PmA#<MYyg2R';break;case'apple-touch-icon-blue-f2a5f6f50418d7293b806faf273fe381__aff407a3.png':$e='iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAK7UlEQVR42uzSgQAAAAACoP2ln2CDYig9QA7kQA7kQA7kQA7kQA7kQA6QAzmQAzmQAzmQAzmQAzlADuRADuRADuRADuRADuQAOZADOZADOcbeOUa502RxeG0bX17btm3b/tu2bdu2PbZt21bY+6xqPduTSSddSd1zPyTdVZk+p5+prr51f7d83ixVOXXH55Yte6No2r25Qy/O/Pg7OB/4ykFO0cC/4FBma6qq2Tsmb+SVGe9/7f86zWhMFx+HQ5mjs7XmwITMT77LXe+R04WOdFdw+Ka1xOzL7vML7rTLTnd+RMHhW+Z01Owfz911izOE8IMKDl8wh6W9dPHLbsFCOD/Izyo4pB8z3EyG4GPJK5rTqeCQ2HgEGECGeL5MVHBIPAM1CAvh/AkFh5Rvrf/13STr0x/UHpmO4yXzn+7+3pev+VA0puN/fX/hDyk4fOSBkjPg96KN09KRN/KqbuBoSzsnGtNRz8NFwSFBDJRAeDdwCOsqS8/86Nu9gYP4mK25WsGBaXVNlpS8plORFeuP5k/ZkPbVnLj3J0e9Nib8uWEhj/QPvPvz8zd/eAa/54vzfOUgp2hAs6kb0uhCR7rXN1s0I42AN7dNDxxYY/CG3sCB1+wb66dwNLVaQ5Jqlu/L/XxWLPf+hvdOu8X5qS9mxS7fnxuaVNvcZtXcaiyI6IeDN9KyFW/3Bg6eTf4FR1p+0/ydWS+ODL3xfe6lsc6feGlk6IKdWWkFzW5Za+WG6YNDzF5bWIx1GQ7cUpXr+3DklLQs3pP9zNBg7plX/NmhIUv25OSWuv4KwFK7TjhsjZXic2dRQsYH3/h3OFLP6oSDP+rLcDAV6DM3jttjEu83P961gYRUDJ1wVGz8wtZYIb7Wn136b41bk0/phKNs+Zu+CUd6QbPAwmzeb158ZlHPECFVRy8cGz6nsdNuE5OP0kUv/gscCUd0wlE07T5fg4PFgQ3HCni5MCEWwrm8zScKNd3G7EEnHDX7xnGkes9occTe3pgz8I//HgDVAUfu0Et8Cg5eQxi6xT0wuQ9amNDSbtN0GBEOnXDUn1nytxEi6aQ42JEbIRo3hW/XCQfRDt+Bw2JzvDk+QgoshL89MdJqc7gRjqawrRzBs774ibWuWByvOzabg3hj4Fp/hGPaxnSJsBA+a2uGGx8rLXGHxPHCSXc47Vax0F8853EO1p2c73ePFeJO0mEhPDKtzl0T0raUM+I4XrVjiDhlb67J7vdrQp9+NyGdKuGwIXzWlgx3vcoS4/q3s4wl4mx7RkDlxi/97lWWuKe8cLw6JtzFIJgOOLI++6G1pkA06CyI9bsgmKRYiDdbF8PnOuDAC8bf7LRZRBuZwucKjps+OKNn4c1lOPDKLf1EG19beFNwsGTfGzjw5ug9oplPLdkrOEj2IfDQGzgyP/2+EMr6UrKPgkOkCboOB54/5jqntVP+NEEFh0sJxuQPc6QbL5n/jN8lGN/+8Vl54bjrs3NKmmCgfTg1Wl44Pp0Zo0RNBtri3dnywkE2q5JDGmikz4gcDrn81o/OksjodSE1ZPiykHrt4XwZ4dh4vMA1OTXPF3c+TcSY4ZNwOJzOT6bHyEUG2ginUxVv8Yi1d9oHL06UhYzhS5M6uuzuKPs00dWyTxP9q+wT/4hrDuUhGzF1YOP9M0jl3CuWJODdvUpWOM1oTAzUTwvGRafXvzHOpCmDb02IiM2oN6zUZC5L7aRikKpDKhfDA84HvnKQUzTQVKlJhpDTkZXPDQ8xDxYvjAg9G13ldKoiteYwu915LKyceR8juRcfImhoj4dXOBym5EKVmqxu6Nx0vACBvCexeH1c+JYThTUNXZoyKVT25bUdjCWUWkDobIh+elQYpRmOh5VX1HZoyswAxwdTo4orexzga2yxBCXU8M89fVP6l3Niqb1xS0/CrDSmC4U66M6PBCfUNLZatR5aQXnbR9OiFRzGLtkz9+x9VQymBRV1ncSzk3MbUQwExFefCK/YF1C6P6CUD3yNSqvjFA1o1vs5BHQ+PSRYLNkbZQoO/LOZMUJAZn5Dovfx9GiRz2GsKTjwdydFVtV3aqY3Bp63J0RwwQoOj2aCPdQ3ICK1TjOxhSXXPtAngEtVcHgnTZBFuIiUOhNiwfRTXKSCwxPWTaz6XEyVw9tRSS7gTFSliOgrOEyUYIxY8nBImc3uBUT4oweDSp8fLmIqCg5TZp8/3C9gxPKk3eeKqd1m6FDCj/Ouu+tc8fBlSUyAxAUoOOSQJjzw1QUK62w9WUgFN8IVblnESc1ropjTwIUJ9391wQBpgjdM6Vbu/uw8AZIxK5PnbMskF4ShheVcgl1ZRS2VdZ2dlr/l4/CBrySrEhyjAc1oPHtrJh3pjrzAAN2K6U2Jmm7/5JyhuhgFh7HG/ZNXmsDQpeAw0N6bHCUvHGrhzVibuTlDXjjmbs9UcBho7GshLxyE6RQcxoYgqekpIxls3UJcRMFhuCKSab901cCEFlLBYawt25cjFxwrD+SqNEHPGYp1WchYdTBP5ZB62rafLjK/4o0Aq+YVU9nnF+KqHxsQZE4yHh8YRFazhik4vCiqZkc3UxXtIFt90a5sIZ5WcHjZ8spa2bLJ608ZLqDvvLj8slbNbKZETUha5m3PvO/LC57HguV7BrDiqnZNmbfg0JNR3GWxkw+Gbva2jwwvPcgq7pezY4+ElHdZHfovXsFhiDH/Z2s3nY2hhNxj/qHdK53l2fH62PCFu7K52TChv1oVsCo4DLS/ZkUkZjdqPbSGFktsZv2+CyWsfjEtQH+mU49PM/aqpQsPLCRx/AjyNa2HRi8uG9eMNpXs88SgoNqmrt6nBCN5RW9NYDspt5ExhoUxnA985SCnaND7dGXU948OCPRcso/KBHtqcHBhRZtmessvb3tyUJDKBPOE/dsLgni+mNPisxrEq5OCw3D7z9VOahoz8dRMZmQpM2Pl8rycQ6oSjJkwMlEwlRaSp55KMPa0dZ+hyVqG0+nN0nUU9vhgSpTKPjepNIEiT7xwincZz1htY9feCyUUEVTSBDl0K+zTSfhLxKncbkx0wlNq5+3IemV0mCl0KwoOBGcuSJWoA0YtL7ck6mWXtKCFpKSkC/In3lw005rSrTzYJ+DN8RGUfhu7KoVxhZ0MWIUJSapJy2+iKCBjDOMBH/gaklhzKLiMBjSjMV0orEB38+pWFByUjpRXmjBjc4aCw0Cj3oG8cDBTVnAYaCx6oTiVkYx7vjjf1GpVcBhrpPnLCAdL9irZx3Br67SJEn2yOMWGPJRSqtIEqb4lFxykiqk0Qc8Zy1qykLF0b44mv0m2jdeoFcnmJ2Pc6hTN86ayzyl/TnKvmclALUEimYLDaxs0kdppTjJ48Nm9TobSrZD4effn500V0kCnqQlTcHhdzmSSbSLZI6Gk2jTSJgWHKPpzNLT8SZGC5XFH7sDufyLbSMFhxp1vtp4qonCxJ7EgKEc9CDn2B1IbALa220jgQJdmNBY8y2CRoK0miyk4hFEbn2oIbq/hgapq8Z7sPKnV9AoOMR1BkMjSF9XsH+kX6BoQj/QPpMb+uiP5qFF0TCwUHHIade/ZTnzJnpyJ61IHL0pgdz7yQFEskvlHTiEf+MpBTtGA4DevylLsJ/endulABgAAAGCQv/U9vmJIDuRADuRADpADOZADOZADOZADOZDjBTmQAzmQAzmQAzmQAzmQA+RADuRADuRADuRADuRADpADOZADOZADOZADOZADOSAe34f5izVe/wAAAABJRU5ErkJggg==';break;case'logo-de272eb4bdca9c6fffd38c073270fb1a__9d7e398f.svg':$e='(]^+JbP.FqjXYdorFxH%oTmn1#,Na[(-^<}T{`+Ahl-RItQoM;{4bK}l["$V3F6U&V6Ey@S8#w=t>3kaN[hLow+fWEUH+K<LoXqyEy6JupFy-JyK4S8q(7tl96;KLl/F|,Cz)p?p(B)[axu/4u77-)nvU
+oPE~ZV(W_~g#t?WXQCxEe7)ZQKGxei4.gu_R>pAL]HDZf!uSL)$_)^vZ:Xk![_HKh=C|S~PjqHcgjUutq#-~?PmA#<MYyg2R';break;case'apple-touch-icon-blue-f2a5f6f50418d7293b806faf273fe381__32847818.png':$f='iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAK7UlEQVR42uzSgQAAAAACoP2ln2CDYig9QA7kQA7kQA7kQA7kQA7kQA6QAzmQAzmQAzmQAzmQAzlADuRADuRADuRADuRADuQAOZADOZADOcbeOUa502RxeG0bX17btm3b/tu2bdu2PbZt21bY+6xqPduTSSddSd1zPyTdVZk+p5+prr51f7d83ixVOXXH55Yte6No2r25Qy/O/Pg7OB/4ykFO0cC/4FBma6qq2Tsmb+SVGe9/7f86zWhMFx+HQ5mjs7XmwITMT77LXe+R04WOdFdw+Ka1xOzL7vML7rTLTnd+RMHhW+Z01Owfz911izOE8IMKDl8wh6W9dPHLbsFCOD/Izyo4pB8z3EyG4GPJK5rTqeCQ2HgEGECGeL5MVHBIPAM1CAvh/AkFh5Rvrf/13STr0x/UHpmO4yXzn+7+3pev+VA0puN/fX/hDyk4fOSBkjPg96KN09KRN/KqbuBoSzsnGtNRz8NFwSFBDJRAeDdwCOsqS8/86Nu9gYP4mK25WsGBaXVNlpS8plORFeuP5k/ZkPbVnLj3J0e9Nib8uWEhj/QPvPvz8zd/eAa/54vzfOUgp2hAs6kb0uhCR7rXN1s0I42AN7dNDxxYY/CG3sCB1+wb66dwNLVaQ5Jqlu/L/XxWLPf+hvdOu8X5qS9mxS7fnxuaVNvcZtXcaiyI6IeDN9KyFW/3Bg6eTf4FR1p+0/ydWS+ODL3xfe6lsc6feGlk6IKdWWkFzW5Za+WG6YNDzF5bWIx1GQ7cUpXr+3DklLQs3pP9zNBg7plX/NmhIUv25OSWuv4KwFK7TjhsjZXic2dRQsYH3/h3OFLP6oSDP+rLcDAV6DM3jttjEu83P961gYRUDJ1wVGz8wtZYIb7Wn136b41bk0/phKNs+Zu+CUd6QbPAwmzeb158ZlHPECFVRy8cGz6nsdNuE5OP0kUv/gscCUd0wlE07T5fg4PFgQ3HCni5MCEWwrm8zScKNd3G7EEnHDX7xnGkes9occTe3pgz8I//HgDVAUfu0Et8Cg5eQxi6xT0wuQ9amNDSbtN0GBEOnXDUn1nytxEi6aQ42JEbIRo3hW/XCQfRDt+Bw2JzvDk+QgoshL89MdJqc7gRjqawrRzBs774ibWuWByvOzabg3hj4Fp/hGPaxnSJsBA+a2uGGx8rLXGHxPHCSXc47Vax0F8853EO1p2c73ePFeJO0mEhPDKtzl0T0raUM+I4XrVjiDhlb67J7vdrQp9+NyGdKuGwIXzWlgx3vcoS4/q3s4wl4mx7RkDlxi/97lWWuKe8cLw6JtzFIJgOOLI++6G1pkA06CyI9bsgmKRYiDdbF8PnOuDAC8bf7LRZRBuZwucKjps+OKNn4c1lOPDKLf1EG19beFNwsGTfGzjw5ug9oplPLdkrOEj2IfDQGzgyP/2+EMr6UrKPgkOkCboOB54/5jqntVP+NEEFh0sJxuQPc6QbL5n/jN8lGN/+8Vl54bjrs3NKmmCgfTg1Wl44Pp0Zo0RNBtri3dnywkE2q5JDGmikz4gcDrn81o/OksjodSE1ZPiykHrt4XwZ4dh4vMA1OTXPF3c+TcSY4ZNwOJzOT6bHyEUG2ginUxVv8Yi1d9oHL06UhYzhS5M6uuzuKPs00dWyTxP9q+wT/4hrDuUhGzF1YOP9M0jl3CuWJODdvUpWOM1oTAzUTwvGRafXvzHOpCmDb02IiM2oN6zUZC5L7aRikKpDKhfDA84HvnKQUzTQVKlJhpDTkZXPDQ8xDxYvjAg9G13ldKoiteYwu915LKyceR8juRcfImhoj4dXOBym5EKVmqxu6Nx0vACBvCexeH1c+JYThTUNXZoyKVT25bUdjCWUWkDobIh+elQYpRmOh5VX1HZoyswAxwdTo4orexzga2yxBCXU8M89fVP6l3Niqb1xS0/CrDSmC4U66M6PBCfUNLZatR5aQXnbR9OiFRzGLtkz9+x9VQymBRV1ncSzk3MbUQwExFefCK/YF1C6P6CUD3yNSqvjFA1o1vs5BHQ+PSRYLNkbZQoO/LOZMUJAZn5Dovfx9GiRz2GsKTjwdydFVtV3aqY3Bp63J0RwwQoOj2aCPdQ3ICK1TjOxhSXXPtAngEtVcHgnTZBFuIiUOhNiwfRTXKSCwxPWTaz6XEyVw9tRSS7gTFSliOgrOEyUYIxY8nBImc3uBUT4oweDSp8fLmIqCg5TZp8/3C9gxPKk3eeKqd1m6FDCj/Ouu+tc8fBlSUyAxAUoOOSQJjzw1QUK62w9WUgFN8IVblnESc1ropjTwIUJ9391wQBpgjdM6Vbu/uw8AZIxK5PnbMskF4ShheVcgl1ZRS2VdZ2dlr/l4/CBrySrEhyjAc1oPHtrJh3pjrzAAN2K6U2Jmm7/5JyhuhgFh7HG/ZNXmsDQpeAw0N6bHCUvHGrhzVibuTlDXjjmbs9UcBho7GshLxyE6RQcxoYgqekpIxls3UJcRMFhuCKSab901cCEFlLBYawt25cjFxwrD+SqNEHPGYp1WchYdTBP5ZB62rafLjK/4o0Aq+YVU9nnF+KqHxsQZE4yHh8YRFazhik4vCiqZkc3UxXtIFt90a5sIZ5WcHjZ8spa2bLJ608ZLqDvvLj8slbNbKZETUha5m3PvO/LC57HguV7BrDiqnZNmbfg0JNR3GWxkw+Gbva2jwwvPcgq7pezY4+ElHdZHfovXsFhiDH/Z2s3nY2hhNxj/qHdK53l2fH62PCFu7K52TChv1oVsCo4DLS/ZkUkZjdqPbSGFktsZv2+CyWsfjEtQH+mU49PM/aqpQsPLCRx/AjyNa2HRi8uG9eMNpXs88SgoNqmrt6nBCN5RW9NYDspt5ExhoUxnA985SCnaND7dGXU948OCPRcso/KBHtqcHBhRZtmessvb3tyUJDKBPOE/dsLgni+mNPisxrEq5OCw3D7z9VOahoz8dRMZmQpM2Pl8rycQ6oSjJkwMlEwlRaSp55KMPa0dZ+hyVqG0+nN0nUU9vhgSpTKPjepNIEiT7xwincZz1htY9feCyUUEVTSBDl0K+zTSfhLxKncbkx0wlNq5+3IemV0mCl0KwoOBGcuSJWoA0YtL7ck6mWXtKCFpKSkC/In3lw005rSrTzYJ+DN8RGUfhu7KoVxhZ0MWIUJSapJy2+iKCBjDOMBH/gaklhzKLiMBjSjMV0orEB38+pWFByUjpRXmjBjc4aCw0Cj3oG8cDBTVnAYaCx6oTiVkYx7vjjf1GpVcBhrpPnLCAdL9irZx3Br67SJEn2yOMWGPJRSqtIEqb4lFxykiqk0Qc8Zy1qykLF0b44mv0m2jdeoFcnmJ2Pc6hTN86ayzyl/TnKvmclALUEimYLDaxs0kdppTjJ48Nm9TobSrZD4effn500V0kCnqQlTcHhdzmSSbSLZI6Gk2jTSJgWHKPpzNLT8SZGC5XFH7sDufyLbSMFhxp1vtp4qonCxJ7EgKEc9CDn2B1IbALa220jgQJdmNBY8y2CRoK0miyk4hFEbn2oIbq/hgapq8Z7sPKnV9AoOMR1BkMjSF9XsH+kX6BoQj/QPpMb+uiP5qFF0TCwUHHIade/ZTnzJnpyJ61IHL0pgdz7yQFEskvlHTiEf+MpBTtGA4DevylLsJ/endulABgAAAGCQv/U9vmJIDuRADuRADpADOZADOZADOZADOZDjBTmQAzmQAzmQAzmQAzmQA+RADuRADuRADuRADuRADpADOZADOZADOZADOZADOSAe34f5izVe/wAAAABJRU5ErkJggg==';break;case'logo-de272eb4bdca9c6fffd38c073270fb1a__9d7e398f.svg':$f='(]^+JbP.FqjXYdorFxH%oTmn1#,Na[(-^<}T{`+Ahl-RItQoM;{4bK}l["$V3F6U&V6Ey@S8#w=t>3kaN[hLow+fWEUH+K<LoXqyEy6JupFy-JyK4S8q(7tl96;KLl/F|,Cz)p?p(B)[axu/4u77-)nvU
 R?vPex0x2ynqlE!VMsqy.7^Mtiv[hKzB^oh,VovqjM1XCS0v]mXW-smT}3TK7IVEL2YtHsc^Dne,}uyaN:]l/HJnieEbYSTw;KD$c_8p_B2y&,]pd?W+OvtUWi,FjFuW3Gsr=[=,k5ZhU;]w50sP*<)SM
 tcO5=+WoZrY8Iq)IW=_gPo=RG*5hngIJV?j"daOWXS`x~L$e])]A/t{9it,:r%.89Z!;1rZhBw]6K6fQlvHN$Hw,QuiFcFpKmc{y#sO=!8QV,<+O&P/25]6vLiFL^ILo%v=7LZHx2=IpuT_qcxR7puVAY]-[aZk-!Hsk3@pU2?.=/khk7TY+8^U^mMe^&3|d[5+h9;Y
 kr~/LPx3%=u>(#a3Hf@EX)<u
@@ -842,717 +876,755 @@ F:E?URQb2aF,p$7S90=|txQTehv2K|GQ]/#8t!]{/N<29Gp"TPCb9HnMc}q@$*7z?v`WcA(@>t%Q%t2z
 4fIvQ%7XhX2^!kthV*<ddA1ed`@9m6@mZ7)ocp_a%uQl@q0U??@Nf?_0.+DqepA/LGctQ1X(#=m3EmLVkn?I+7r~foFQN=BUF~8$nF"4
 {9LE>C+$c%w8vSvNB?}93S#K4kkm/+t;`RE%e
 ;(Yq`=YE$3,5|@/mXG|%z7YbGWWmFH+IC;f:U$J6vpyr)hV7nU62e3PYwL~yj.31;lgq)EK$.>bGaY5`n6mlwn3@/u`vQ:9lc4J6.&&ga%^j!0joCA$LU&#g7trww.(CN=l2:G1CfPS:KH=d>Hfpi7[$X`,7wJZoJvRF?YKmSVzNW0`Q0FdOqAIS
-n9lrNOU01c?:p/5y16+Zkgo}`M)D6xm>7RiQ_b%p%ocllip!0).myrT"w[53iGRZBt8z<.d6p9("_WYy1v;v.xBx%3c3&hfawJgMtuxeflyK1.-:wQo"f_z&)W';break;case'jush-b3a93b18444da26820ff61746521dede__72e4fe51.css':$e='+UEmPb3V?!K0u25Dm[994[Zg@N#Q)YOC=2R_hE~4)=>cbdia55M)rQq_opI7=E.gy$2_wn3[@yoG6r~P5/:mrvY<e>#2+8qezLLv^&nr;/Kkr(>?R(rf#PZ<Kx
-br^LS(>/*E-?WzeLSW_J
-;*l
-(asND-)j;m4/f-BIQ%S$]jg`lK"7X[Woi<6n<ErGn[ASke
-cM6fo
-Ky:?d|y4Z`/MKF8_iz@9f#<b1@MaLgh0efOIpYz&+xn<6xNY
-d<~>ajCRq4s@jh
-caxtV~2DNi9ioWoHqA9#OBh[!x5h*jN+q=`bmxSYd@yVW[J$)|db!4XItVe2/XU=San(wzD4EHl0a(LT*+#/I{HkOQ@+p7OU>7LCKJ)XgXJ0ht%5=cOF]A#h3y>xj
-CPbQe)?*P`i3V~D/=qVG-dKwTh&h0H`Bh6D#U{g+4O4p2=9CtsQ/6U+vL<<[BwoX?2A6[c[V]D4-0UY0<f68Rw&}-5Kr^"[Lrv)&Bo_Q>]coooyj>sL9EEvT;B"HxR.k8B
-^Q5llt~q7xBV~/n!91bSK$-ui1OQU0Jb$`Vf`/xBJPix,!jg:C6a0@xf^+|r7RpN*I/2:M%^huBD0`%<qSsC;K:6QF=r``duu$_:GGnAJ+yY4!,e.H+17juw;`Qv?UzH/[xK7OTM3Z[qLq^Z^+TawmRd!sSIPOxE!SvhF<|rj:/l,BOJ
-mSuF$F"Zd+H*kq9$y!*@F1uY
-f-gLsy-15W-N0hLvuJRq9Wpsq]/I!y*0G?:_rlbTt6D;G*GS~^a@HY-C!&62>2?z$:C?FDZ<faV50J@TPaw$ho!P$-okZoO1r^E-sl/oF>NEK8#EKBBKVZ_<mqh4swu)jYp;|+Kvi!"N+01_T-&=mH9s.pB9Qu!OD3m.Qc<m(T*j6SBmlJy+%v{79w|"Bn(V=Rj"ND,Ek(pjZKL^zAr1(P>e8nI&&y=E]uD6uOTPjvG[(AR]Kbr`]M|A(;|wf`C%Khwq200kz[t6)?ZIb&Trvi7%2NO?:O%Ht2"ee:3Fvl!s
-VMlfy|MRtX';break;case'jush-dark-f8dac59c6ad1018686e52a0e0357e421__2ec7793c.css':$e=',Gjwm6?!R"-YJmoGR`r@~cEv;#i.*-_KUyr[0$CF,>/n=#+liP*01.(73:+G.C]Ek+^-h&|hnGDq1:ccpxU98SxFh5MU%c+]DCcezAcUOWmDiL$
-)yZA,ICx<`.i#E%U;lo*kf6u&LQx+!%1t]iP#G9;zGT,4U2"ha>hB#am`y1YU6$z!l#C%';break;case'jush-615bc0b9720a1de8edd2c6876a3495b6__aab91337.js':$e='(hk]`!>p9CvwpHP(hq[*!NJF5FML(97K>/e-sd5Yd_qN;*HB8+(1wUgZ|7~w/mVWtDMgGM~htv^jmBm4eb;y*03o(V96q=%wGFJ+{#Pe*,NlHjy7BFQgK&`=9x
-w}KS2<C8mz.p;8y@A]]KOHE=LG+ZJY69hi]OmLk*<i_y>A?DKpNY;Eh-vl?}:fK#yN/L7`JV"_gO#zW]A%bgx5C2iYwmPaMJuX*RsGB}TjvRN#`{,KUMi
-bus4R/p(^I_~S@p#Wvq3(AP(py_~k|UY$"Y:=8^YN?&4x@x~MViEy:O(oAE*[
-/b]C##(si>X2j<-;t|e++Ydp^P$&7@4#My:^SMObTpj$oO
-]5_v>omWdd
-W&>x5WND
-<.qP/
-.cxv8P@DKWL4pf5eG(E*ZwL>,cxPpMDW+CxX@`u:B*Sbo#T([)~.G
-.
-y2SX{A*Y8/8uHsuehCK>W7BWfyM&)($&l4;IZCY4v1M`"Syqu?KrH$x51f{:S`>/Rv9U"yTbR<3R@cHL3l!obgeXKa5w9ZBN#FH&_2S7~P=6MGsfaEaDHLW/5/:_*!#k8K2IDdF9e##HDk$e{V~qLqdZ}o<EXI=LR2Pw_J=322R&j!K+-+9XPj1BNq;y62xO8!~58w*]=,YI}<.A@!!AyD}IO0A"dE-2P-0)QMVuz,-v<1ZQ-5&?H6^.8HGF.0<@|nj=oK[^KwG44a-KS&{k4f+!&a>[Y"Z0w6/]
-*}2]?%T>Z@,XS<8DjxbilrGIA{pIL.MHJOvZnzI0%~FT8cj/aO&5EL5TXi2_P4IkKS.ORpvNd(Ri
-K?gF_.3sv8*r|_dTwC|+<OA6WqhD:k9.q6z)5r.dw:>9~-#
-Jm<HsM>:]D4TBmv
-[i><]8@
-F_`]&TW?p2D^Ou[`EKqW0TsmX@*l)IBf$BOl5Y7,syLtMP+M[*LV1Zj<x%-]XyR2WoV;Q:1wmXRb<pgmQiJBW`VMah[pf[0K&K
-Oo2EU^8EQUf.EyCw`-4f=.#JjC>b3dYB4[I:XlrI=Igp%PrS;c!/^B
-T-Yn{N@`fjnHiT[)om&NC8`wywgf*bVLFha5}KXHE9]GBMYF)b2)A%|N{,Bi$y0M?q}I`6z,BUV6Gid6xn_SVV9$VeV;S+5mr+HGN]h`[CE$Za$fIe*SVR[c_;n]#x4.~kWawhx9:$O7TB?P=fA&>RhI*=0n6V8xoTUGN]+&ZN7Xy+49hi!X!nqq_F3XbxnTiX`A*O+)D>bjUXBi=yq`?q~
-8a(q^^LQz]ho=jZigUF7benA#<>"H(7
-yb/BVj>7$EfR!cYe3d2n5^{0b(,R|8bWdc6mX4-8-
-+W&4PjB#0X{5E-yi?q%kNEv*76CTy6D%nfJE],&l$Vi9=aI?#Rsue;p,kiP6/St/cR`ga/*A3jCHNDrjiG7?McOVjkWqdDH[G+?wC,_8[/&3
-Jd/G")SYCTnMI>&%-*6{Q:/swD9_mkD`K?FJ;}li?PH{G|?XL
-"Y0IV2sn^uELH2i{!,BnQle`f2Zz-oN4A?3=ifbw]M^6ov410!^EaZ0Uc3N<_KjYe~kX(}KzUu",K=^gdP3F.OEFfFm#aiyZ5Q1%=-[c+^AtJ*E1MCIQdn53"w<G9w5w48CUhWR;f%axaV
-K;=Tg0H6e]=aWBkUG*3m2t+tC3?TL8V;Z]UVS&C`lTH:)X<nBDy!jE<9L7!5wu0nyjyO=+4G>pSv(x
-C!D),r0*o{wi$pEW39(!u(BgE(Aq2k24WL6GeZ!q6jTFltTCB
+n9lrNOU01c?:p/5y16+Zkgo}`M)D6xm>7RiQ_b%p%ocllip!0).myrT"w[53iGRZBt8z<.d6p9("_WYy1v;v.xBx%3c3&hfawJgMtuxeflyK1.-:wQo"f_z&)W';break;case'jush-b3a93b18444da26820ff61746521dede__9e257fe9.css':$f='%X.mPb3V?!K0u25Dm[994[Zg@N#Q)YOC=2R_hE~4)=>cbdia55M!*B>tthOR~qe;I4(JE7nkwCcvDp&`dDJK
+f-B>jO*,sE/El7[<CeY-WtHaF_.kmd7o@TK)f,bmf|yor7&?P^<qeg8="Q1IULQ7R}m#!4#2";]EMU!F1OpTIT56:qJms/Dv-ge06DN|n`FW&*;(q:eY(cbjkU?x]gUap[%36X.0y?`E_>T!nUPeLxWQNBQNxgW
+`cW13j?"h~G+;>ckmN2+
+!n%Sl8/pL[B8
+M3BQ=4I8t<Wims^cdx*+69AM:3(4#D7NrL5JU;F-nR)NxQWs7{b*3#%wvQ^i5"h{.StgdiF@(/BD"LK.,r2{$e&b4#$3x
+`jO"8tQQ1CKB,TYk$:TIGnJ]L
+WcYUpj,c5;pfH7%lebNsHuwv44..jP:
+oZb0YJ@}qOxs&)5?s0oVA*
+swu
+jafJPvJQCQ5?:;JN^klF$8EV7&
+J?y"=oJ8]]rh5ZK31++0s/h[@)W/]t4{Do0LZsyY]Ui=F:=Lj0OiN0Q{mj^W2%j7&7^of",u?pagL&"iw=-;EKZzP?gdKNd/SR.wcU#s5@q~Y}(R:VF$Q8dZ,L)ey.Hq2O=)g/K}w)n3hY`Mh>::q<VI?VE1nU^-^D/qa9JwIPcYCppQ/X@!6ZZjyFhzsSz&E^ke1)2F[wC7uibhCB4fEU_/mdWy=C$?"]4Jab*)fpfaP{Xx=d3$rPj<p5Yo$$mqn$a[gdSRbtw^Cd:8IL9Ep@:NwGhGJP+=>bUa%5!)#P![lKsPx,lj]_TA`s)}ui[?@K5<"=yhHX9ac1.(pCt<=mY#,*@Ho8y`eb"03`0_6Wx1`zEp[UTJnLo&k`Z*%U;u_AP@.ah.ussF)SKcuGHm@)HJg~D|K@x[(QcKT7b133MD8{9lxGHdF&gk".u/dfBj;$`frs[]W0RtuZ<]q+TW7f)<cBALJpw,4G-PO&to>Pl>;:<vNY$aUe;BxF$7V3N~j=h.gDd*D(06YWAm/nioW)g>F(ql[`!L/h`[Z(V`2J';break;case'jush-dark-f8dac59c6ad1018686e52a0e0357e421__2ec7793c.css':$f=',Gjwm6?!R"-YJmoGR`r@~cEv;#i.*-_KUyr[0$CF,>/n=#+liP*01.(73:+G.C]Ek+^-h&|hnGDq1:ccpxU98SxFh5MU%c+]DCcezAcUOWmDiL$
+)yZA,ICx<`.i#E%U;lo*kf6u&LQx+!%1t]iP#G9;zGT,4U2"ha>hB#am`y1YU6$z!l#C%';break;case'jush-615bc0b9720a1de8edd2c6876a3495b6__0e2d7929.js':$f=',hk]`!>p9CvwpHP(hqgS0$0>DjvvnfNtZ=+9nN
+$.nl"6@fn<kV(<^:]t^9c|n2m~.TGXrpInd(UuxUWLkl
+*BAM/ne)r4ogC<0Eg7_(|eIi=nSi_k{<p@N9~i>R.x"MZP=Dy74;<h~shEg7y3hwym~^?k{HAqiq>Yqi$s>S_nae`<bE.Kljt`?7de~t|wBqj]sHR98]oS9mWC,xq"pC4jtZ5NRB[[Emsy&Xo_5yDw=v}1=j$oH^H#<R,cTl6y.O&I.lx8Z)zP"m:mIB}4bNu2UC;NO*GRku0y.XaxKOxdZhs!/HGK]/%.EXc6;ZN"Sr^:*54OZBv&,K{0*ysS>,u%>/RYxd3)1L)rSpY5B943}
+TI(%H>NFa$oj7GX+J<Td,l>Gbh<ff/K2Sr/
+|3($tMDW+CxX@[F:B+bxmOX([)~3va
 
-9Uqb,vj6!2Yc
-28gE,nESwuO4-@_q%~krA4i)?=FralR"cl[96CCr%3yo+M_Kue:^u>7IfD"ClFD/8SGHV3P$"E#0L04"JqxS8@<Kc|t:p*fAV;!8:LXjJoQ{1[x3w>O;I0<JK"CBnReimy+!N]
-_h]c-1*[(jee&Ouiy+NoKJ=n,&>Ii#9="+l<U#%MJ>V".qDGNw8iAy._@BA]>c42y$M@{H
->cS3=7H;%B2ixzHX"J+93g6r(A/BI#kBg_8(M`+N?g*L#o<#[q5=A@X])qmU*0$Q0}<Oe$N}u2Hg$mw
-cc99O)1R"X?]/R4:mun&;*Gebs$j9=?E
-d]Ta)INLAUmS77z)1j-(uPs0P"^>SQ;=Yy
-bSoj2BVYla"VAMewH;4fLry#PY-^MEf?H*f+[xFp%CWUEZQD[|ZLnufDu(xeFzvkN.M0)Xetf8T0huA1?=xqxI@D61<JDMLurO!X(jW`Jw
-@ZEwVD]dr_E/A-YNE!Re(W",[oy+2D,27YC_&5H4eokPfK>y+%%9G]}CRZaEak@glWE#Nh[:&k$L((Wy:KO<b
-La=u3euZsjP:GgwajR*R&0gKiH"d3_SnW$jk7q9r{bjb"Xql>rOTFY>l4wDS:hI<|vBNRS
-ks(LRG$)=qSMnUU^IzsE*meFc{TE4J.nx(/|N<?-^&wM;O2Tx-(5-4mk3bx.w>fyH<%>),3>pR,+f8&:GMySjb5>tl:5mz
-Kp3oQ%|%|8@qqO:/<?G`&uqLjQ+5.F}7(A
-&(P]AEGHoxRXX-uF
-}4=h6,O;,&=0[w[wR!u&LSA]8oU>.N3Y/.$])`%.0TY73nNd57!nXCuS]+v[Rd|gqBu]WKte8p>kj%|D
-yPNH4zU@4XjcoO?~@iPvfGqk$:t[UW:AHL9_dTrxFo1BGWgY:Q;GE8)-l}uv=LL0p9@iRgP(j+1c2[y6A(upby$B-Os}:P6!*~*N@^hmLaVm(RY~*H8MY:$sj%WgQipC
-@N?FP
-z$~@3.pb=Rhevrg@*Qek1FD_^sQ&R*d-I+T%Y?^"U%y->C]r-!QVM2|f6
->1rw!aR!.c8/;PQtA.&mpZ$6I`"*VG3J?NTr>#@a80RK(>,,|-aipDd88S-Qh
-PU$uHvS&E,(8,e}+YU78`P|IJbiyMN~/pn8i<wY!Ej7Fi*A0&t%S;r0*mehTfv."^GfU;G+g_(9@x)98rVq)l:
-:]6m$rGg1A3GUaZN:k.o)L:jn~3]m0Y"B.Ti
-g"4B64fhv]oQj-SvJ%S5N&7k6P=&/&/Rqxv"G4r>7/#V/o5H$%EgIDX2w,`U_y.i|t}v<vCm!L"dNsa[t@BuS)"y@F{%74hxy_v;V#px{r)QVlB.H
-(e<N*l5m`@=W>@P3bT_rkOl<+wI2*=_%ud?s^&F1c:#E6PaW!P^cJ/785HJ!!.uHA`hGjKkuzX@qHpM1/G:fFe#!Eq!aUh{<@I$2GtT%:H*9USeJQc[W]y3PEa*CnL$$qC4p;5>J]peFHH1@x8nr+3|4i_{Aw"T6{>@c*QyPFJ2brGiCQDBCEg
-OmFJ1<mj_>HF="4}>Q]^Q(4uuL3y:rbF(%RUgcUwDYLmN38TH)_jI&Pm,B5h2HEE,g!xb.Po[L5Xmf]a-WslXjQQsHidDx99*e^fD>
-yR$/UBo7)0je
-yRBHUx1(9ADpOL]hr,*JyLR
-0YZo57Ds`j:V:K9u/k)j-&uWyxtJR0lg">D"t.b!s[=uCT7ZK4ytA~(1[yOu#,S!nF1^hP<h8kJh3Y*njU&XNO`eCr+@A/3a,.A"6a)<QP<ZD6Zsw9+=`s`H.fpaVcFcuAPGa"2YCYa,F..Y4kV.dyf-.KZ{^fZv%:ZO!tB}+5Na$3C9OilPRABb``w%dR/
-(3SYD?"O+XSdmSSn`w*,(xP%F"bmMat1/fs@)(QLs[];0(<f$=Q+_
-+h`r"R=~8E%8HNJZw%+T5
-IOM%
-}$Tz(%ih:L/3Q#@<4)}%F`HQ!V=Wb8]%GKedt)ha*UX*`%;Pq7rJ_e2jd)x_Q6ipyQ~,[yfv;7n-bsS2*1JtE,citK$Ih<#I7GS
-9XHP,Z/q*BKxbp)5_r.lPj[q[T09*V-0#YU-CGUUu@/w6]R3rvjpHEX1!4$D=C)!(d:T&L{7)(Q*sO~,NvI&EvvKXAURGRGZ]]bi:-r(m<~p=drrs%d9q71eV>@6v&jLP!ja]fZA#YkfE7Hn.@sa/>njq7N[~-k1N,8hQF=t;EBxH,Gv3]j/S:uC#;#V
-/3^C@nFdXZyg+F+C):VWf}.GJCLq?Qf`j`mY9*L|B60Smb[!4JRg(N61A>6".]*!96>3$]QE0?14/??DH]w+Sy2x*0P;F9@&%_Qd0F
-h69+31@AcFEh3@%v
-?wGV]haRMZ<]*s,Hix#6`sC$KXpl*"p&uq*|J?<%w@M83Z_d).RCWr7RsX=UJP!!Y6ubkt?JEAirJ%vUuCjWy)jX!M)FBqy
-X#(r]0C"gC2C`(O`nd%vGX.i-1A*k0M
-NYMpS:)|;*T(Z7MLFh=5@qQCVF;f)&K}mRX)n!9.&a6r>P&a,E+D=z#ql1QIxU>SONn8?JpP
-X*.5TQ{OHw+Job57;TCiS?dSt4/Nn>@j/^qTJ+W5b4O-mUmq5;#$".hDDk:$3.S^h&_&8D#A[U5NB5u6>omL54zr#yiLB0C;004NBm7^:7^U`chD_&
-D[bR?GLMh1&t@Ws*CL]E550rA%`=:}*dO94O?lw$*nn%wfw$2d!@2{@@)_-9_$(@xvVu^.B}FhgeixDM@;/QW#@/B`1*IRD|=?L;<F/l&:0}
-ii,l{S_Ya(j
-pEkU~?l#jXXrAWLq*vV^DkErOP&%a0Dq"i"B,f/0k[eyF^9&fS+aYO(2w
-gM<t-vdFdY
-a;Ugj?mvT!2Ft"Ws*8m/F-Vn:bb=E#%qh^C9[3fVsAUPAtV28s0yU>h*.D?70JssUsO6>U9
-Edp"v&.hZ!<qJ/;fE*XjX)ZrCZu#*xXy
-E&`CfCRK_svBefG>Ti?1
-TU`LK@
-B8usx+(rYcM+5TbIQW;L]b%l;1)4.hq
-{Rp);hYi/W>%2M$<GF5ZknOfd?ffqi=)CsC<QChwN?}i23m,Hsgu#1^$.IQ:.Uzc,_R^t).k}T-fqZP+
-UsdN`P:oA%Q:4Qmm?=m2%fFN.oFx#!Zlc{>*,ZwYyfy6,Hg_H$t70=<g2}AP]#Vj#OnaG`$Md<%zWe%?K~-"A_pEGb+MK|VT2Hh0q#Mo"thB73PI4Q_;.1>eG6Wx])MKxI:a`UP`E=EbC%i08ZRun?4GJ~#n.wH-Qw6[rlMB0JSb6CaOjG%tYLUabdeto?-Q-bAoHK]~@"A8x#6kQwY~J]p_=}w{UV/C.Yf0
-#F{;~NR-A7sV"O*_2A%n;u[S<mfq;8DSDo)l{)lLW-*s8:_)P5$G=J;T"FX@b+tv{wh9dr*pQN
-d%47j3.[mQECK>K2ccNCM["y`W#jQ/M{#}NF87":0Xo/C8MLK2(BX3*4)U+QSSFO-qS"w>k^NohbLzUxiR.cc{mpz(q]ymv&c_8VGFk!;A&z.,li@+c(08d$0;],q+AS_zVd5#GEZ(6(b?q,jOd}<$(9.7<0yNV{N+3nNpd!r1>^Tx0SR66?:2Jl<Px*m@%Mu/+NP^qY6YqXLm<`Hny,o$n9_H*o33xEcT=Ei16EX+$Uv;,]sG:"uq-b`.tRK(PZ"=gO7(PSI@e9,80Kn1j9naLPu12<p.K/c1b41_k.W#w<eFnMAb=BmW_!=NL1FXm"HQjwm`
-&^4p&78
-yMdmLHQk<`|TvoA2KHq,sv[-h_n>f",5pImV7uoZt1[jM"D_,RC/mXqa>EN-lw-):nd7`fQTHBtufy[BPm.b*Du1hlK&lA
-=Mr}o!UbWjN$Wdaw0fFtjXm`g,+Nr}J[j!=RHB,w#m(MFZ#eULGNooWp;8,cuy;3KbZy^qh;L>obq$/;Y@scsOM.)~R3F$TiluPw(NF(GO7{odc0=<sMxo!LEhQ"cAAVaXo!n^6Y/c#KF,<RDC+;oe6n$Ho7w-K8pBZ=lsufm8GgO=BY^dUp59J0rmS]F]
-1ANM+/{6r@)[$
-u7WA1vE$^I<
-$,*t7QDPeHJw=%-Lc8MTWYD"lA3!{f7MbwYV@!vP(&R!Kfc:Y3700jJV!Fn+A2"iO8foN-&Z01w&Qb>>&tT^q"Z8
-K,oX[)o7E&a:GKMjtXNirug3dTFAiH
-P5{``Q%^u#]ZSW7HVG[KutRHF:HfT,^XS2EEZ*h=c&7tWjA`T5XeHaNb"]n<Q;!lD2>*@jM2jZlC9C,FVS,#>8R`1W5ubr}s;qE$1^#`:T5q7H@],@P!KZNEmTl9?vqQ1>ySA`Hu`O*0{$zNwww00joUb!bmwuwH%tlL#6FdNA5jPJ#^Y1-CYID@i_wEY3j<7Q`L<BUgT3SuK<1h*A|iyHm390,aI]"]y*3!*^^F~SF5Qjhx9aQn^["O3Uq;b-VU;kxL/IYVH_;WAPoN^lv;DJd"y0tOW=w%o
-o)(eL];q+HJwcCHpLQZs`asRVpUK(@g
-yJL`Ad,tm8HAD_y$NP*xe2lfatBB+"G[(JD3H2wAJ
-hJR`P]Hd,
-x1U[2=!NJAf%wWQyu"p[#"qb)"r?Ow,3~o
-p0%v1t._%19QQ1Yrf%=C-wL5`1*zOlG|?1*J5,d7W"_=t/cp`Lu^iZvO*X_N!C(Iv&%T2.dm8(%f/@"W#8bt:Dy*5%a|c2/G5rM^EWy6St*XJe>/Pfb*&w@ctdB;cU+UnC<S4Nv~#fscby2]]H("1db9WOF
-P}q^o^WKU;Z:kqn<l;Fz/[.9C]%#yM.81UA|Y>OUNw0
--?#3vY7JNPY6/iy#;jrjE"bMO~!>`q$z$1"B(&IKiuex-M^lw1rEe-?+p[KfmZ.2EA@Q[tZ3sj*-M$g0o6Wd<_@+mR%kDVL`Ukn!@$qxhX.*hz^<@a9_5=N)72id/xr)pVuHLED702.!l|yAr=C[P#)<4o%bk?3Bw{ulZs:}.HyLGv60Wy6NkvK3</%I!uc
-<JvWUHB*qF:^cTc@H%@DM=Z@h`D~?p_kT@eZ$;o2N
-eoy"I,*}@c0#,,p?Yj/qHq2Q2a45!yNHBO1&pT!,XeqX8IG7P(/y"~fI1bbSMbbYq
-;tDRda)f@G)S@=ENMl>Mw+&f
-PM%4shY8W?d[-COn1+b7n)evGA|J&ILkko!!RkrwuFz4`"~95^oB349^aQtp{l2si?cY)av@H0xW`24NNhct{U#%A2!brRS*$?XUum<L5b9_J"e=ZU+9/%PG1=fb9)z@HU
-,?.=T#eR:5Fi2rq$I,fB?/d
-g:7vQsgG4<Hy)2+!C3wh=53"-UjNv8aUD[N%Z%t{Gl8|Yd*LLRxqhg,z]ZU*SG]-O$J!JF/`q_*B^iY00b(fnBo4OaZ6EmTLOHSOb5Uj?}Dvl2"B=.a5g#w,:22CAZJoL/eSmO]x]!"?
-8P;iNkD2j-42JG-=-DuagB{_[vNM#Z.VKeMA/#w.cI)$u$x(PPV/Y"YS82s&=h`!FNrSVv;$,3,gQd}J;.2"OC_Y44.07q;R@iWW]tqdpG](37zsBb}>>ok^]b5O<wi_xNL-:KKyM&*#zA+u1#%XdI-
-$B2c7riwLd4ymy0G
-A$)yPK(".K3$#v7DoEN~o_ur^]m@,%=)*!1`)n63$cNZ.TFIX=)nOVHz<s."!ypaO>;whLtSy7*QjY
-ta*qQHny.ti6GVYw6_gW~j"m}.Gf
-j^A@KI_kw*4+p{bnSot1bhD4&aeKr[2HVx(Rjd.w96Vtm.g8bl=>llK&<Q*fDCPpkoEvOp5P$zCH7rJdpg;D/MKiRj>,F)cb0168>0k,Ms7(SqG:4ts{W_d5oRYP,d.T2Bv8hMJjjGPWp|qQoPRCc&kTx?+WlEV0lM74Y0y=BIk6C4jF/q0W>^=F%Dv&]Tq:g<jvEOF?*<0.Q]bzcZ
-?uQ,A0~QBw1`D[z0g,q(NP}fDT?F/T%fNW<-Bto8k$N9F;D!n<BJGNCeuS)Vf$jG">pQP^/W-CLN.L5gm%qGBeNa8XTFJPIuKg8:Mh13T&5:eQJ=DU?Wz+&+1eG.#Vlx18q[2^E
-512&_6Z=}S,kGs2dWNJ*Ls)BK1]__:yW]S7#H::rhC5g1,,8Avz,e[(;}i?"Z*RxeWIG3_4@U$n/-bf!TnQF1@Z8nD|o_P~#~eST0Fd1mqHS.4WOS4xvQ..x|aH6=$d&?BTI1EG]|#`2*Ke?&f:0gFvu{2XF@b"pao4&^eJSiu{--a/wuxfm7Lg@pg0_uTQI(VEwK7z;mI6O0Vm2AC4b$0,bN-(G&NoQ!FcU)KP8_<bM0K1-y4.K7W>>^cpO]YRP|hF=BbwUP>+c6jM?H/H4#m7?Nh,_1"Ay}YU2W7qi+k<1p7WF=(m)-O_hzV^"N/e>K
-qPGktD*k)B}HVPU"O83m#,,swy2uy-Jqec3<pBTm{0s>l1YATny/>B4J!&8By5m]pv>uyfz4c]iRI6..a0KGKF{X@Ce<QJ+7o1[yHglIYZdpXqHkp]:$htj:EB.#R3lBQp
-6[Z>?=HX&Pk%*g!;,09~Znv+9Q/KJjj@_WB!4B$yV&*V1[H@[2EI(@B>,Qh}w^.>OqxvF8!#$!0fLX
-cow[YEqQRG
-sE.cfF@SF]v1H0s4co+;Z|p@+w&Myqn$[RA/J-!tF|Z/)w
-/I]ddjWDT_Z/=%s]J^I_91rLDCPm9NZJT08xxuFhd]Ve=Qc^vla3s8th4dy21J5i(GTN6F1m`oQc_&CrXO**3u*?wZixQFwq+o<
-9.;JDw&V
-#HLce3+Ec}H#)j5*ZJq=c{XjaLkpd1)9D3j@T}1Z.BO/R>b
-IyCE7<3^:n$X8i>!o<u"C`x|N1h%2Qg?X8U|g8NG%kuvoz@}^kQZ.~C2!?vQ&k]2`$cJ;M_%l[&F0NCQtzk^2>ngiXO>S7Q@$wRha"k3hmq,F4+.W>e`_4Sq1(NhhM;c
-0?}j`+Dg!aM(PA-x8AvEv(!
-&Dr%gk&lWMVw2_$KV)5fBjH#>j`:7M5"u-H91hWt)
-~:O]gIS=qe)S
-Ugdtb.Az._u;wY?a;*M/T?U]_buJSpfH#*v"OmnmOTHj<`RQOLQZXwR94#Oo[?h{>Y"fEPKEEy>pA|S??H3Hhq;C[.JHSO.%`X?D^b3T163X`r3Fp%?N4=a:
-fZuraa)+&@S2kLK4ylH2^xvlyIcRVEfTAvc!?U@p*SFy]Ob>ai+Dk^cs>Alc;B+C{W}^{osZ{Gg_rxaHl5aO@Td:MULF.aR>#t
-L]u7;V&he{XJ9.Cq(@hu:zN<6(Nv?{gRpx4$fJ6FqH4K=-@ejCE8bS6JSYm!(+UPE/!104K,n[fe]+Yx9T`EQWb7h
-D{t^W8ZoE/]7S@2g!iV2]8:N"sk]ClpqP,:?#nBR.N+Gey-+5UL2+dH1a|0~L:Kc#gOkTgT_+]m?T::|;^0;
-/nnGBb9#O4J`C"n=dq8dh*OR1U<iMu_])Fo-yl^SYV_u4%e<2>dkeG@2uitgTS^C?&Ujp5%nd:.Uj
-S`8[y,79hDD,{m<o5e[]pG+(vdq[7ItY[8Y6AbS
-d:n
-qWf&yq+Zn17))N#5_wiFh`gMH:~@L
-q+oGcvD=#s2gwc4f3rzv|<ZG&h"g$$A_g>eALk:Aa-ZhZw~
-]HqY>j,Nqh-ks-W1uKDNP_gGn4FW>Fu:JF4h0Lwq.Adu7kW`LbqA+&"OWu/+rfIv21Sk`kVCv.x1G/gu2obRlpza]dYM]P?mgsXbag?qcy6PYk`76_RvJIt-QXiH`M.eAIw/qGvJE>KInfg<JW*u*C">SB(cIgo-.dPrag:GBFw5>mOj/b!aSs&]e%DDpIGh&]>ZgS6ZXf-
-?Tv%&Z)+6<G)%f._c9{BVIji-r3%<fS0Imc1CTwA+;vOQm_;n+/iGb(J0ff8[;_t-%lB;qtrz1CUrK,_mf)?84kp=_|V2p3tTP.L@mMy!"Nx^94_McQEa;A%>V+-+%_UV1FQbo^jyt.kJqz3Pg/^^ApAB?(g;P?&<9zu1WH#aC>N+^iDpHx:)(LY,G0QcG"*@M$EV:xs$wKESt~,G9GmfT5)o]kEFc:4Y)|1r(}9"lds+d$IQuDtOEz/~Wz,!xGnEDO2pqw/5$*"N9hRl[VPU<:n."G>.[J5IiFZ_AR)5xH^D<406qjH=8[-:-=ID:j.I*)y.&Ob!a@V`C3U(elC9"6.{$Uuw#N:Xp.gn]{^dRqe<D-Lt[qX$v+qK./R$%j%%;HSGvdC7-nl?kdC+)XiO!/UCW#+Ls7^;X*Df%<-!W*Oy?dakk^Yc+(yjL"db;>,(adkpdA4c=O/<^pV!/aOXNa:K6
-]N6{$)"24k/v1IT^"]rF^D]u%x<:j}qi.F2:Z2CqeD?M8PJB%$%3QGYrL(^N!v#?3xxe!Q7$8cdC%F$!Og/g4`RWEC_k;fPb.fk}3D.*o_McQ{xd#pbz67Bb4FFJe6,(aN)})K
-BB{Lh&H]u]`$F-?;6,H!g4C@-a;&D8~bO)f:]`2fud4v@ti^3[T-?!+:O6pP~vt%el[b_4uc%9G$eT2D]^BSJ,N)~a1e:a1u$xnJmFIdX37gK)?9e?-6-QBv8"vt^YcDYg3Cre|F:K.q>cRE?e^&Yv2#2C)9Iu2X{i<_!LgsqM9I@w$(n7
-MBk[vOt7PDm~=5yvc@b],AMYs3Mxt4-jkwlgfiHmtldFwpQnqRtS^!Amfkp{URZ@w:rqF^&`R)GoDl<m[m=/wUKwJp+ZMm(Xy2MYrJ*YslvX`XL|i;O{MbyayrJ6=hqo$_;qg=t]$<!LaMQltVu(w0K/R#mjc.b1QZ_t-K4J,7gxS|myeH>WgB2,d^kdM2;y5rH`;=v
-DIM$&N?X29([Ws3PG!q}%Apcm|y&EEZ^l!RyepT_GnOoOnyR->s2KLN[4oY=Y22"JUHGb]@}bcl_R?
-qVwi)PE9;Sl_(m8Zj%%+ZG]^KjR3jErgaOuYhAofbRn7kGzu{UqYPUgY)+H6&fP[DA27bc|P>v"V6e(W9Bmi[6>c}YGb[d@oDvK.?o`b]`B3/:nZxkw`%pE:iYAKu&XrDz"rRWRi)BZ<j[V2</Fw(yXwuoGH+ne5{ug#5k(O(A*a:E*B7neGgN~Hl^99$KAXosqNMtnn%5(*T(]K4)sUbK/YFE6GTF1V(:oWzD>W4V$Rc?:ma-7DR5$knFQJMeTn+LT2r/@%es`L2GkEC#pS=n3?)?c#TT;rT9&+,d9g9<n>zO"l2d$jD`vg~c`K+!z.wxzP"-(G1JysmL/-.kA3v/Vkoc=MyYU^[6UtV"gdr%:Nf3*>$SK[BkIe!@&`pw@nuLXtTVL$da,MU9DmXawqrl?bm6_Q%kqui[aXFMny!WN,_n-!er131R{]TV_K4&}yBw+,Vv?n@#e#;2Pv-GP8S4:,my8z)K/n.w7bmu}m:6[29c@P[K4nbK@nCXAc|ms)eH|h[7?Q2[H
-8^BbzX.KKtA-aEu[818YB"Z=CDe>/b/hkju[]vyZ>/xm=b4eT#ytutWWk@FtAcZS!cXxih3`+`fndffuyt5jmkdk9OC_sl5ERmq`bFg:h<XV
-[i7cHf/bPDTtK4n}N7k55~YxizP"9v"nx_K,qw7zMfs[%@W3m=*a)ykS46FSB/68)2`]4#oDQ!a=/bkGjAbS)Y@~ehP>ZA=pX1To^txt^X3RSrU|"U6]L=ym.`Si6|ZY_ts,3E78.`@Q#X3!=h0mOK.oO.yBo#l^K93rbKq@7JJED?,hF^/8g/OX7*
-cb]xXo?)U1oM3s{8O_=xZ95nuKOa-,w^b)1>Sp1PyD(kRX$z%^QetxZ6]<"v$vm_:!$m`X(RiLWw?yrY$)"3^4<]]XYz%/dpfS!APl.vu/^_1[%8ll&NL7Y_wnMxc;Gtn8P
-ldlyblM_psPJON?!F]e;I2~D8m<Yqo#h{kIK//esYao@:*Vu?#=*H@bF_d,dpY^b1bI!bLXwX:"xbG,c_K52-4@VEC4Gq/`.*;X@{MZ*rY-bzI>_0z&f30*Y5wPcDg7xjI@TSdav_>njAFVc@?L;<2*:K0o@t2&1
-PWHK=hL.]e%V:Y(iJYD%9Btf!/g20Lh4N.xFNP0C"
-!]bUK?q?h`gpxaxMz!-}Qq!FYxKr3%51LJOHO`M
-tACTAGNP<i.][S[[xD,fe
-Sjb]_pw7u-tCm?,8MzZk[Yw8CV-e;ykgheLA;-T[Xm)sEEh2up=Aff>meV<GYv)z%EMC3wmrP%E6g%0X_fhKD8s!gLtE334X3LD!@A<SCeY/k(WC4w6E^<nal5({rfV32M#y#{aombN0HWjj]D"n)r+lWrHtBi.u,^yfn+:?_SF5j:a4tY>|-E_cfpF+GTya"wSLL8FV9bTrX(yTDU"p:MdBUtAd#lRUF,_B$[dl7>A3%93ds*ihAT<R]e!XT[<W
-@qGIlbZbIcS=)R1""7t/HY2KJxSb_s
-/)
-J)xeGBh`{&Rf^$#6EoN<FbQEb8E&Ln-w|,e[:Zui2mB
-v"/8BwWN7A*AU,g4r"p7Di+kRB%AUYdFa@AuRi$/ovoj2r/y?8uw*ysL`=tFKGTYXU$E%@MD0X7o|cBlF"<K.4![fk<":*k+=/1Jp@16g.^ypM"E,YGK>@i:ZT58o0=F[5rhSt_,=q|c_10nb5{dZ(%Q{t=,oC=)LJ@Ai/~L)puseL/<w(AYI8g`dtY$
-2)$./3!O;.tIN0:<wrhj
-~6%cl8Art8Q=TdkxS=<shCf63waa_L?]]/,Y%3&gIk6afCXfFmR]b:&[OIz<Zl>t&?!>eS^7Pu$4REJ
-#aLP!4Q-(#$A,+Vhha~5IOd[K/b.KBua<ww<3mT:I4yj-D]E#Wrr+#r$0%n<B<qC+(c#K[Q8_2!.A0;k"pYX[+LSz?xNi>7AxL#CCq,MFk3f+D(TE-
-i"2_^F>e/G9g]6J8,v]3yI9y1H"Py!.Mx
-!v(R7*7APr,[UUALDoEg!2uI8KfnH:=iWg-{WZdce[
-:$Q"?x.%i3636XOiby)-?)F5c9d+^>?e>0`_B?LPuu>!ryPw~7qtSdYhvIsK]cyojUF-hVm+hcyOHBU8.vlMwr4x#J:cDduyk"j8&*l%^Q57(I&Z>X%U,r|D{$ij]Ekf+gI,fEVeTpJ!>f^hZwg
-:N8cmg7rLT5"4teEvezt:OQE+#{@XKPhvAk.NH{*-trP}Y
-QAO{7.[%-6`|Z!"G6mTRSSG<q{
-8Hkjv31)U_lZ!<F(fc!n{,p3`s_=%^(D+K*`%$!C_!??[W$mB"
-LU.j,23M[JRwU/]4VD->pcL23SV2PS74:nAA:);s)/`<>jvfXp^l+C8E95>A0X69f]dE^eQ
-8;-bwx<x,`Q%pQjWDKBbVgM5QNvi-
-:`VDKu,-/G.uh/&q
-h<~w._W(H
-EvgZo*FTE=V>o]~>&06P(,j=m-,Q
-3Y$mKq%+s}U{NzUCj>;!?dH:&jwC(tS*,W*Iv$?~N/ySN!1H(Cqm3wo.#(S,IZrh2rgE!=aU<0x(o/"(tz@Bu3cAYOy5dwNu,b5{Gx0]]drx8F+%X
-8;TLyBtr"`+7/dfa*hT9;D;.=2ti+w.yKFfYS^D<MEwm$;!DDlIKv]`,U}U!Q+3wLj")wh^L8>Y*_>T9Wlv5bYnZ?P$GNb<PK,@/<Zwk%.`g2ZNkWH[F:UjxZ>YX`{KZA9;vvYb-2!,AY*:
-jumhsg?<knNx
-[_N_hUtj"i>M=f3"zPf($Th&v#],?sF6/j<Kz%k1mkD@/AL%zNpgz<JuR^/(:)`EFw)sxo~siJMU=Dpg@bc[;o<ho6d0"wbL5J,m^n>JQ;=&#ccw:7.#{K5ysssn
-KNw0,~Bao<M+]$#XA+NJQ_s89tQ5_RAto[YH<YQmFj[w?`![8sM#??mR(/l
-aV_"lCA*;1?sgs!CneIHSO^_?Q=tj/Q0r</]ge:`-_TtCwfx3$T=INm?r25xhb?
-&!<mvGd`48[B?Ty:7ed"F
-59mZ3xy1_8AV
-fe@*!h=%Hw9%gRcqc)0L=ix;9O"Avc)]]WkM-PY&KTwA/>}Mghq>`!)y
-G+q@yKe49Ex>K4qwQs5gB4]o/fY7a5yI#XZ(i.t;y%7`P0/sf1>lfkkWrWDr%6Ut7GfrG2$8HR+(L?0vV:LV&"L/R}6,m~;PRos3x&a)^)4+kL%2nRtWHKa=!g_|SLpjO*k4m%65K)]y.4w<c`[l9`Z?;aG@W>s__FQ;ZHa+lwd?S[[5[=G]7@PNuNZ+vTiAm>0O?}5YpS_-Vp>zF?)WrIb?5kRLpM%^>IPF"(>69*]ARHx_i6?9MZEclZF%J.
->5{jpbHbbAq;([AHI&{^H*0VMv[BILGlIB@`"4@Z_+SbfU]KxUi`Gwg]U_o#h[uCGQYn%3JTPO!;
-[h2MKZ"}Og`8XaXayGCkKE^+g^YEec?.Ks`Nsi.VBJKGB^FX8
-pP14G8A4j[?Q3`Tt`P])Sb.3"k*1nvalaN"FJ&wDt1D/f~qD)2!>+mSlccVo:oxeuFTEAp.*oGY$Qslv;@Fd,MB#k7wP@aEH3Ib#^d]Vo03Fndmv>+]41GGBX!j#TdQsa<5H"ic)!#`W.]Ox"t?Q`-o%
-Rke*HF7<*mr$[ldwDw
-0uF?6$1Hc-tK)GE]4u$KeS5RXEl"5SE/Sg`>9]Nf=ZGUszsQ3h3?h!H*M_P,a^hHCK(mWHy`aJKf$@H$!^aNUF3&Nid5R@;7xP*BLY;eHy%l`KQy.$Eo5"lYxLVYw-2Uk1*DIzu1X4`^pFLZBMmj87db>;RCB|El)Dn#N)izWf6d^U8{^E5j
-LHJvq9ER(j?B[:Kj8K4k1K8B*$aK8_HM`2*7FoZsH*v]h5;LY@~1Z>j,EPDYFu0/3FTA8x43`Wm2q,X9iSVg:rwSNu(Z9tw=TxSEi%5ih9(<Nmj,v50x[i]an;C-H9}"3uF`*`ou8Gig4MNFw^Pwe[mCn]uShhjL+x^m6p_"[%[A1>.UdPF=$UE
-Kz!Ff(6uw1iLrGZxX]=A8iE^6*g.a
-a@5gpAJJhK>V1OtP,+b7b;5dp#N62Hf_6OVYgq/4%
-)C^yac[Ul?k.c9T()Cc2W-jQ+EkDsaq&l<sdH8Am^7k8n#j$V?boJ^=6!<R"ugI&g?.08By5/*^`p;TkkXYgj6
-&*"@=<dRg-Q<[j9X44Xa]s(pY(X.$QsIQ&b,a?b]emm!juwdwXNu05/aZnS@$!_Bm.&r:A>hMCk/VAo62tKt5Kx^9%/EE3SnNeBbwBV}n&?=]sIa?iIH!m/po:TwVvbf6y+}l%
-C;IhY$;#_fmk<e@8swI%qWqhZt^3%eOw$5ogWtR=FYM=Hm(tbT
-3*$w?5w@V}9jL>g*%NQ7fC-UlDNHQz2[n]1[a"50<uyl6X<)rR1$=YJn$oo)+,EgdOt(^IOpOMtd1P#02Y=ChP./!O#>5=Mo[8k<dq?lawxhLS&^wru;C=*;#nCr@)Y>HP7#h2nAb:ccs>><YVURNkl1K,dCxAo0.csTj+7[6<SCy}<wdyc$dQ1bc{K4G;q!aR_R?>WA>-gzfdYM!JG+A}dc6v_P&}[p01jjqV+<cfl/Q%a7fuBcRfd?h&UJ)JL=*I<Sw57`r8$XK3^dO%GyxX6Foa0()IL*Dj`R&&G
-rb/@h=U%7a,.eA/Ym-^<=@
-OAcCG,P[ll`
-&FOb%+(i/u|r7H01k"l`myJnqXY8O8qZkyfG]L9nCpKi~,A!wNDL[Ddz"Efy(Z9!pK#2+)C*(TBNm;z5RUYLA)"QnMM1U6C(qg/Stmo)Wx1#t]tBxeFz"-0p["[3q1=(rHp%;#_/8"|pPTJ-J6y%Iobt+kj>JK=*]k&yrmiy~w^twu6l;qloTl|RlKjSE$Sp-cwR|fL7C_b%C=i
->fMMLtQ)cSi8Z5vSE2eo0p<95gkQgL&3:ZG<7tM;[Dg2cyS*YKT3s!^`VJkvwyyRZyssrn?n.sC;oJvg"$]kxLUt3OF@Rtm`@->,3iI8;>28?y_Ki?w6UV[9IXbVLfIoap9wFn*v>:yl^pxg+I)y%-p4WPbj&Rz,6X:i}ABGxTb%
-8IeIo&!PSehY$[eMX*NXhMC5L!<Hw!"Clc^*#Rd:<QG?!(K,s?-S#ku[)5K3%7@;Y?7XIZ8TYR012cyxBUz%hVo+2.c6:-DLeY
-s9&VcxgX#jq`tRs/TK$9LNxp==a/cNQK=d$s1Ejc}L."}kS
-2,K!JBHoZEPY[gLF*s!xDRS-2VH499(yp*RmjLC[kz(gwu
-gq/hlbrF:y^oXBw5&7->wB9xqRc=K"2#iA(Lyg+68WvFbfT==Wn6>[17(wI$!l7YY20i#l,
-x!#!1b8{>^5;C&G7:(ka4J5K)O+sMz+I]E=b2;-!7xY7kHOjq
-.:uccLc
-Xz_-5ReD;%$_R{f5tJ%qlGBGyg0B67YMco.B!jmc;
-T~#3-tkXZr5VhHlMIyK,qW/{@t_#*_"!Gw[7N^m@PE$;R_b+q+<B=zyWSG0A$M.(O-ZF^6[_$L<=F<9-53%W9B1@DImKKMIidB&6B]-,?)$`8tYZKvpgf|r::F0@d~*fO^HKK_V%`JU.TxCcE}:@tk`AE;3S
-"+Z"Lk=iGI):<p.u`%Gs]gv)}SXamcg4f7d9frEZIEh<L:1$`86"$V>MZ,(H:Eg6~r|GN8gjz741t4VEUWQ?^clwkd}nMlly3bHZ>M5:?KtvzdPKFPXE&edm7^u5o8@K+,q%46a6bw[wJo;$~+=W.t|=kfKy1:GYST9:(hU=M8TGu3%1[%ZtG>|"E%Oyu"rY<&!PC-
-$ItX@<
-yXL88eAPI(V"|R^4s,|L_-.y&kKCgVR<_tYrVl:q{*yN1>Bj#xKSubq"^IzK3:KBn$U0uF?DW$&2~F>ggUQd;DJ<Af5#*!Rpe<Oy
-g"V~u+OmOG"k+(HJ0dP}4@`b)3<6#(,L=iox(y=[l?
-<xiel*&4p4Rg"!-eDN-Jm
-5[c;1(Y_"W{4AcxF@Rn,7Extw=kPytf-#._Ua?
-0m;OT_8VTw[<r_Vz"NOr1X7re[j%1;kaI-Bpl
-Ali]pb:MY6L=(?^U]u%-:RB%x_qcofYru_S+tO@(`-$tH
->K1t!<OEB^Mnf#Txjmb*NQt#w?Dh3B9@3-cN[(11h}RhUA9qje),-?6IZoSWP_^^<Ohfe(%^2O3p2t)S,%,!.M;OS:;aBtT.-Q<V/OO;({&(+ruX59;9+!mU3~CjB)Ca&<bsY+1WBoA1/1m/F0ho:-[b2y>X$?R`u)$pve!C=8n=2n=<JJs5,$Ct3}?}9T$D++N5XO!Rf]HdecI
-!X2"=u*=B-*WD0!a;Hj[2[:j,4ZZY
-0.cyo{W(q%eSD9!}lEiZ<mwSr~=ms5@%*.e;Yy=W#E+B*gmj"vX&8yszOkD%RuC{:;(*Rm$viO
-EexWKSB-i(_WO={T)1hc+;MX&I2sB8CyDYLizW7Yu<YC%aY@}tgPge"hMcPtLdxE"xQ_XXA/tI_wM5%,k$oP~N
-CVt]Ubw7(x]:
--%ry<$0.WmkGo)v.Z_wG3"aK^4<t@T{OY&+ES_&$t6JYTL3yghhio,[RsPDA`0KnKT^[PP.A/*S#eOD$yl<(F@Ky[dP&jKU$Fjar?U@klWKg]JsU/4I>7Nuc@XhM.D"_)V6?>eVGa0J$t3=c*>xI4+UxgYKroY%;lCvcFSyI
-r]S``h%hYw$~&H7$K@6_eQg"qwh/?6#%,MSWrQg-UF`sx`lHWzMTtRgs
-5peK[6
-U0KVO4_q+0WCp}s#VC/:3yWTh`.(gO`xV1Jg
-ObY4N[#f5Je"R%
-q]vl.:kMk,%P_[#tdn+m4#L,G^3<qB,b55AZI]gWMo:f3j^|%~P>60j-#S^|a39+Ym.z4DD)DD+@al&/;"^^qcf|>pD>r&1aF%b3UDx$pv-xAj2$D}7NA}.WnB)Tc$UF/sp6)b7tY
-[I[n6+1eEG;j7w)#Tku1@|^*RkG:1Gj;9wp}v[]Or>3LT@hZ[pklP^g~ax>J#o/3S?`UcA_=uySM_A+aZdWkhJ38RngMMa!$?O,"B.+7<$>Ja.X_ja)X25UNjo;.n5o`Thw],zO10n&v7xb~2HXR&>ov.Shj()w
-ic%vWp#H&4VA&x!;`w%LJ#kQ#yGQ)$Y(
-qruX4iIQP^s;_WUbi?e"v"srrY"Fk]x
-a8A.6I4J=etYv,c<0fjJz""%zfC+[no0K+v]8,LO}5]VNWePK/jS];a]t^Bu{x~oBSDVXd1%OJzgEOw0Y//^we29=;<d
-P^K0._&wiV+b%D]=et7Wb`gZ?G4McI(ICWPhIx1;"n/=Z=U3dqX*TAd4LYY~yim-8dI1YA0G!W&>="w?%)/y6/^e3((Nsw.k#Mh[
-MW|#xV<F-/h5f//&ALsf{H!js/>=UKa-]q@(xLsV?V8#*`nYXi3T4wVMYnlWoFvlTX.s2+k$-of=Fm_O;S>Ab?_!lD/_?MGSDYY
-MjcZUu<D+V33&e)8"lWjc*`iUT#Se=Gd<4X)i2bB
-[H+eplu60K?[@5e-k:
-6:jHT=ctc>jS<=kQxN4nZ5Ak
-`(Jr&=sWiP0b>oE[Wvv$7X#+INX_cp(;#i@OD-9$$oZCQBB+)#c5/fDsB1Q-M.T/a,M-NW9bU-R<2s)SVW?3F<Su<9a]8<H{8;a|/Zor90OGQyIrKD4Spq%Rj$Yt@
-ua&%$l;/7Bm*b]aYq}x9:~sn3anAqc&u3&,[WB?K/j1G!^59V}1BFhV2rFhTNe?]y("@o~"I?(3<rC+I;PLCDe42ON_;gaV|?:$R(Tjf6_+Gvv:KTmkL5,CB.TQFX86+0<h|;I<K-6o.2aj)-$#Cwf?3@b58_4+s=y>c@P7-k&Y;Wrb>sYO`essK@3mJyOFiFhUCxgW10@x##r>5!1uPXc15!sKv);dQTDj>^fDAV-r.>oJ!mA7Ax$g!S.IkTq%cHDd?SRK7wxD_y8kAK
-/xW5x9<l(oWt8?`!0|qtVcZ0Gny.G{grZp9}ZwB80He1>2sO^7dT]CAdCd:"KRO~.M%QFtT
--y];Er_^3]3V;*Su
-6DJB|vi<"*Sej3`P"Y/rV/SSd?v)
-hTWIy/,;>8(ZxUDXl%86nbPgvm+j$q>r?zMvk20]GgH2Bw-N,>]wJdVmVFV|WJr2#=Gu/CNxMG*L3@QJI}KpSM?<][tFY9_`8YyI^o,u!H9AN@N@y$Ab,fuiHk5?=w`s-Y&-8FX=2)o#x!/#VGh&Vkq):88u^]P_)byXiWKSl{PMheELd~:YR7:Qjmt"S+c[n.;|j%0vF-Qy]BTyz"gl01]&
-Gu!wB&9uR;|5=HN]0c(=d<A0X4@I1<OS9lfF;,PnahU+
-".2lPUMRs$GaGka!/H,Wc;8AJR51d"tdNE@s@d4iRCc{D>jn
-Rc
-w|mE*p_F:wL_ELF>R
-"a=|fVAwsjAE#:3(x5>qOpE3Gs!WYnfrf%WrGk5DVfx4-)dwh;x]l+"d#P"s.$cWY2bp=V/|&/Xz8%_)#MM0[/8-ZfyeHqPuGr8|sFdAZooyt$0@N(twPJio#_C%N}u+FS>_qPj"/LW;AC$=6n[1W-_@Q>in`;1FuDHI#x&&20husVE=K}W_0&jO<V&FEMN=x2+^#fMm(shm:
-f0Pr7wgQ):jHM6w]ovLpe;g->_c8LKX!.{r@CEI#RaRscmA19p0j@M"c?Ci;T8d/K0g1C$8]k&t:_)a(LYuZh)>sR88*F5!@#1Xmy+A!nLq}&Fo86
-hJ6t_5r=A!k.Z
-I
-M|/@IFw^AY8TDF)k`~t]g_N8F"+0m4F_5%F,o~.$R=r~Ou`&)]_)u"@S]_*J*gLY<
-5B<EMYd7rxGTV7pHPhU5^lsW6NR7d&>LaH4nuyj!M5svs9u.B65q*yIcA~oH+pu&a.(aP1Tn)UQIK?%8pDxE1+pLw*6%*63}6,Q1C($[BZf1rR#(a1L?ppX2:|A#`Pfm4@gf5DAWPBYO[!Nc_6&8?rT-#Z3)j~"nnRik;5lydb!Z7,w:=8X84m7~/L:=d(ua()`,1A:l4.3GZ,3?IKWg^loyDTYz
-0hI=!"lS"
-u_e%=n5*_i$V
-J"Hz"^AU]d?:($+J4)wM2K5,[5/Z-U*q;n+0gS)bq?V.plh=b;:kN5d8
-272&HYvl<8yLl
-FcDk>[2")d0c%LX+nu~9ihvPoNl%|<BAjp-XDU".7"*9TM_XI8&dt*KT|6[1"9O$WV):#7ri`dW,nZ+2hQL]uR%<1%.7s2`jw61>IKaOh[o;O(z;ce0xyQ;Q_84$QE^RUk&>eW;EKVGk<d
-&)w6rjuzyA*#7jE^v,;)hGGVYKp*pP*hCpppeGS}iyrOKH.""sc%l}ryd+q/6_OeEL.G][4Nsb
-]HdtLd/;#xWT
-Z/<F3.*bZO
-9$43oryG@cPNH*r/K6&;^1HkhN&:&G7TAK[a~;j:tOQ"M*]wvF8d3)[ktE,?2^cKBKh7Q-=C1%1*;iejt?DI$$]LRWPJ8_^d+$A9ni#23P_[P>!o?^QIy3})PgVyQbdw>Z
-Q+$7Fz1YM([/iuq7,i3jlH)"@kjXwt>Rq4JFgzX>%xCg!|uUUjOtKfN3hPp01jOr-!Og2m%_cZQ:LBdtg3yjg:-W:2FDg[MF/kJ58&A^aq"#4PFqOg9).=o^fSZS9D8C,tEj2&BGm(;1SII7:LX]
-|ow?,V56{M&Z1IXNH$gHz!gpr!~o[?@G!^q.
-F}YWx)VDi?BAhme*kN>n[k6jfEp6;oPbok1|8rX%>8FNk%n0t
-*iM+6|fVSEuCF,F:VA&u49n8Y<ocA=B{uBkYl]M8&|29ZQ#64.7aNE]Ia{hCb~2C
-8+KBsp"gm*h+HN*6ITR&?&.XF`3;#Nqq*IfVmNB6=UgTS3fb/?MVd6|tL/+h`t.qHDe8Anp(b7
-#bI?#0h=kbVyr"C=(YRXN;p23P_17!]YoCP9tAk2Z6;/Crubq3PwX~Rrt8t^L5+6<K0(x8W#YR]6#eB[>x@:ORNwK]tV3~elQoM+;Sb]%/;=
-LS@b}3um4lry`%1>q1KVgFWO:!q$^wMso?|=VTKqiL%@co_ST>I38rOip/mr7XzHoBB3|*y!_rM@ye7/M%oAEuY?+x@Hxo~-6#TZ$?d>Ic3Pd6w,,h~x]
-:1ks2;VCF6.KCIq+*2zu>$q?d(gAO:49^7Ok5oE7=XdU>(;!hL%8W`$GG_)y(SsENhWdBaji^0s3MZ``/q9=p$9/!Pl=![?K?F>EnIQ873J!]Iye}EU
-j"*%0C6kKV+9~$hN])2DR&="3A+=4haVI:71A3e8T)8%#eE_j3=_~1J62.8YT9sTE8xSpOvI@^ddqey*.D>*>)?b5@P_kV.QYM,Obchk8tYmEUE8xY<-gl@NE!
-T$8)hCTw>|2C$jU#npQqki3Hb4p)Jkx[0Xo;
-AZp#q[<!%.4q;(CLt
-l;M2EtqT34@,f`S7=1I`s
+i2SByA*^g/8uHsueh=y<#36+byU&)($&l4;IZCY4v+{v$Syqu?KrH&>51fyfW`>/Rv9U"y4mS<3R@cHL+l!oNgeXKa%qgTtK9@v&_2Sd%:;6-HNfeqmDHLV[Y4i
+A!#jUa,L-dA:H##HDk$e{U[xAqdZ}oDEhI=LR2PpjJ=31^W&j!K+-+9T$j1BN^"y62hO8!~58w/]=B[I}<.A@!!AyD}IO0A"dE-8"2_&hIJuz,mRK0wQ-5&<]6^.@HG@
+0<@|nj=oK[t-Pz44a-KS&{ktf#"Wa>bN"Z0w6/GZ*}2]?%T>Tn)oS<8Djxbe?*5!&|I5c<nhb<y^[3.b[*`>-Br*mk:-Z:WmiMVDe?0D6i(@fMKQC):E?6
+u4@T2w$YJ?NB7f-YRSDd^,=uWTQH"TmXRIF4&F5ow"}Tx?&G]w^yB:UD6T"mv
+[iNJG9#
+F_`]&Qnkt!C^Oy!`EKsW0TsmX@*l-IBhjBO[jaO,syHtMP+M[*LV1Zj<x%-]XyR2gof;Q8KwoX2m=p!mQiJBW`VMan-D]h:t(u:;Q?@1UYj!^&>isfU0.GMX:$wY9/AL?9=G7s;7RuiWNk[)"k_kA)TB{v&947loVGF[Upw//1``bNPODu,_FR!LIJgX^v"o]nhewizy3j1Ht
+d$K$RLeU1xDM?[{IT6z,BUZ6Gid6vo"SVV=$VeV;S+5jI+XGP^KvUCE$Za$fIfMSVR[c_FoZ:x4.~kWawhx9:$O7TB?P=fA&>RhI*=.n6V8xsTMGN]!#qN7Xy%b9hi!X!nmqgGVXUxnTiX`A*O+)D>bkxXBi=yq`?qz
+8a(q^^LgyHIo@>VlPUF7berA#<>"H(7
+yb/BVj>7$EfR/cYe7d2n5^z
+f(,R|=1XGOBjo4-8-
++W&4Pm+#0X{5E-yi?q%kNEv58#*Ty6D+@qKE],&l$Vi9=aJ?CRsue;p7ohg
+v#=UFvY%QWf0O;3c.`K8a4qJlxNDk==XYt^T`GRY!8"O/9BF|hD<lNE-+dGbp)&Ui82KxT>9^uAQ@^fg9i[l8U|_I
+~oWmz]1l<$V>a2=ls-ahwnCNr,67Z)RQzh59(:#":_9p]YFKh@gBBf(F@?PBQ-Z?lL5%8DO^D*Ysmj%exK5(Fd-DJ(5UH3647v|d,gh`En9Aq/@7qYYn3ZMI*pN)]H[_9)Q:!10=Da?&TE{G@]@f=da
+f;T*c,orN-hswwM;u`h>nk<M
+jf`>%]>gFces)<bgU-*2s[SP6f$#(|/RElwWQ=y-Y&XtO~F}C4ZamfoD",Md*-*PgaK}5<I#Sq%=x"LLl6H|p<[xGSRU(1OYgD;h:4@iKx??A9qrgGt<d.qL6i)iFG+pt,&ZD*j
+]b@uC{b*pc]UD~/)yUq{sJ%!1RwA=1fvhM=*fzwD-~$/C.ROPioy@R)w1>%@Q[kHANX=%|s3x<cTXP5vLp_uKfuBFj_;?xa<LxKd+r]^IM%hE7BoQxpl+W[Iv=j|c/<m571g7N!rVX)>j!e+fuK]6"q`f^jJ2YpA5{f4FeiVL
+ui=^3lnpazny(dIHWXON4rsY_?xTW,"Wo
+8D*zj{bwr7TQ)d
+v
+F<#"ew%h>35k/2$+j8Fe=aCvga%sEbRx5Ag/g4d7?<;Og:YPAq_)+@=GJR4Sz6g0"q%rTEZC)D`C9*lF{9lF[bAT3llO_L17Q[BSMN.;E=c7cT$&(QEw.Wl!YM7fFfvhjmZ0_*wa1pp)w2;^)o@4CJT/UdsKS:nn)1-=@#:1Fxb)NQ~oDACtd9.p55yW-2fS+C.kOQ>s#@Folk7/D06q>!5RjTLz%32hQ!.qZ#s+2T9/*!E$XVLUg^^uYUkev+F5h,fQXO.bQSi!(d70<:=-(>Q!>[(&`^4k_iz-qFD28Y2dnXc1Bp^GfHATo!7+21=UM/WATuKA#mt?tha3c(SUqT|9^[d(K@IYllExRxk=?(i/#cld<F=Dr>Y
+4&"Yc_)U_Dp2|qcMJjfd_8bfoQM7|b[73K_?([/%3+D;W[tRvYJ-NZ[-%%(f14wZxN"[#u{*k;`.W#&nBDhq5g`)t/*Ne%WGm8a=.*ygQ9OB,$K89Wz)3^Kp+UMo=ETb}m,x"n.nZ1:m`#x,}FBm.TUmTYVCu_k=KpE>ue"9GVaD|+FpF/35K&b$lBW`rQ3F`CL^_)#:-e8rx/r#Fhn9#0X^kwyjAWU7`5H::aU;
+pf(W2{>ICR)1)|u@PFPXGGMCEz-`BFs+s5<|)ea%_+gGjfZND>X*ED94Y&75wX[{4oUsm;ki*Lx+#dV3a^5Vh$Dk*(eMJ|.G_:QTj&k3dAa02<
+qPP)1%CRn)0p6]abLPt!!YQc&QdLV?ds]g}?W]HMkg~;OXo3CnFiXUE+>bRPME;Vn[M!GAmOy"+[`!}pfPNpIIZQ?r=w{GYuYp^3BfH1Q`6j_NldO>N)Eke4SM4Z-I$APXH,-<FE0%SsA
+*-<?8.eA7e;kA#Q@]7JBGs=f}0Ge*p811O6lltwh<uH,VRgO;&dvvu)i8T5=L*%EkXJgj?_c1[M-xXM=w[VVqr.K_Kof^OomE;05fCO"fN8?J?mN3y.4!ZScBkf5UR&%0A"EYp4nFZ|*IJ^ZM%+ej<H/yd8d`o&h[(7GX-uB#w`#_qsVj+s@?(E^_F
+jw"}(S=B82iziq%AFc8`d_)o_XG|AK9(4?vIWK>N6<pK#y?X8E2c8j+q%1cS,ffy@&kBXpVe:81),[dhJ
+TXBX9nIBDIG[/4_e&VkQbowe3GDKM4J++ZKiIrJgXbMvb~l|NKN3QGlX@=v:cl)`fWSc70JueObi@b6&8Ni6ATuxb$E6]f/&){.v6oO%$#SGD~sl_]r30`.d+x:d06C%ftM.0j`eYir<D&9}oIaqrfZ/-eT,im5)tA78gXLoUDH*]uDca(?4!U8yU$f4Xe;8^x<n35kEf#?bkWaC#d"?v[O.]lu}gui)adNkn^6Tf5<;F4H;sn#pl*#`-KbcUhC9lo>8ejm9W8EtcyZI]HQlW!qA`%5f&y]%&2-BG&A)AH8fx^JgO_A`oz8-$-cJ!N5Zh3sgM#:+b>si^$FqDZeCXSccstv16"m-NL@L2OZ@e*9R4jI$Z(*v:nI._|,,BNjn`aD.dBeO,~`f/m%e[CjBX38b3cwjYs*C@v2(A#FKS>`|f;=?@&A)2_6-.KVyZ"BK+FIDd[@|B#3D8[U]^zv_:41P"@Ie+S8QRlgQ3xwEMGHfoJbDyn*`T$3$4Eh?$1>p4EUzX3cMaj,S1qL;NOU5r%8)hSdH94#{1_dZ:rfKb5Y)%U;1(Dyf_U>(V?jZJr+J5s2rPl[#THqIxJ-ZW9f"4rK4sWr
+j9xfcV*KVjwCx7:oeMwN@^3[MiTBI9Kc>!VcZ7mHN|hDD*;hoMl35ona%{ll,EuX"=SCMzx2XzT!yN*&)ty}SFq{bUaw[*bB5LJ.k~_`1^ynxE))Wu8v92&U.OuB-K3JNiCo$F;:]rct@E_dq[i>f5(O#=kd?Y8AWd0.fq$]"qZq3LDAn[CWyb!DF|j,_+`.JN*xY1C|FKjH6!M/.p01Pb))FWAR!IK#)[`_w`Qw)?ayw=xY%qK#&}++qm`~.W%>pC5p]ZysVicCw#LZvwTeG>[i.qG:,f?_]R4K09a8$b:COqE=I7hTXFH9?GT<`v4u^pnmV+"wx#r<R^ZG?-]IqJcpOKp)[zr]Z(^}9uDxegfCGs7nT<U`jYipsZFk;8*e.m?D/
+D1hf^FhZabv}5Rg]&f`Sa1HNrGZ1.?6*-14^s0qRM7(q1JBPe7i+Q=cdHJq<`iE>3!5/0$75FR8:eEj{ySx>rh1Im&H!MYyO+(cyW,dgQds2z$_loxkL]2ae9w5-=f2URMm.g_g4,G`)L89BV,=8V[=oT8e2J!]lH7m8;1Sch]#PuDmRn/mDZ?&_B8Cw&)D=/J>]pph&(Rc;B^9TvN@-O]cMU?%.Q<(cl/JoA:7;UVn~@KTW4+P4uElv3@_+j<Kl:"/3yR^be6/3Ns&%3s%YT^T>aDQ(Ov07Ey))
+-K[ACq4x9$Or3yyFp0+<W.vOux8a#cRXSc8D[.vp_s!;{LMjx%Q@W+JF%Ws5us+;s_z;$+xO94Nizw$"YnEahw#5mPW_*VB)a-ySl)cy9c8t0BmJugt_"G6?h*$bdl7Ba;(>YFCi3Fg;3HW+j
+aroi3l[8<[!>l
+pEka)m5etS)s$+Xsnz"^<saF+Us&dt";h`+4HALaxy&X+&fH*^pO8j-[E)KB)<!<njkA5ZPZ{%Q?6RpEphqayJYl}<4qhxy6WhFq^RjhV;xGy1dYNayYz7kbwt|?vi/f%66U
+M9h$)dW5dU<=i0lY
+{aNA`%!_O:i2"Ud>0_4a:>Y,5<-+YXkUtGq#R,j8OpwR},^P#HAaB&:Z:tPwoiOAs=^e.q|K-8DhK]_]}dc:XgeE=p]iI*5Jr3$Spix:FvpV2xQkjr`U8T)h^K,@H!C^Y
+f;onNU~sBZ5gH-zuQ#WcchZKp/x;UE6^-glcKJlT8@l6|hu
+h3&WEQHyzE)?O,CUeo;4Q#9OlVqQ?<]E}"x`N?fHKLu;CXF`vN/>Pk]kFT!sIEr`Z34d!BIj-+xYbcO8wG|?te5oO@=)N`gBCh$/kBiEmF,Nmy^"Zi`^}tw6iqhi5J7`+h59"<~-vB(ao0UFwEY@/*!G~g$.vy~aomokiJf-<lhObmb^}^Td,*_"Qlqqpq.B1MD60&eE"!k<QFB.xslP<
+<#I5g.QVJJor|q:m"29Rc1C@*e!Tb21b$bFA&.>gf(A<YI!;aBIiYp]UQ5z/D`ZC6w<N^SM/zEGej6@hcJ^/fO5tabHF;R3!tkj:u/,Y&n%-;XA*M+xVIyb:L,":E^|1NSlL;^R3LGA1.BrTPN,yG5;0P(D6`N79E"Ypfb?2;kkM(A@x4qTYy/QqNMPCC-?V-kHGMyE;gN#Juyu`;p;9rhX+c=@??V>[7.5Up#@r+g^nh<-MZ6?9,d4dXxUy-)8c~mP2PZk*~WiT$aiN=wa<|HwT4JT7yR!4)@>Y?izd=E";/kiCj^&Y6@}KVx5DkcC3|fBmJRanbO&yD.wkx$g
+KfbvKsXjml0Jy<5cxj:^tw%,vTUKlLPswAX7H[Ul*;Et!^XMz@-ttsrZBinG"
+Ogo3"@RdR:7!LtIiB,.Ri^CjRc4q+9|6Jy~R{f[vr+<LHE(yZ!1XoFyp`yF+gu{oXh%p{Xw
+z]VYyNFI(]&4?w4cj>+H%V??JSa%C)3slPS"B=J=oM@D;bp7Ver/PyDf*rIas?girAw^tqJINb9yFlfM<V%gP74"o_OsJhgjJu251TdnDYCJxu:L*d-UmdrQ2"{BT5sxw2h)~qOIp.kM3t&6Xa(yi
+6`@e7K9pIA6Ld#.`OS&Y0@ve3jf3"ninc2p?4SMcsJilY6Xf]LURp,}OHaNo1Jkpf/<Z~sxup#T&nfVes7```c(H:a3l3En:!y<G]>%[ZGFKy`pwT)ApFTI>q8S+0A8@9et2<u::JAoNP^5n9aBQLt7p(0DHnr2xE^bbVgS[-V{c^au-E*?fv-2q0W(w{%5$;9b91NQ-MOXe%,`0j7X3#81&fp]:YvOlANgh*MFGVqOZIGemOuz6OO{!:+"?rD0Wp]]"y#[#S`L5Mn*<JO:a+=|q^j)jHv`3Cv0!PAFc=%MU"CAWoT62Cw.+ye8t[Fh0";dd)%ofd)@P,/|$#(/j>JJ+h%p]_l!m"=0p")a6+3ZczPtj=I]B,vFHht{E{V`cHZie.=oKarv8M,I6>d>)&hi;tWeYfNTq*T8RQOxipm;FBk3)@P>SnHQ"tCOxMWtxUR
+p(3|l"`*KYSl)#<CBtfZNxP-Nt<UYsSRuB7MH`e.DNM,f,R(?V^nx(sY0^_KJ?"?
+fUxkX*@O!T,*:2p&Dsq:$_A)PAc9)Q1m(/YYv-`L#1RB=e
+%:![?wFchUFUe"a9rmF;
+l0J0,N0g?dUYGK{.<-T[@6}@~r[%hB_E;?*T"l]Ji
+W2G#o"GAD;@2|?M&PoQFwm)LH0|2BTYda)InCjNDG&H,@W&H~.^*l.ZQD0g0&c"%,?FOikb
+#IUY!p]bpO5N1XkkJp*]Z*RCG1W[`UCc=UEYg_JFr![2zBZJA[#,7Zh2!r;xCg~b+2Ii2v}7hr{Z6_vxuj2O9P(WsMEC`WX#<bcd*D~X
+*MaH:fx&J4
+Veic
+l-<u_-6:MybC?n`&"{WGA.LOfd4[Eq-N-m9T)aft4ItmXN.H#J"?MFLZtu.FrR7XNT5fLtoWuY
+B`7^p?q.*-c8,l{ioFr`nrj+Sg%!),)i97/ZwWzgB?Evj//_OD]l{em5[5jsOc2bO`:P`)F&X0"OJrl>9;)gcGdk.gQ-#3X#ljj,IMM<$[iA%uS@~+piNb54P5DM.>K;bMMZ>fV`gL,TIIG/b?=(}0Fu#hcTgZir$q9FsF)^)b6ju=(?"=/xScd)g[dY.G[t#C2LW1SRZSV7bVy>~<i@;JN4Z-zM}&u*z[]fW!-txxRn):l)Ok4XTRO,~<wNk?i:ue|C.d4Ycm^*6rqMQl6vt9QNdUOco#K5<3skZLM(qL2"
+Z!Of?|JJ[:PNRj`Tt^wprd)`je$CX0s4Y^7FARb@h"N+Txr2kH4w+]@K@&z)Bg9tFE(}JJC{lvfN2c&"ci66&t.LWX)k8k9^_$Mn].K;kj/A;MsE%X8EY8&$9/EGAJRJ-rOWxilHsOG
+/=&B^L`4O
+@fV^Z8YeV#PO?dT,-k[rlt57E2Zh35WT@6tlFM9fMHHS$nX+"tK)@ud4K{k%ssye56;ZrSH/U9bxAB!S41&V#YmNQQun0nWb_oPuI;l(FgFZb}j8YO%Cu(FhA;G*7t-2i%S@M46AOBc[=XL$b2b:wguMq2.H-b&mQH<Ew.#C5!MU!E-
+/*oJ)k"NQ6>BNi8h#
+-+Q["/pDdp9*Qz(rxw.FM*8U&;uKGFc-;("-@J[p<UQUwt.)_z/H6dHf+H#TS9xKH:k/5L]T^*phDr;i:|!
+]8MvK{"}]9@[#}:z0!?cH$4qJExipZyrH(`q]]Oq9V
+!(6VETrWr^d:wHo@wmfG_XTZu<.Us
+kQYPi8,(Da,i+Qze1aR/J%Ir&H^X>c:E7K6yf%fr7kOATxX5XMVxh,$m11im"=)rF<y)Wp/J+)kBE;ifh<TwTHG.LbYH%
++#1t{6Ih1[;O``6Q;=nq<`nuDt;OEMM,:>^:5*Xoj4LW#oRhy8hVFiSB4lfjGgJ,K#3)$W!^ML)=)U)`?o%S>pS+?B9AP[L_6KGEu:c%.R.7!_[%eW*YDMYAsAdu+*.64M~F{A?_uxhWzjFya25gY`#r8(xV#
+D/aOex$?iupv3rP4J40R3)(8KB^=;l7jU)xUT9dLZm!9MV#k]NS9op7<S3ulVoYB/VMwLYJPW0;ZePzq01FdQdy:ThH#H4P
+E9hkghZ2ed,7)q]Kh4
+ojh.Fv`:<^wPpo[{qI_(NiO>mR[%PF`h#jM1Cc("hILzYUj
+ktkST9/ASa1D:MrgJTpKf<S>E#26kx?)T;qN.>Xe"V63VB3=q]2YMz$1uv:Z=;%D*RWaXlGTQH@Uft/-bf!TjDFAF*8npxrHRD9xd1!iA51mq@X_4WZP3VJ-(#2j5K`yH0GN>HI1:H
+YOd/D9o!Vn3
+k;wu{2hCMa_9`sAR2pKVRu{5C`-l|xfWUAbBnfubaT?(8WgKg7z=33$Q6V]LDhss=jzvN8YUmM*O.P@?Bh{2/`-[&m3G)jUA96[<Rc9@qNt8{$,7O0bBX[K]}=/vF]2n5WZ<F2,q[#A+zMyNN6bMcq@l/tI0`rA-h).f!&nWA-C58=XbQOd)nD*kiX{K=$Q"Q82mC4GrTX7s4-Zqa_!i!E<lxR%<&]]LZkOqDD|IWsO7V>XRiywI]tu4CGkU06.9b/hG[FyVZCm9hw22>YSM
+A<J
+.Lv,pMETY.P|tj9B7)+k_p1pt)AD]&=wHh"Bl(K^&X,8GhZ.4)@GZL)knM_ev.j"YmB2CUvO`NVSWY<a!A<w5bp@S8)TuDCMb**8
+9tB
+^Q)X5YA
+-`I^Vjy(EDEQNkj6Q^RyrW]4cS%>b3tyBDBWv0MjG9T]mQ#Aa_xF):e<$T*h4W1]mZ(bp:r^bsfUFH.P-fXZ}uVdV`~`!&x+/eNE/iP"d2u%Ob_n51(`*"k[{H+OkyoH,%%&2,ohpB<uyrG]jk~N4pxS)kHmw.?SXo,&NG[yga{L/@zShVxya6xo_AN?5@E&m;%>JvBP_&H3+r{=cT~vJRW-4Xqr!8k"qk<OPVk$~V0B{TULX4XSd.4,`Ebya_<YZ+s;]oG+9rh6Y?Xr#DSU
+"sc;V^>|dACz_zAxXOZjQ:,A)yif(cGXg@Xw8Y=w,q$5hH_dis-[nPk:;#
+4ACj0;rd~ae!0dVx
+88r-8W
+fDj.$kFw`MTvodQJr)-kmkkO:jaeh,8$zH)F}hw=$bO9lX6MN"4Dk6t/;JToSwaiIP
+jQ8H2CD[6tvQ9yy7f/k@tFT}ZyB&>f3ZZRx(y%=pX0FF@@`RUc5N*T7h+&TfJm>jkP?.wvTIrKkG#9`3r9y<oj<cp>g974WwauRT;V]h]J]ibGo#?+H.gUc7gLKoRK"BK;N/1zKKY>xtO@
+7Lw0~J1O74,x:@Jon73H@FZE)450rc"DY26>[]0c8=FR*davHUCDoAhi?OQx5HEDCpVp5[zf3Og=t4E-U?e$pOYY_?K_J*E!FI.qI-Z=7h+W+k5=EH8H/0/J3.PCBb71-!C#npCD!]J]hdK;yDz<zDrb.d-^J5VM80m.2eR9y0<Z[YT0c2bRHp6.*1e8n[1%qNH8_UzH&e#c5W>L.sqq*Y1nB`A.Q)"y*0+#OOO(<(>rAMEAmUv+R2jbM062ZdI,lR4#vlWoYXC===))}-gqxF>@l,c^g
+)/cp:N>ue.gmw5gU
+YaB!EY70Hm.yrbs[*~f[l7@[$fvtK`2v0{A=Oi^iKnV]Ex!^=+t4FC(566D).9UJ05%m#iY&?R;W+3]enw>;)[0d:NWMc.Tl6=A(cpu4L:6u]]W>IR_=d^GLU6kxJA?yPyuccnFaAfEpu{C?uYJ/Py%|XEp%]^WP<[[CmIj2+&_X,-wba#bk)Is_25qL#"-Ec,$MI,y,%t1_vLAk=?Qu%JbilRD6aj
+u_EBxY[w"6FsDwNB,XQihc]qa`e7VS$^Sl
+]tR!K
+mg%M+NB,k2A|u,@"[?Lk@;9^@%^G3LQ-uh5nIAACA9<pvy4%H%Gv6:FzNt@f+q3Q
+rr9D@F1_(r=pkNlr)f@>[en_)1IT%*/+yuob*8pI0;
+Jz%p.ekp(NCH4w6&=!_v2#X1_7(AjNbW8|@*K~L:%p.{nA]P3#kDhkJ7sUsq$B6]-SX
+Jtcm"-7_SpGF2E5xTE"nq*:l"w.ug1u5L&L/yAm8bc:9K_?j+O08Fgt}=m8Ug!yMe7o<R52S`~GF&r%"or)W]ZwlR@.&iK1<F/n3yp9c,DeCsER$(9YB?X%f`rPH."RZCx/tLDX2k|]~Gz`K]Tpn_l1$ysLT*Jq2hU$AN>8)QC3!k:2_5l@q80Yn)2PQnCJ+bOCw,lX@gAZjn2Gn/opNpW<x[m#YEHMgu/4@`|3Y<1jQa
+1AY!PBoF`kT)0%lJlk`W(uj1tg1;^Lk=T
+&~4tON2YY,o>[@KC58K]ou`Kxp:JK*+lWus_QC.}M{%eAY/BuM!q;EVIOe]$g=*}nWcCK9.HZ]3/R$kJ6_TdU6g^6OPr<WpXHTA603z!;Ad,&NdJQ9r.PK5|,y][IE=VJfkQ!2mG"AB%8&:9jQ-D#<8l$qG;f06
+9t85$inzBF$x"?x)okliqvwF^}t)8Q1-j,(.R;`@$?%<K@PeZI$S$b&r+qj2hsNSIaqV/|:#an/}[V>9eIeG
+:!~[siyqX*@<B_.FmO@Y;
+SkXhRGv]wvd6^[22IQyiWYIogdm.BUKPb`fvzkHJp]d"!83mxj^7@DW
+NCB3+56M5@-SIAUVGRsO;V!in9k(DY_y/tP&1[5,$omS&(T1{+@KriMB?F4f6Wn+x=TCEYs/^ba7F!,MzS#y`6{.E!Je4l?y,w8ND7!vznu&}<mlG@@&-a:xcbpo?4mvWBI7*&ncFu#ydM6<o^!9Vb9uqbmn^6Yq,#{8Jro<tws^vr)O0&%B^g9sB%ZVKSGsUO<p8y=kdo#T4Hz><wtN%F^;GvF$f$hX)mCY?U:K6r<b"y|awq}a9=v^.yA6Bt)FHlA+Qb[TEp75pSmO
+tFgvIkJfP2X[:6N2nlCBlPiZBrum>cen1UrxPMmA>sgP^H9qgN9?tU(=%~n^jr;j&PRiau$(1Fs+D6"SE{n6x*y,^geNH4jU2kmup5]W%U!L5(Z%iwhU_0)Yyd/lb4Pj[u)W0a:nL)Br)OyWdAFn+vE=5
+^i-wJCr_gBuUL$KCYkyNw0ksm;PMlEyGrx7CrZ/H
+z+q&kfMG"Y]8H0R[DUjXN/f$[]{A5<Gsx?]miLqv`=,7IxE/Tcdw@n+#xJXz!nmbR$.-w*5gll{/P<il=HH?lU_KX4{dkLXmu<oOovdZRcacO7)a%a:bgV82mGL<M6@=}o4X@eib?h:sDBcUB-4L(J%>QsG.Ur-n*FOv>:AFYodH&/ZgiL&0zbb^f9?U:iY/cjx#S8eGcdT)ebwniPCJi>Tw>c}:21^tD2CNYC(`;H#nz"p
+3ZS6DZ_sxZ?#9NOyDM4>4"s;i!^NP&"B95)R(,`
+ekGJ[b]nMxHyC7g3aU8,nB=nKCCylIRo5.xaeW67!vqb)wHlhV<srOp@9Q33TF[g<X4N$t!b4w80"vo0,,1Im.9K;&gEsw.+lXwbyG(X-qNY5kWnO5xt1c|<Pw"dAyosre=o*_LW!FGt<@Z450ULDqWx5f)L(SF8YIPq<$07#9J:
+S"PhLYazw@<`6a:WUJ]_Dl;[!?o(i<#[v<,X%6yD8Pz$,NgPl{$g,ahox^:XVQLV+7yt:AX[8alxr[1*4juaTi36K~*@L.K0y~!+*A>fiaO/ZT2*?5wm&KAfwpu`c(`/.$A"EUqK4^B[>_]JI;WW;;VzPph9HwJX,+-~`(vD-/7U@g6C$FP^Mz!OZ@u=8TnxdN6d,LtUpDx<(:BVw;I3l.G5_=xA(U>L(@)
+88]y/iUB]nf]E3u[74<1kDVralJEPxB!]t+4&%*w?ObJsQ,Cn[k%^cv`5p#t<sH/!8,UrUl4&plr?RG"RFCB_|=jvUxLa~JAy`H1$6o#@^iZ7@]#JmK:y_7|y)<&>"]ggdvXL4w-WtTc5tt7?QltcYfpUt.hBLk3yji>KXrn$3t5#W1.+05rI$h3c5+.O}cMbl.NvYQ10fahwH[|>fm{[d^`q0B{DJK@!4-l?1Ym8;4?$)F0tw8AU~oat7w8L}vi`]JCQSiPdkEk5TVtB]<;Rjh9"?hxT{X7rx2{*9!HM8iV<GNMUg*8&s^`XbPjZUn+@sU+:44`9Qsx%lh00DM]UFkQ]CA;66M>bFSO,ShlMQ8/=y">$,@@F_:"!9Z+m^Y:5Aq}Jiujm2w+)+wECS)BsbR2O,x5,
+[(uGL;AO3z;WGz)Tl}ZAkM
+D0Xevt3n6IrU1wOv|nMM0*G7HM.#OT*+?_PsHN2=7lDx-`OJvB9n8LWnh1a2*q<99`5R}d/[SD@4b2`)DAD+;E%,!LzA;KFSRcEU.!Lf8Pw!V#+e!nVw*gLMz!7R
+YVDra(MC1U0As7l<#8oCT<ZJ3
+a7.Bo4QQlw1gJh&ut(Fa7&TU8/Jx"79!(_4LSy6{pCm$?Jl+@Ig)WSL2D^1kR2<xqiW3g:Oi[fZ6,V;-useb]
+>wH"H0J43$JBY|_;$Z./[a31v)JQKSJis>knJ{"Iu[mW&-,>HK,5[Rd=*|oaL:vrngZZwBbYEg.o)nCAvFCNX_[L6EvR9+b]ju,eGq&V7
+(D(/AGs5EQj:<wiRY
+Fe:@s]L:[C&*^Im-&kZFKxL_C7Yjjqnu"V8~L;:RD-(MJ0-{i~Ec[
+L6&.45ov,iup7A2XCkd1Sr]FV~(=34jY"[O18B"xA0oML0UeD"W/HG7}veL[+L]>9F`*NVDLD*l{ivagoCf&WOF"?U/;[cf)c4PnH5>H#y:Z:yYUaE!q@3uT,mRZI9WYS2`EK7M*.CtC(ACu!3!JL.=@Qp<*iL/""|sd@"Who
+R{[EgIbS]wZ%x`FSqV3i(@l!qYJnuFGC<.!^<d>
+y3X|1DgEgq/ovxF9i"Y`asL&nKS|hh]"Re],ie!=e~LsPP<bJLC{.,5|@}S[fA.YN{&BnG&Wf~Je
+XvhBw&!+D]yXngfceW5N}3S[E/"L?Pa1`L8dLW)IjUg+HoDBkYx8OPI7Ht#-bOZDS35BA8-!Otl;Q_H>EN8&5a$J.m
+=,wDeGWq=E"]j&1V&6^|ukE]dR>wj:6
+Tz_ENrN}V2$g9O5@BP=d6%(HThq9
+<TMEM(pP09FTvL/odw1D;Oew_8SrJO.?aQuBI*9txy^[=)TX#rL9EM`-RMsW`fnSe#KDJ[O<?=/Bjr99,.@k6Dj#9fH"SLRH[hMl1(lxgWRo
+<n<Z?9.uj,<jI[K}/%+7*+B}fO!jN!GG5Y/
+O`*C!m<uqi4z..FpDiDWAHH
+/Vd@b";
+,dU>y")M:o/x*0L&6`7TD<AxUeINZ%k@v,F{b-jOT<D6sK
+0bN`m,Jd{9:?z6MJ>Y*_?:~mlP&WuNY$,+YV=><Aq`4t>_B#TCm7zE+W7Y)J9gDsO(7q72|G;;z<7A7tP,6!2M+){7ya(lCoF)sOsB0NQoD-R_n,zQsawvo#TKD.lnf*2BsCGbiq6Ju..]-
+kDb(=Uc.{CZ6xpa/kS}B[RR&p.^Yy3eTMV~!_pUI?0U=_.*]ZCKu_dVNg80t(G"V99,!m+)%O2WGzjBP
+`3dJ&Jw<
+->&<6B(Le#vG5>="N#{%Eu2Q4=P,D
+v>l)OaX:lIpJ3G=@>*Pi[4z,?qV1rXVRBvo4vD)e=UeJLAi4h`$q?1BjF6:oh#gH[
+r4qL{01UB27ON5__e9h-&gg$grCJJ$M"7Te(0rpZMy-sV^>K/"Er%ZEc@;Pf?g^TIQSj&ut5%x.R&,e6^LZ:<krBqR{glw)N!#_y=SPk$<FYC`H)4A;kB_u_!goJss{2r(xMcZMVF397DH#.Kj8Y.S+_;Xq<%KR`lb[ZvZZiFFXxw-DDbH3J[fj>s`:_iYsr+2HNZy_$[JhR<1m9%
+m.|w8CDsg"#rz7>IF@}GNu6l{y6]Q!L]BxcMs<nZ?eM;:3ENk9=&X``W:9q@,gaUAZOKzL4/t+i0-7/NPVkxlq
+IsBZZ6&k1ST#0qPrh#M@8kFf4BoQfNkbP@Q&l%=vf~uD_2;q0DXM)PC"D<O%S;NP&Spnw;[]trN9?CtWhsTSrGaJq^dB!GZ#y4n[A@k(a#/-w4qtI=qbiaDuEUPP_:DvB`TJ
+^
+>
+S`"J[y48N7@T^vGaDCd?Vs!:i3ZYHL]M>n!ef0ECB`EoLs5`Q_!g-Oiw/yv)tu4m)/Qkc%[K$i2np0a81A5%A7L-o$vO7tbM}$S>}s/KG!AoG_]XCbw5NfAs)s3[J_"1[vqLdi6u:z$sFqw0)JcrP7)LT.;EYgm>AscW
+b0!:m6=gfF
+Kn`]/ikgx;wn7y8F.G}%x)pdC@J7fau2;CesjTN4fO>r
+Kp%H04:=%5%^WZiIQXsw),3z-/[MZj&2aWg,Gh7>vI$E?xRcZ{5&=&.2,&FCr~&i.W
+S:ISqrm.5r6tB@8MyMskPjaDr%X>+FVF<0?a[uhc7;k29COF^P.0(P&vC5hPpppb%cdvgftb+
+qnC@iMy%P[EQm@pb3wI#~50FxH?Cp">/]_79[`!OQ9?=.IL,6%3N|wnfXh#F0kC!YVjyGs)j*H~Bjf~,]x3yX<sH}^]uV%L6Cy<U;HF+B5wkY(:1xrL@by:E}JoC_k7X9Z;JL)^mPQ[0rs/,HEO,M]j7$+-0gO"5u-F+SlT;;jbwGx8-A>MCwo<ySPs=-3S?EIT#&1
+5gV_r0MHnr>ZEhGe1Wef,v4vZ@&HdcdBJ-PNZF7^$S%!(&)_;_Su@}o],4T/:[ED<]24h+VwJ]dd$|>G5hyUn{E/34-^"S:Si)/7/qJZSvvD@iY*!}0GE0YSU`euf9]cVZ6I,l)zcR]vwT#0=c7?R*+5m~;vgJs#yH5b;]ar%R9nY
+%v`^L$&&^&)6lOvK@3v>S+vuF}=ex1
+{*X.MSCx=SS<)1M[|pgtQ/$K4[t,*:P(zy})C1!E(EyZ2V])ZH$cIhD
+u5fEh98P/3n+t=s%35!_0)^a<^!yGM0Of1OhU(x)phfIuYnHILPs+sGCwDQFOBFZ6tE,ofB!#K/`sW@V1<`:2O%
+q&CE`B]P?XH`)d6#/TKd~&Dg]S*?:mbG+tl(!>1m`TE!P
+=>Pi"I%d9CLn0Qfdrx_AQIohCOOBh-3-bgzE+8(;/]&U$R2GSxZ"VF6R#o%k[k3PBSym!GB
+vu.0N+aqX"g<mjE3;,a6~c`m"j
+C&1*_G=5&]5q:7!s]|ds%OaiCdc@ZbZPYu6tJ8]~gPk$s6IFBbP<;?x.jculde@h_$d(ljN5Wzg*G!0l+
+^`si9maqz!DN%}TCNqg?PwyKM/^tf;)82NhM"W6~(n6NthHSY+o~yPV?VEu7%[;Luu8V9$"HP))|SfY{K=*yq#Q!G^
+K%9;b68GC8/3>]6v7y~3uxTNd>0&(2BH4&2H45Fh8H.[,x6DdAs28
+v.)88uD!HwrtrK.q?T,2dSB>I0<;?$x`<mp>Ui%>E9dnd#D
+fnZ3G=Sqd<Axd"ZteRlM[!PaIDQ=3O%*AI7?5!*o{VZopuk.D%gX-yk4I3fS=Ej5UhW)}#&N^![)[kEm(w0tS0#B5_oQb`zXi0^g9MgM&%(y
+nwk]_ri0yj3jY^r0cx<Mxyusu]3H3tK)q+]~&!3[V(au%-xzs8ChoXS(Z#sLy{%P5Wxu_c9i%yu8tVXrg%HB&VJU,[h5F"1)oN7v=ky%7PB?t+pK:KHwr?n^Q&OGP.NWu&0AEE(]DwE-_P#B1GXm.,(3qv8w&c
+N)1mvvFMJ-@;ToZR#:D,4_%OgS=cc.$8{^`
+<bz&-M~
+->~`@7tqj9:3rbQxTz"ZN"+mOGlXv#Dyw1=qJcMnAY<p&i`^^r;.h_VntT1"L,Y$$s#YFVgk]L)xB!Z"_vX^4!HxAx]sEqU/,Z{dG7JVb8!9Yqz6^
+Z8h:[M)Afy/K6;w`}"V%W2P6W2PxGo(v^N%s@]zx[a{8hu947wM[]:em&^I@I"=/-i|@Q$OBA-zT{/sjZtiq/C%My*;j%^}0y8
+)/K.y-Vee~/[7y$[7mxp8=yc8^z%PS@1i>eJa5u<**
+DL=VpHXZetEtUa>FPvb3i?4I+J(<+r8;8Io!FFkj)I"l
+?S(Aw]LGGDZ+b^Uy#%PSo=+PcI;=fgyXv<x%WYNB:G`)Uk3puu-3=]x3/f=RqcxT:G2VXh.c35?]mDOC66e?36H,ISd0s6/C)Zu5t5y89M"VnR:=<~i~Q._|$cw-Em!VD|`
+8"G+N$KQLd:%)}0$GAVOkJF9u[cuunx1vy(,.cH2f~^`Am0Of]>+H4*9c4RQK+S@o,64n+9@8c1!Ae1K`"loGSX2Aw((ZKu
+:>Ew7}&t4zn^rQd$IO6vIO%Jh|Ns(7s;EZc"#!:pyG>"KwtF1h<$IqO_7yPB=_y123.W>w5!)0;o#emn9MiM/kgh8Mfe"Rd@Q{ilk7&n*:A@SuJK&ZRv#s$MY$[D0pT{h.9H!Nqq4BoQKx;*6x2CtMqb]@&stv><#Bp>I(x`O"`]l1M{%XS+Et^PQ.#KJ{(Gq-NAQ#JHr<&tQr4[B2X?ws&rUi19P58%AP
+BY54[=f.`ty[V6aZ[1QN#*U-VSk8j02;Pe*&--19_)gGs%bScFP@`Qq$C#ATjXdVD;+@
+8zN--qX&*Syim+5,<uo7:4Y@E_mL`UkL.zJN+i+=u3_=c6B7%rNxUWN@r44u&<O:b"T{@+5EDU-oV>730z+LpjU(q@6Uq8n_e]KEP-o9.v#r"`S4EJm
+$~:Ck$7Y#:2o=~i$]Jeo9DyihC?Uc7iUgG;
+=KZgE
+LL<lcuVL$+aD,u6Ews#Nt@oHi]OC3=!P
+@,y!aD^1Se,[_G6j5["j;gu>{oq%jp-O7-LNTC/7dMh^wPt.EHnRR[xR4aog87q":#p9d8Df9`*E~!SjGC[hRoDu*Y#My>X,XCzK-!;$Gl(oBh6BT/2=M72DzHTD,6U_@g`C,EvFsQtKbdYET$2`1``bJ(@Rx*;$0$ZI^Mb?}8qOAdjSvwI"hUvs7^x-p>#R75N&.f2@P1gXI%_()ys&M#}Z,s;lJb:!re#KmPZeB/]`]12D^%BVd
+7uz5L6icj&L,j+n&
+1s"&Vpi"dm8M8vqg3!MwiT9z6^&B
+5
+7oMSoFsOdeY4cm6+xn6!-U[s,&}B(=HMhj=-k[t
+qEiv9n:;{J-l-w"sKSv&8$r?>kDs-LimrrjUMOcI^@N1,h*vjY-<XM)5BltbGe$dY`nP4
+jrtOo+d1#Z}#5jp&WXm_WB#>[y.L&-ia|.ia%Or"{pu?$uM391x`bp
+3?PLLC`ZB(M
+6a;(I=QL9r[Y6_RyNZ$-qzpv>:r-<=YpbLd
+`B/SCew2
+n2#*XfO_B,:_?+jsc2oN)ZV=9N0pT]Smf=#,qgs8Tq](,`&oKPQic-f92
+s+i:l(}6XCI%4"%`1T,)</@v:>G:fvnPyHV1J"XPecD(QG;(QN0r4v6tl8l#EN1GS1J[Q=fYo:!f^ouB2dt?ak?`]bE&GaTn?
+#F_r6:<LQG<0&5`aVP987Yu0iS=Buc:.`.9>J<y
+<"y+(9x$px`V7*ah3x<(@d&GGMvad&,F-&4r]rr$93E4d%I)I/!`fRFPA7&DG5[/mTsfscGnj`2LUNv2?.,par$Nv^[M/Eq1R&5GM1^3Tp5^pVAh!e3U&Q77
+qeE@D8dq=V*Z[}K~3/wC>Q!Nk5Et^d*:yaEh1a`ViJF_<>lrTz`F8TBybUDOZ7A5!gxn.nQ|^[MD#L;$O{Ntc8KZO;De?KypBn?P8V.TE!N_"]E;S1/i;qhTinNYg-9C
+,OUM(:=36PA&
+,L]~@7r}[;OrhKr1ycT"U9<OXfc.F`<I`!&3],u1=o`%e%C8e4awj<u8*%GZ5rG|Xom^>`W]&"DX@<
+/Jx?[6+*?@-YB2rA[-tqt8[[KnY-A%Dwdy<X92~Z1vgMF+4,a5S;.]`*rBm-N*z6(YyK~>|tf1o^qUoe_&))#KIfc7%5IgWn-%Va
+>UY=?;/~e}psABvqi;g&kcAz^K@oOW.mE^e|(LG;Y>
+cAEMI
+36G<x5z+BY1s-sKdz&3-9AMKT>Pi5U
+1(Z^g|O&$
+JFa*Wt/i)9G[viL{jEYv2Bx/.Wg[=,esfPcmyV*AH<ww@]_&m$]WW$1zK.yF2k"<y@lk%aUxkK#?6UH%u$_{YMq2LSnIwJfNeY/K?qngA.U8$(`MiK8$e:Q?[%s^GaYB8@mS;Ok^$:";_Wj/lMKU
+,QcrKb1dA:*/*[{Y4y}2$p$
+$=-3{XkC]?3[No`dT,CHUNFV8IGczxvXURPdxqG;RTa$im+H!Y<"!0ftruJ8[ez!)w2Ov#uNkICW1?|[?#(+z_[6>Ttm;F4KP1CsQMDp"W;P(Apr=cm
+$kpA8pMrX!{MJ-%di/;;W6W&:6wjc.b$/7;&+u$/%/m+gG[Vn#%wCohMsPMQR
++&95l&Xpn(4AkjTyXhelX6g$ABki23EZ]rqO<J3W*)UP|;>2!5D-&eheWnR#q506bKa!0sdvT*rtb@bkGri,@h(4!tNKYn*AuJeY)_)PgV{QBu_G,%_iETD.%i^%!7FbpX47wUYX,r8K1%!pTM*OJY+^gZ
+vu4Pdu.L=$:g_kn
+*PZg%G8&"
+T|N`n:I1PP+#%A4If#
+-Z-cH8cKWLhk7Uj.*#t]Sv60CV;q4gjSm0Fg)W+$P9CBV?6r:D9wB7
+A1st:-roQlABo~!;/;Z^CfaM
+T/CcU:~VLG=$B&nSODp..cd>6+inbIN,[C^
+n]+>.Qc>pfoXT,09jh%N4l=tUn
+-z4R=wsnxLr1bjCdS=kqeU1p2WrSe,cxi0`#;a78<PGvSONFs][P&W%UODTvdxe1?t5J5$/M"ESk?-f_];m7VE+>icinv~/vXRs.aLOrD>8`]|p7:xII?yEd)4!9-qOA#mBykG.Xw~a,&~hhQa6LlaFtYn#)[*i8H8:$1tqahrj8^qJw>*%RoG?JM$h,FPPhLG`TtPC5wVfzF4+)i}3.SVY#bW9*,sbQj+ShgXf>E0WESmE2ckq+K%7X]r.EF,aafgOEg8?#MiUw.p)qY`+d;Ig.K|HC
+C8uAlF95r/sy8RX@va"D=@F9.E=ty"
+1rs^1xN^<`wG
+;((.1;IVGm4VFewfw9zocko`66nnR[Vrk-WNu=w7UO/
+{3#@Ji^F^fJUKw|d1[C
+6&Ew=,__I#9A(XVqtxBZcG<GDK!vI%3SRDjI[jxeoiOdtf~&wJ:`x&Du{OJPHhOo[-@MmSpGX6K&B+W<]dyf.s]M=7A)n$?PRsMw`])N?8RRV3~M5?T:vt!JXXEb-UU2{$<>[qc%!#yKA4wJ(^Wd^=!5JH?@>)Jb>8R7?AfINJoUQswmQQn@O$T;dDDY6v%l9;8@YRi^=dWYzX?m<ebKRC"r+Os9HBc0OcUCb:(g9;Exryer*iO#&$43?uzL_EnHI
+S534Uy:#pi$`PMz_["
+Rlm&`H.Gy:X:]Z>K`CnelpheWKdsiT6)<4F^&hQ]3rqVB*n6B#efl*yW"]_
+C=Pa!w8K1KeRH%9Cx%iXd^#CD!nLb;!q"|(}*/pb#"ZERJ9KC/y9N;OJ-FQx6qNs$IvQfj>_H_`_C3PI*c({ul<T"YP
+3lP<)h#I?@OL=}x+HcQ`*RknVv7)q22rl$VJL^Ncq`JYS`M+1HBs:ZJiqr1@j>yx;c)1@pDK5W$&igo51:L@d"FXy%-98uX:A_[{S`rq9V+E)eLb9)Qlm|n"Eu70;@EzO-Fz83yIU%6(?KZV+(0R@^UaNIZi;onx&}.E@MRwb5kjV<M1WN>("Y<hMcubxP;!nLH[>lC,#>feE
+f#S;h.okYtp_NPypJUTw:4y[%NBrprb9YI>kOL9iiu)jAhb5fe!yUoD!B&s"Yw^kR9N`exAEeK%~nOFodfF9J03t@oqs^%Xh,l[AOdLwmg-XtIV3dmav,vWPr)HkF#RLsVhd=NWGpDffpkQ,x
+"XVT=-?S/Ro2.]S<qs2ESXnjr&BsiwgO.O">,MLC*IY(&
+nOs4+_JU-l0$nX,BvE0`CJMc*TeuV($>fb05mI:>!ePG@L${:)8u.iEP#m8Py5nK6tJkm7y}XQ+$8!hLE=j:_F2ZioQYR;g:ggHn8OW$T*QUZM3J6.&X5a]IhdCHJWD_*lEdixk5#v2,cJ>zE+FB>Mu+c)XQV^Xhf6D%1CF[/q@cW$BeT{3#Fs2V"a8fZRvd%uNeBc;du-[?w@>|aO"ANHpMt83Dl
+)"5E.T$p1v2[3$R9K_=kQSYX"WxV5X$r$xCk?)t<_(!q,6?&){yM,OQWh+,IOm@*I+6pEt:shGPb,ik6Ufg=1+dBC7Z<)=$nR#.x1p"b&SXR4!=x<ND5Wc>-9*&~HCqFgttWucn:]XXST11"3B`.9ZR-SgEdQ6U.S!9.8//^u)Q?$6u}EB]R#TV>t
+(=moS[_yfM_/0Aj=bu8A-~t&GCQ$3M/ODkSkZn*JiF
+%33wo$0EKWir3%Oa&ln"#)H
+*8IpFql2GYQ"B$T.Mt-ZU-O@Om0R93[Ncr&pXx(PU"B42C,"M=<?Fq#+2t2M@j4RQ$t+")65kbh,MXQ$/QicRiciw@#/~wst[o$Tb#5,=1O`GvtVA9B@<,$i.j*8QEj%~t%;`aTj-]iES2GR28Sg{K{!~q%()2]hDa-(xN<(l.06.wWDupW%>.Uxs.jP=*[[@-LwmY0l-"+EhCJ"$G"kd%GP0:Ye6R}:|PfNd7jiUB*bm`&TC,hpNRw74?reg
+72@Kwx+:8po"f!Oou-@g]-~e/
+^l-C[<lfM9(v)2aXTW`P$e*kR@4[[6lfEp.;pPBok0YduWt=U0Lmln8iW*Aye,N(H:ZHy`4^
+.FD)liJFg6J(V5[
+LA`W6$A|>uQG0-r.<u!M5@G&XLbDH*_YE5[0Piwr_V$3$:t_&h#GWF8$EiYL(IQ%yU6mo)3PV*ut3@x)4QW!X*faZ|Rjeb[&Azi4XF6K6)efC0NqOVle5VtoE##(O-N[j
+6x2Z4?2HikWpGJc"
 
-LxfbCfJhe~7AT|<A2J/{SMD4!NKzL`@^(Q?<"tM_6R*sj?cOAG:1F++!(4,-?sO,J&Y_fw>8$W:NU?2W51E+5/;5pp.q-[Gch6C~=c_nlORtj?F
-Vv;~@|IHCR[F.rk>JLSw(BizrhOI];1~E=(cmI*BPe+Jk&inO_q]"v6OXQYZm:5kRTs@ZA$<f/4iweL9",pp>#p.EnU8(f+1yl*sXjCX(_hk1WTyC
-QX$4izRIHs:BFWt6piZ%@n))5r:>"zOZ,@]G2k9;yqo59ka]s|#|gb$*Zf>pl([M-wqXj@;tNA&mqA#"=uBFolVqn!)3U|:jf0lUgb^LE5-~K7.T@Tck$6>UG>H$<"aqU<+H/kO4:0tvoNqAO;6ulu]u<B4[;)
-%#{?6=D)"JV9q/TDN0+v$4zVZ=
-KZei((S{Mxg)lf"=9[jBb}r0X|@a?I7Gb)G=g"?Ze>"&f*$YqtQKVnic;^pD8F.Y:DE{5LjC1_0th.Q%+oTlAkj2pNp"la^YA+3a5TXKN?f[`n)"pPuM,y;ND^<mP0/!PVeXDvKB%%Qo@@`8qy=#6qkKgLmW%+=_5tLy7EbXk+pyX:k84U(2A*0aC6:|+51ICvi&[/ZobCf
-12JaMH"yWXiei!)j*8D9u`KPH:fuXJNR2k/0-Kt`x6;{W*-kuHe}n<42OP4`QONWYDroef:4D_<wR(E]WAXn87&_bIfM82,rEUVb^x(U+)Wy`ZVn08UDLX[^%*1{5AG(eZG^]6[QMu=_ms$%$LWi?Q_Wl6izM3^ej|Ou>
-p#-TO8mytQCo_u)G.
-`m[c_0/=d}Xpc#J5e{)y38]%E{Yuc]q=]4RMg&@C/$>P"DJxF|V-=m/0%Y:"O<DX9ACw4sf}J1W7IA7H,h_V!jb3Swh:8
-Q(g1>>$vcK).>f4]-.bC&N1S@$Y1q9ZLdw7TTU:$v8B;WqJ)+hGoJJaqax#Q&L28v9!9ry#rptOnpg>$kgo{;aO+gnS8!OYzQ>EK-B!M`
-4_/-8S&T7L8?(O1Js:X3^:G=%c#U=^M>"U<6PE;=(i*"y"&:^&UrPa1"Q2)@?q)0]lE^jJ,3oMVZ?d)}>B9).uxnpD7ex)8Kv~_,->%0_Z2Mte6NCa#tE|o"q~D*g}pMsGi:7JRmoyt9o=ty6]a4hl[gp0rC.,)Olj;,qP!e[:N{"s^KTfo-i|UH;wg}0~bH;wT+CboVh80y,yat8D*CJ.u"R.NhIkU(`F9K%j3}8LA(a},HS|9.YNoC7o5@sX^4A#X}:/`.!xPzTW+V(reca3!OL/#a]IIP&L^j:e]m3H:X#2r<^jp(*=YS<(FQO_G-j><NThRF!@!HewPP"dWPEsNoI/Nhxg$op
-5ksVWUl"(q@/oE@G$4.K8E$
-9M_1)>aa.jb=Oq7]v)]]+Y#^ut[&$k4SLx1>"<9yQhV.X6%%#06w^"Un-anh9Q>~I$]~08:?Az0i0`0p0@J1T]nYd
-CNMEgj4/jkX}AG3?>J)/QCfdQcxLJGDX]A>J.ZD.8MmIRv>@pf=k;~F*
-WZC4k<,y)1O`TA(:V.Mm(b*b3li%Fi(p5(@Q]K10*I;)fKOCVVh,xia.@]WVF^$NKR93UX~=;0nN^p!E#DV^gNLk|Z>YPpt%F;W64Cof1WFH>>BlBLPZs%{F9HV]d"."q+"5I&eA3;ul`,IH4.p_:h4YqDRn
-^;/tQi!h/f)IpKGvIl):2l:J/=Om;BrxIkE
-,s4krm0|0ov{+d.L)?@M8p"^dS$jt9B+?cl3j%^6E2vkEL;
+[{;YI~`hWiX&vmoK(2BRXm]>0+LDW+Z4<748@U#_<,:CjKHT28+l[>1#H|&$R*$MF2QM&YW~4[m<Vxx
+;GDE
 
-L.5al
-&nws+b!80q^Su5}/d8DQ*f|M{"!I+4_*:F<
-r5yF}IEG1XT=H^g^^hMx~<&g1/3WVRwLf,LwDS^#SPq.gV*Nf.jbZ]fHq-^k=n6[O_-@fm<+;_6FAV~EPXCdU!3h9"PQ1=d)4(*U2unKiga+~Gn$9Amds"rPa3iZuC!Un!KtoU$4OVN#+?;6w8~0,frhZJ@r6"Thw[!1t/+J|s`LO>02+C:7sS-Pw5b5Vc7l}$_&1hPVI(pPTP+d3Ub3EY[R[&CSUgw7NH@B#tt9MwY@avE4["QLN=}YJql^
-KCyM*z%=:IaZV_*[,grw<Xt{f]bqrx/rMG`SQ~aOvT;hfCWjA#T3)2s@<1;{0J8`rN
-BexE@h>YpQBW9o-U}O4N@2|?N<bsGc&`bl]*{%~&.gOOk5TD#)>?~9RELQn_pDN0;jT+^b;@rE=WI!60/avz(KzF{@V,_+=4Xy;Tqj(`nm)cZNLH!:d0#
-tWy`OY9+*h2Kp(aLm:Jm_0PyZuv&LW~!QRC3T6@Z#)I`E&x=Y/M;D5J1~RP0O2y^yJF.pqHf^8L8KiDZr1$tikk=+VZ@`:X;<by^qlytqS2&v[32Y/Co2(IQCZ,GsUi`7#J@.4+25Vd>$?vZFD%@aQ#:n[zoCg74YNW1~Cv>2!YvbY12y*S%,@u[n(5wV5m;]dpQGMMH+E|e$@(^%Fx(BQ|.^4d!uTvFk%
-O"$]m9HdvoPV"1]{=OqP[(9v4H`GZcc0Rvfu1?rsy2&2QoCIoc^BPnU![sXzC@[*y3[jBnr7w0f#yepsDs:7QO[h"=WAuw"{E!BdVb[Nb8P&_Kyw-W,BP]NzM~W>&s@-*fBJV5]g6@6Cl{huaMg4]i(*wYn}&W
-:9^E%_*8rJbG_I>ZJE0mFL_cC7C
-X)",9PG2+#ISn"5&g+qijZPYzQt5/`#W<>|wA9Y9)+
-hHV$FQ2Jx1BX/9[?+OKz#s@"paS?+5TZd.dqvhOo;W#+I-1f`>jFY`BpZRgf-Cd[orhBwR-}A?Z`i2?Ub.Pr?K0J,kCrXxd|VOo?gOt==Vc"Y1^[YY8598M
-@<4dB7@ws8On)tyY]iX@n]`}ab
-3X392MJCYWFg15r>LS&?dW1Td`h25bwXaYD)W%1F7n,pe%<%tio!|3#Su:3nQ=e9X]sU!/:e$=G]S`A,B4cRZ@vUhU}fQ`P&w<7d^3mC/>fEWLS7k;SpE(SFg@4rIHWU;IUqZsVV>Jo]ex|WiD1
-95i<^%[3(+uF02wl11UfluOEOeup<bZMf."
-Q*7ua-86/U}Ol^g87CRa(_KQ_5{k-<:^/!.5Dh#YV(]:ZEG#W$6Q+v#!GwP=$8n,kiu^o4`K1>x){3^V:7[stHvm]B5PN2"KdujW;C>4W3x#*`09]DuMR_%wcC1VbKJA8wR
-v"hv3+0E*(:@gONCYa:H}YU$Hj{_O)7@{<FRr_qtG1D;@/ofEQH"yB_(G,&:nU+Q^BP&++9qT
-KLQ^`?OBMjn*11*Tn
-$"BGd%q@EI>F)j)ux70[ral&FL(Ob!$8{)E71Gn`PZl0wZ}4P#pD0St!~iS
-bt3J9cM*l7moXBBs+$KJH&cW}aC27nn2j9TypevgIa2B"W|0.tDN(IO7u`0h
-1N/iE~s)kpQZ1H>!nq3TM_A,2Kxhp~W~L:AFF`Hj$#.(q+d#VP,@8C[$/h7B1x2b%aMa/CX%a#6gNba|E7#}mo,UT$g/s<7etVJ63![JS6q?FcAO<7r[Cp>*iIZep[?{l_T#^7u;EL"$td(cFPxbQ!0D1P8?;m"_N2_p[N5``;(2AiG<(ry
-Ie
-GIQ1sg6-
-U"V4#~Kp=bC,Gb"uu>Vm*t#+<gC$=I42F4>~kim>,D&J8!2%7w8&_ledNPt5q^^WTr+A$5wI9^RI1.VkOxs<;AaweCR&Lp+1W|pM4$^z]$/SgISSYS)0Fp;5Sc&ZfrrZ0(9+J$u1;I`aozLk`}I:Rt5VT8knFd9U"s+.I&5=bl>})(Hil4AaumL8-PNn8&jnWyI[0GxJZHMnIhecP5PlCZ@@ib7HQ:+zN5.TD8,{jyqE8-axP,&%F2jn*HACu<&=kBSoUcD]8(Pju#9,l!=91bY:(*+=.`*3BIB.&n3vlU.aFm!;;~9An&!Z$sf4LYUT+E)UQH>DPq!MdC&SF;@*S!I5JV*
-]12xrMUEF16Xmr(8s2*!
-iX&eycuB"K[AR"s5ylp2s8;:c@"2eqWV`CAnj*V^9m
-.Hkph+Fy`m?%LCU,2DUQN0<8TZkF,T,";M!%4ryECa#-jvd>qD$<w#x/("wS]&+2Xa*KdPSE@(7BI,d,-s(f?]!7t.OR9K3PCDZuZX!@;]7&5k;*V+;Y@6-L?O-v]J!;Y|i:R^U,gP$y(mM-MI
-MWDRc#<-V!/W?upkTDsL5H53oQ=5z=+BH(LqwYhYE;rljY$k>/1FkIJ1J?F(_J-=z_#$s1D*)=q%{EGXf6ayWEMYpwN1Ugi?.O61GY)KW7GVG8.A#Pd780?3iqXjOwgimi_ZG+/0KQ#Qs*zko`z1d@pWT)6gOS~l.K)tp-pmhhLmn/,:5d`Gm%1"+^9"B+dJ~iI%-VN`7`ZPrgQ/p0&:@vPC(E8yqwso7Trk.<NBBCpHb:Enq;F*EvVGDlu3W`H9p$MAk+_gf0h"!j.P:U+2caa2fYA44C)Cj&C(v<p_z.[Z$v01$K~U"
-D?3$y;r.
-1i,04]8rf:!_jkd?#&@<7#)n?k-zmMDj0E5;(wdCf/&Dqawbynjf%GXNc]5+U6PTit%Z0g%9xwk1s{,}3CZC#q)J
-!:]>3HzphFz^PC~<FNG?Zn1ZJ<_nz>?Z@8X]wO|FJgY/:o1h-S"0IfwJ{Ngae/dkgWpS+qPPT>Y:qVg[rw}E~hY9$XuK:jrjfMs(^UXm#e{Q9@Df{.VLqkkU7@pNh>W#YY8=:-D/Fh.C!V5BS[<ktOqZ;D)KOWI+GM`,kL|*j&QtE%]4C/:r8j*$9.2-FA=0&:$USaQjr0y9
-]t4D%~?;<rDbm"Yl8GZd$vDm(1>w,5bjyk%?)"0F?;F"K|rs4C@U.,x.?F7:+sll-b9bl.tCduq?8cChOYN;ca1^kC=V#+S#0WPyPpH0a)=7uLEAw4/{LkCsPk"SCmR*hf%t&Q(6!gH%5^&_C@h;4*vl6GC&q&q$&*qzc$fN)$nV)#hBs<G36ft~T?]YSMIs!2f~o0QXLiZ7x-%`8Cg5cJ;E(h,,@`Vwt_ayRNB{U{:"BtU4u}-fFou.MT
-)J,--bB8ZygUArf1"U&J,dGS8pfs~yOUQfrhn%_kEPMn1d@[
-[;.l6g!c%)WRPDZKX|Z6p;j%r!8L-2cO-GLCdgx>n]gTrE(5V2@Tr)^fJUd@Q+Fk.Ap)64q!Yf-w&G5K^wbQL,qp[Nux#4<~!dmI<5[wnsNgs|%LY~*@;]KvBX`aszKZAjqM13g*hDckY{K*j[DU+yF:hU6kZ^Gb=dGlw%)Qh-#0I
-)}Xhbh$c0]ilyRE`(&(zO_#5-Mp0$N3aEn&#t|g5vzYYYs665?,4TZ"3g}+pTn$]o5&
-FcK;U#vrj}m8%7_uk_i,vXS5YF_M.ta3lKy|v[RRffV)fYN6Ig@K(X-y#;%wp>q?nh6i#d_[7:<J"oGz8|r$(H3$>a9(Rs]8!O(zA]U[8o3IC%7@NkTC9&-w.ghS2~E*9J[X^;up!".uFm9!kj!A>SS%,@K?$8BfmU7Y$q0[kMNFPJ92(cc|hef-yMTfBT9Wgjsw(Bby+HE<"o7>efvR?m9Y*sp?_=;75BeaHe4*I>rp1xLGqbh-^k:eetc,NH+(O(5}1f=uc,*C,
-opi@yoDeJ=l>htS>7[Aw(tr>U%&&Y|Qr)1:yQ%-dG?/]sX/MBC4a2YaK"T;hkORnpX/}$Z9Hx4>4%;W/J6KOjg5^VhP
-C*
-c3_pq6ciUuFv$BwBapG6e1QIz8*X|u.ofgq5fC:@&VoOe[?;fQ?%M0L+j#dFDJ*A*+Mva3/V*6yNzMV3/:;?8_8RP0<.9mIw{dqDtcXN<E0U_/n[nE<;>0@l
-8px+oNNuJICgHM
-sQhv!Z|<&e6JVk`vfET0nsg#f4"_WD.J=
-BJwT{4+qK=(hiP2MC8F50Kw7-@ZKgh@(H8oj;lJG
-]t$PWh;f)~-i9`qBmi=yl[!p
-I*?ZcS|,%^G@fimE
-JACs*@wEXX51F9_#VhBcr"+zTK-}KgCsxl=Gw:h:pwAId1noM$nKaOBj15TU?n3EDTeHlO,dq9$Dc[-uZnvYhvqV5}ViW[M(H85hJkrwWH)O1&Dn:sf4_iE]R*@R.X3cR"R1V]R?%>@tNY;#iou",/w--T8-x%xsaD*FVcI^oBtUV.,7t1/,#.;hl$NgYPRB$|*xNs<cBWn{!RCTB8AfLM)U#YH|Y=n7O)?%RE[{t~hoEx@<hM`/oE(F`tG]iR>?8VRS,Q]i(yw{]ttbKn6=&Cp%1~[jS^)<dmE"@8TOap;SdA)#E`R"S%6XgGd7a.<008(L*g.g"n`<bxZ^NLbyp~:O(Ol_W.$QTXkA+U6dLaeT$^2&(&5"r"=h/E0O<j7h^`hfINYi&:m>c/X~8k)"]<b&Z]Y
-`lL=O43bieNoy"m%m$<u,81KSI,QQcG*,jPn
-aewe(ksVyW#BvMA5,(-)PPMadBE-pNR?1.Cgq<j5^&@-0gzk]A?0oR,%
-*,k/USdh2ie4C4P(*rt51^-UK9=)k$i*,w+Q/|E~
-1=N
-Xd(k}A?3sRHIvsPe$f0YQUl%R*7S1WMElTwGK3>8[qOhUf`V|6GIb*t<D@<7iu<t$(6H%rTMUjuMC@f:1#E.r4O75S-:G0^#Z;_/T8Bd4:xK-4`_<<
-&IxoXCXeE</Vl%S;A4e`S>6fJ<mwo%PnXtYyP*Wf8U=ceb3c$|w;"Pog(DX#^[5uN/HF_Y/>jnwc^W
-&&9+@*Y8]o7?2EZS+/G$j]0Qc=&!R!i<A9MDcu#dbMdp+SyXY<v2%EJERS.cF>ySuX+tv#8aM?o<X!1b{pPDE4^[QEq+7A9gg7l2-5#B?
-4UV
-Z2nTqG
-^kcNo2y:=P<}N6&z0f]m(e
-+s1A?f1vfn/1cabM7a*@h#DKJs?3JsO
-;M~.yR+SnTMq:QB(BtiPK,<0%4$(?jz1U5?vs,b=`"1<V!Y$[,g[f28k.-*,]I7H(Iy$zIbU%Reu&8KUJlNw4d6eUAV<
-Tzd/(Z>ALH]XmML%+.(2>rO#dN_BAGH::v(n0>Su]=I=>8E%P*U)9~^y_gS[D/-f6Uq)Bd?KCk!!-L]:4!EmZ}qgjAV:<bB72U
-kO?0t0jTO+O3:GH
-{#6:Y_S_q"`[M+f4<q$A47Cr7NP7BFs6/JpZ"05@^nRE<xr!Y2JQ(q@[uIcH@nDtI030>/yx/B(8BuJYLKiX.6C"<;Ypexr$@*h_]4TY0kLR8"y.Ob7^B*:G~+LiP5OB8)P$~CS"&A36;9kE1u|W2;D,*%jsS.xkkH/I!hM@8;.E,+UlDExMB0))QQgKwi~3thL"+P50a>gUyW3]$4<.P
-q0W&"rb"L)x1UkoIgV"hzwvaUaO@EnWn&nNq1T=%1&a8vj(e!/VSFQkr)`@/!I;91Fr+*gB9D>f.[D8KPnq+:n~o&CWu*o?FY&,JWBxZN!KrEqGPSsaSDlu*s;!gmo-0*t4*Qt3mS^lpVh)*pJLa7svz#0s8Li?
-U.sY#rB89V:?I?RikEX`*+"`=gXq`EN6;=a*Ik
-txgf?s4lFJJ83gX|tA$5a2WF,ON8Cq4xvEn
-S&9XGCV@>$jzg2Z@1`Bgj3X?(dez?-n)/:q*.#Ba*nh:QpN$.i;w*o$fIoA@0p_4q3ZOiW8]x4]-k3?#VC,v`&#&8OR~u@^#u!bHQNx@bQ/XVigB3=7kbZ1dt41@OzIj3!IWOd;f4SGWQ[ZW@vN+M/x?=;wA#kO.8*SOyG';break;case'icons-70163a2695280bf75edba563e7b5471b__2ec7793c.svg':$e='!n1FChAWz1*tCrXP%
-[XdY!A5,o%0f&vFT
-H7Yte1D60
-jJIHYvMv^Qn_I8Q|^>XG)=s>S8j,.B.h=t)(Bj*9ytiR`vqE!PHC,cqjIS7lP?]6rp7Pw"tUuW6uY$L*hoz%vPyft9SEj:7~PgI-iPs4xUt3b@cty9x!z),S+zXth:Jj5"qi;}N$w@nUqinW?Hd!n%czf[s|z&oUkvyCmiSttRs4w:w}tvH$&?_8pK[L7xxAcd%qv
-BTj96gpFmjqjIU=t*pB_uoi]5hqyG$tJhHL+#VBP^rd2^=@Fv[S0[(yBKKr1.cT6="F9GmM~vQHyh]<_^&1zy>)lS6L}F)=^U[@6lWFuA<:]
-QA5ug!`^7+=g{Po@#VE@X)Lshi4c41Qr|myNL+t4u-fCq+JnZezn7;Nw<JUhzo(9cnhko=f!*hrr88=jy;(q*CjDEncn>L|lwe,s8N?Ei7%W=iTND7`A7&:c&^5``=B5h9DLTuJAP&4I3mR:5k<!J
-1QL_ylC]G`3H!V,gK6|s:mX.>2-a",lfIrMi?pD?}y8EZ_
-ObaKc{ExGYqi!T=_-axD^oNE,IumbGJb1jLwtGh0L/iD-fO^Svf$BDl|A$foET71_^W-4v:ww![(4^kWj2i;pD5+/fZfq<3
-(@dI0=$w;P5k
-NaNtoUw/fO#`WxBD>[
-Wnh/
-r4^v
-5IMgH,qgw>%6c(:Eygi9d
-J7N2(s)%t{vsvZL@2^+TRarmTJ/J6q;<b_*IXx3Gx3k/NxYI&/QW#=lg1,2!iW(bdB%]+=EkOyl<5g-hm=lw<3TV^Mo$JubWv]M@WfB0ol*zj8wE6JF5`wuH,=+k#^BHABuQg_s!_}F1=_d`PsQmSJOdK~7P#A;8S8,e,uiJ`zg#2ch2VW/3A2h(NaCALN0Fy&mjTk6kC%DXT=6*8WU#?Pim
-h_MX,vZ1|4r&GRtldRnbcgmveFqRIwQNYWI_$A<9=qd8//Y`?$M=To_3wcqVo-FTbNJ`G+A$oE`NB@JgUoicW6b
-h;HuWk.%/+PC`4
-CCr(IbS&7c&)C;Lmn17"x>%aN38j!kG2igr(Y{xFZ8#WR[Ihl65v-0-H9583-,T$J@52
-{+?@dvkYXqt0fE6gg)D8*3^ls(I
-nxY0hY]l2*=mL"
-DU8qtBLuw1kPRpLR#9_1%/H==zp3?>i;uRfayoXaREiuN5m4$47.Se.ndF*tS>UVkqMpv{47k{uyMr0lw"_4aLVy:LZVV"dP+iJb#I=8CH)~4x3]5~)>L3X_NSFQ6~rfoI/8RIeA1RH+LQ<bDcLgP.O_p2EsiY`pFK,PH
-SfdwNB"kL"/@$
-9[ld8uIYdx3_jl?q5:#4et-$>Q*I[m&7u3^v[Ta7l2(d6X+!;[/89KZXEH?y3/4c,RQ6?V"(Tg2
-,GFQ;V<8h`j:I7R:YTjD=uA(0-%<@IKNjv<hf_Zzk2gQ*/ohCrJPNA`4Rx.i>{p
-9A0:0LLiq`-O$0o)M[$[taP.A$DoM[0YmJDAV0I}Y8K9fnL*VdxA5SWI)cxO&pRl#f2src^gsc0fl&1p@Sm@_S#$Cs.u4uL4yvJ{&"G<wc
-S6G$|^f09;iY0LB9WT8YcYe6Q[/5W"ni.liZ.xP
-ZLphY.qTCp0u&=L!}McjiB[qkcv]g88`iJH-&BI(|*^r(7(6:@e:KE!b&TKMZOMp{XkfcobcXUT.!D<
-=U*uN*^y<dbd[
-4f*<t(s"5l/XWeEyB*/yCAg![u8CsHm#(wtAppOUm$T8I*tA{c+d~S%#)4%+bk8sJ1vC5g.1qU@Eo$}+0o`J]AtYr
-MFQFL"*H/<)Q!?|yEMrM$%r`43FNIv{="KzX6]~M(?0:eh=v-^pF{e96W-o`1`bu}#>!QRn6koA[9$:4&EB31<qQ:[D$o7@s=cQ.W;(DA:a+mNr:K01(D%82bizhzGfd8C8#6#so3,.2>"ejvO!.>">)?P0K&f?55Mh!33<!y[=/("s,=_,u2AY4pIg+nT(Q!z&Uy3..ge|Z>ifOkst,umOe2@+a:9p_&GO:p.NR%IS7/O/wl.Dk)s:R
-HW&Skz]tFk&lOSQ)Dv,_[0(}0|jj3BT
-/Vy=p?uxnANJsRMZJQl#k|ALFxLWG)7w?oQmF-M:B7i"`9r/=#w55m]|@-MX
-Ow
-U[`kw:%-c`G-WsLH3:=mE:&"d
-5k<ascS!P$Ly;gALNgl31E<h$2ivlgw"D7ZV4J+q["EL
-[(L-qGB>)OM+/PJQ>>ZVq%LHQ.e(uJg8@(`G=AW-|8qN!]$%N4Wm#V#bxDkYY!q2f$$Gq4<YJA3)2DP;?
-;NxMN`4H6/M),<#Z~
-Z*1P7:tta&@mGlcO.joQ[#+Ap>|&d:oWa>7[tpKg`U^lr;,!}[.FNS6#<jDZUGjiMQ3P7=bSWH:Y_#SQDJ8G!pcXkvD#eSHx,Y,)on2^v/At+]WrOP5;ZSeq9hQ"Mg^QrdS$t[(8b*9a*[lY{2hdIO$^5Hy%kv9.!b{
-K*JdN;;Nm,+%g=;OWB),kjhK:%*!|pW!u*G6A=lx}pCf{>va63/YWg8[zpkFr2Q
-cR<>LFW*VPurC-+7:&>h2w3Sw39a<.)BLIoYOT.)%XxB#3{#o7A90<PCD:O*++,n1/N5n*qVxA#m=>`#xMeJ::BpT
-.QD"b`5lbi=orGz,#T@h-ijD/qT8q6?a=X`_UPFVGF:hUT"uiKM,ako>DeQpJ:swRX#?qfLJEt7G0VU^bSCyFcCD;H0]jVz260>_{X;G$/Dg0Vq)+Us05)S)n[JmPS"7y,fMd*Wu"h$Mk-P@Zqcuir[u<xjKcO4"TJdRy08H^Y9yrDru?H_[`
-Oi_DTDOw83g^37|q/)VO?&<S]hHN}(Y1FWOC-c8"
-i1p]H$v,-c`j]2ZHYz.p-,QO>Zbz#8dz
-^5mib9#1i2I8]83*F8Q!%U{@KDe1{G<;MBT>[`p%<(eP5r#O9;qF(g@I*E+6
-!aZEbAZm0!#F7Aj#X|.cg1UA=IRQ+HF=c;45"SH+EB
-fCFPHthhL!j$e(#34CH.)>kS/)bN.
-t"Z@c=B;w%%KQ)K)eY9qZ$qR2<y=5%/OMDLQ]M#Di=)G!e?yELWi<gkdErlZa^vQIYl7g(L?n#O6:1q+@K9r,R6lB^j87*vUS$eK0)2n9u
-Y.1<WT"a_!KKmQr.@:YbA"?xK5DU5I#SZ;9%LM[G+lP30k^E?K.*2
-@Om,
-Vtak>DD5,7R&Er`_<ifX"!Nondv@2%T-eBrfU<XYU!wOgBlw}c,a4D!.2<wG/_5`.FXBI8JIeS$)7FKKm8JAnd-`Z+!JK>Bl7@D*X2;bWED*em
-Ylsu6.wN]!J,JzURO"ELY"?ivWiFN5De*X-nq!(fXrSKB>7o?tkIWoL)]u1mOPc-tXSK&)gM.@ZTlq;}b(_4P53ef=puvO!jbFlz!*<Y$"Kd:[s-FgmwJ0G6en0oWq3G[RRz5$x/9U?<_DS/q"+N?*2}>_jpM3ON;X1J#wi!v!d~SmV`BHr%2|Ppq;-]uQ5Zx{vSI`1u%oDgSf1MZ(kFyS4z;]TS#sI@AJ33T<0C]V4-D~#%p?$Kw_6c>093,(moRc9+
-kUbYK[/2
-]X4/4z_m7[[&=A@^h,r(c[>v,5J(],<$.TbWYM?3OUlXkWsFP~*Lp~2
-:a&bqMOgJ^@-adFksIlt1
-m|^fTbPP$IIGQ%+G-
-0R"Eli0&KpClKg==P,pN^RuE@?mHf#"a+u.dO;5AqX*[X74[dE"y&:$:D/_JU)E9h`X1ERLeAG)EpU<r.i93[N
->=r5!biEWi
-%:>p3rI@/$hUF`
+FAI@"K3#"x*Vn?kP8AQ_E5L/BhYMd&j-ot*,?:5>ppXjHrnFDa$dj`oZB?D.6C&BQ{rnkggcMg8i+oOXCu?$>Qs_Pen#Ot<*WZcp1SeB<YYP2&Mj%{"1I_Yl&vJ}0}@|E9;"Lvpero+]PSTk(I"vx)FFaGGCRdyH!fIY&Iw]aJ=z6>`DpV`.qAKV%
+ZdZQg5$BIyFn:pM=C0%])c_yiGD[gn#n:k88k+50>kP|oY!kp^18"SrX;nRoaD94GK/[:*)>"z"CW`7I`%)/c9D2Zx9K
+U8y^aT#HmY/kfeY7vC{VJ"Jb5*D]%XLkkH]9|_
+@7Hgnf*$>K
+$NfpLO8!TO68iR2V}v,0|Rd.Fjc&(ki61W!vxIx].4foRVpZp.ZNsRFpFpYiv#^^RQw%{JSHw3`BXP(`x&dP?2.xliN-<&vi*nZZJ;^SG.Y&NJI&kVzG8nx"g9*NxEE7vVkYgb,bZ;R0)FQ(UAh9$Ny?%^OPm*{%Y:F
+4_NPLL#v:"Pr7#
+$%G3&DKU=[]%kk^8gSF
 
-Gjs~U?YROwBW&W]Z>)<OG=kJJVM>$&mX^3b}Xy.m3s(;`#fjJUgN[J0_]1=iiOt3J@739gmco(&kuS*cd|K)
->@AGyuzB^`)vUPMU5&M;NymPUhP_AX#U7+]h<Pjv7L+I%:dR{h,JMH)oX>U*F,o:Zw|Ph.*<MsK8=&l#D.j2{rGTENnGtf#&v1F=D2kTVv}Wu03;TJKk79?2W-fhW(mmG.y8s
-E/r@n<SRY=Gofsgo)WwYG]0Kmy[?6ALh1mj`{=nD@lxi2C,)lwArgSu:#;r&%AGa[JF66
-PS0EXg_1D,Q[TLv-A@~*A$:a=W!Z#@lGzi,ph+=TMY77C
-T?TAwWOJz?1Wu6n6|*m]aq>Wk_zw[`18X<mq)F#YlXX:-;xE|[1]BDY.n9yUQg,>1O0?Q<4Kg@oapO?k6JvR
-<(=^l.rH^=srd@Xa!kwHLY:Zrx/%!n5(Ywu_vgVe`Y-4d
-<*79!3.:v|0=c&Rkq5]|tS
-@CVjY[Ot:V})f`;F/JS:>_],XH&KXm.!._d4W5~KgAyFHOK*yv)Bfc-hvvKd`mR.9Lbjc6%*8@ViQS-6D<Ncw$Skp/&atl4Po$.L!&FMmmS[E.BisizM1h!=fw8NKiS2~a5FsbfyHstD`?)Wh-=u#5Cp,drEWG+H-N55)A*#^T`RBe7])/uXeB_)O[U(g
-)sF_%u=9zE]+aq6!BQrJ[B#U@iw:AKQ5]B(,M*75$&S"_0+/Uiy`TN#BI;tsZ/
-i?QLRzql>yI$Y8N?<D,tq.HP4Brhg@ef!<B@BJ`(@@Dj@F4Jt)/@5b6
-yfXkl!4B@uR_x%p+Y[M%@)R@&LE48h6V-$1G^^vk1n!4k6k9XT[Yw|7Wg1jtYe$.)fjrxWWNDp1@p762K]tS`oHH
-y$8io6.
-3A9>5%(-sB:J$31%T^H?du?TxG^t27AvoZYfw^DYpu[rq7}uzB!z)fX_qJz"ZV6?(7)@13;G@g?=-qZYTy,I5YS3^1:XkY<%]*e&?P7l?7Qeh@^>}3EB?h=0:v2<CN@&jF<v`*]T<mFXR_D#rK0vWfE[Zc.bq+9%p
-ojvy~JSZg/"I]<}nD,YIaC!IVc#A&k5FC7V<F[Y2M0*%A70H[Z4;Kg;:Io`Tl75l(Zz]FuzbqytP+P[C"r(H
-m`q=V2y$kVC`K*qr1Lo:#
-9sS4i<MJ-"KBd|3xv$;/`;EdkbUtLDiKXS4{lOf(UOtT0%nd(DV{le<Le&$<S!3NqZeUp>:jja!~r=,4(Cd}2u.sLael4aCa0bHd[kY+3"wdq:0$Z)[@T-1E>V+V:Q
-zLx9NhVfydtN/4^Ls?}[$(oZd<~GQlfkiU$+VO]=!X5c&WNYOaA<7@vix^Te9al+Rsy%Bl)J^,!mkkdL;Y_;Ps}F^g;.j.0W>u^!*
--8@o9Yo<9Pm>l0j1OhIM%#*>%de+*VR&b)4qIZuY:TZlZI7epgoq#k8/k3aCyh{-_QlgYV~G&1HpF-wiqd@idH|]ALT3FkjW*5(n^8G8wESe(`vg-cy0tE,>Zl@g;$yP*
-S]AAr+&b#V<;)e**T.t0eq#p`XJBDh"yN99X+rlg(V:$o]5h"fAHF=XLQ"e!(DH`z[=RVf!?L7yU](-)Fj;,6atN)wG`DRf%f[?<L0/=#(HM=Orr1DJHyL!ju:+X*0z=6WeUrh),~Sz#zp(*POl-ObvcR;cB-rn<P3mdZi`5Zp<gF1NO-0/9#4vt=1yJDhPVkCk%-7meq4|=(GFGY`?"%A2^rsaVY3=f/;>PZ>[[y9):<)yZxSJWx1Epsax*4z()Uc4sTyus
-d%=.2Qw3Bb';break;case'default-blue-564b3ff62703b0741b8754503c621af3__7018279f.css':$e='"erWO;zWhG0Ow+:A9,R0;JwGf=-
-)bG=HZeW[`~?-kjT{ek;V_~0U1X7T).C#EtqU1buCciN6t4"+JcWv?+wn5+Hb""Hb,;[?k+b?X>]FJ]4sICHxD~6CmHVChb
-Us+W>=zehc)xx&"9Yu4wu9r>1H.4D5gF?Jj-/K+
-dY&YrYf5(0Rk},Gl_nX)Echl.W8@nGiyE/s`90i=]xI38m2_a:*k?m`-<&Da~(1sE*pX9-^Ozg(M9ts_9J4?w^NIN+IUFvM9{w^wn8n^BvhCY)"1#UFWTIfY;4@rSPxkj0cu.,{3fn~diBm1l
-/,(nX,m6LWkU"$u*y
-U7<g:(AI?<?u|pq
-6Rsffq0`1:%HkHQ"@%wmI@.M*2mDG*cxgJhE0`KvnFLWonM8H7bTdZ*UkSlpJ0OIA[_Wq?sU-]4L.W5SN3{[D^T:=1x_"Jw!hvv7Na8tEgmZsa#qFiP^Cxa7@6}qPN$v|V^xFD![Z7yxJHQHqjS7zIsB[yELhPY_Iyv7`XIpKyD;;xIetyFy3d!21uUvME^Fjx"y=4}z(oh/`tSwxK;xbwZa>ugnU1|mrS58rt;yz>uIVB{paw=v=2#Mco!Mv[+yVS>M#1bx]WxyvjQwqv|y-^Qnyj^MvxjMwuzK{MBa=e<yfcTuz(o!O?xSHqJ_Xq]n7X%vwMx5RJ4rl,W?Kd#_%:s7lv(!|v+vl-rOIH!Y|(5Z!x]o_<JHQ(.!+q`lve>kC`&yo%hARP/8^MQyXj3wkkxa1lPY53l)5cB.3YR*Es.s@tZ"(o|NVN0N~/k$+iSK*C1eig#"H3#>z5
-d.j.C{=8uT5EGu-=RjMhe/J9R{E,,RC@0a)q
-Mn*K:&+SrhhY:Y@sosn%wjQPNj^`kv!gb=a?U/(ly@:uATv<C"8TcA,.3!xu#GmY>2ACy*%2]dRtt>M-,Kg1n9=@Z<Dp<6B8%G16@e#$[R_Rn;93uZK+p53#O0$pTiYew[2_)#1!2eY4^PcFI]Lf2/#Rl(9ZZ)R,;v~jGd,5.,Ku-9z.#K%Pd.q^4TlU9K=1/[_HLC2")5_uDXs?f7^p5rZIKWh`34sDHlBH*JHhW&qiyjzYd7.$kU_@ajyQW#q@xN(6!7QDOGh1.D
-8}W-gn=OLaU;K123S-+m+hLDUJ6`h*OaZ3cR5~mG
-eJZXqn0cF^-pyJ#L8T|@ZL)WG^!D_:_:Yscs[g%?;E)I)a|9;`hOc(ceUQVrZ6,lgkcFR0Yos3xknT;#|ZM84Q
-]E&B=9g}LKcnXNL."!hp9T0B_.RWq#UH:NC.@w[Ldt.;x5Y/R>N0Qo%[qPF6KV!NJ5I>j]e&&B_XKDtDbdZOXd"<CHbgfZ8BL|-)2ZR~8Q]JLSQ#XX)9lp`C<2/-oZ#34(u^RqNK6@Vhb=4/Ud=Pp5&GL$/T/2@^K{@^nj5p1o<bT*Wwf%e|F^2o[b<~Hy-d)+h4*D"k;%dX]n_!wR=Mh{uF,0l^q3ZeW-T^$|]e9<8N%2pANFu8is,i=1_):QRDQ)4qsLOVsg>>epq8G;^z>#iqb$*.,Zd*J/Vjs2t6J%Jev56cM+7+VY9^%*S)?GX3=@])>]%<$7x)*;w
-hl$d?vcRl*jKLjczCwMBt;`
-&<=_o)TdO@lz*0U/F/^PK.bV2TOd[&4J9>!i]TuP/{/Y
-ePgajHVr"3a9m7:nhs2IrnXIgHC#u$22FZY5g`QiXhji8rB28Y~q~<QY8p?EWY@8^d;;Rj4&
-%`FFhS"cP7a4WfGO0WTi5
-1LO=Z.7LUu2>L)dx7_SxZI&peXn_i#p8p
-jRK;1t9W^[.Ig1,8,!&:(]B3s|Bz!BrF84RP(4IY"dDo8reAFHC+Y^boK>P-=&:qkf8AX>S0r&q?OsBVkPFC.G1rwG@"(8QRNs+E*<)^pL>nF)jI0^B1&4L)3k/Xd3Kje..=!-)O!(dKc4m}(nT8gcoOyY`iPa:
-s]mkrkdaOmMVhYD2=oq]>)p>cRF7VOA*_9guKVa]&GV35C&j?njlq8I9]
-j>1s+e*xqcB"%?`gk`^`8-YS%6)-^>T2!eT"M=O%2o6-N-88jL.t&#w14_^HbBdI;+rC+(
-42e,@!<W66
-g|>C%y/VptC2,3VPflgHlJBr.8F#Y!^6*Z.wa(5(&O]VfzBR+OJ8TU18qmD9mv)d"(mgSZ;/]QAlr
-XLP<Nuo`j3rvc$t/Q|k:"!]Gx+6QVZBVZ9?4VOfRK1!60r0KO&d0:W/~H0s{T:H*34hHf]O@b2=HQ18x/;$r:aB5FOMQV$#WvnQflS[1PGd-
-J7YF-r<V8=8tZM
-Ea%DMA&t`7r56:c$#f+XBDrIpPE#)GZuv`h-H6+;D(C0;KcQH+I3*)oIrlUH5NqZLhkj7$Nt
-4!jN7+:HM2z:q%Mh^Fa!~[N@4adHzx<!JA:?l^GnA1WqvbmhF9`)]Qd>x&ePO
-!,SQrhhU/HaRBSV.[eK%yY
-]5hP:B-z.BTLWNf
-V{g4Cm
-c@8%2;=+yi0?u`T4FyZkVGR8}6FX`4;WK:_0ID*W2gLJ+Wz#*mb-i64;TMfHF-YR$3jYnJ.?n-69OQYB+aFX,$vq)CWgy%cC@.[W3l
-ERP#$;/nx?A|UoQjc[c?.Wv,ezy1@wasMox@0D,
-2*niSiY=$iGO>|]s/Q02X4t]`-+b8NIM$+gykQml][-%CQD![2;Z13ppU($?v9Ce+vTK6ie~H@pys|/Q..0(j9t:^E6)5Gv`Y[U+1u1S3-Y9$
-"=^0Ch(<O`>l@>>Mdh%XRn7)QH-=m^-LU(D-"]PYCOtm>9d(%T]hLi1W0]h;uDJly}2b<OnKGqV<R3EGA
-/FJ&$3UH_%h/kZlQ&(ZDY>>9xBx;n,K&TmB1&-mHd"y"`X%"v<m-=Soen3foCzmSAN.{[%Ov,Y*Ss;1UcrBgA@qX5v%<^Iji9kP+yz-"p2us19vvX6X19,1H_)C{Z1q^W2Pt<]EC.j&K;KwcZpMv#Ur@.TULfd.cj9k~`mt^et6,Z
-MfC:R>)?cm`S-g?z?7[e?C72lV;uHWZ3jVb,N^be2{=*q#!>B&%7C`o:gtck6D%CI4a?f9"5pM;T^g]B8>5wGi967FccJXwY(F*~%QZAP,>r]|h0caoY`@mqvsP|4kqPNS*63{*z#kYsFAI?csk.*)&w[o8^-O4=O:Od&I[L=_GM@EG=6I&LhlOo4J3]3YGcr!DnSoI@%za[Q^$;R9E5ODR<G*aq%Va>B+f`/w(Nc2*1YTGKVcU]=>S"mlUA,t5rd"K;<iY5ixr.Wd3@08`19OEUrKe;g8.TSS!?d(Z)^Fy8UBIYU-,WLORz9l&=$k8Xmosh&N/-&wREp:p8`KX97XGZhrRhL)]dj<AT00->m`>O]O<CSy-CnQo-=7B/SAESC}sy"T+0;g<2(Ty[CbbB!d2oAoC>/dZ&C>qrau)?XXDCb:_(I9RoyC&$f47^^&44fke,vY$^2W5(*ZU!;&mpMFUw=!GU#k?Qb
-h[Q$3PW{T6K}SKT~$K,!?Z?61MdbVe.aiW!8u|pgrVIiWg--#9[qjF5]oBnO%^NET,nAJVw#TmtOgU;%W}c6Pd5zeDN>4V@4SDi*M-!W*SO6ju!lJ_/+0?"^^rlcMj^2d5>]V$F](gGG1sufZbHd;Gk_PZgqH_*OZnsN7,@0%|m?H5,>p{
-eDMXF,:(|mj@GE:m9B5X4uCRb[{]X:Hh)2Z?(#rKzFF=d&X<^b5>VrE)[">e="jE+k=%.uTr
-DAec0|FnW9m=F+B%$^$+N!A*KD^TT81XZ=3Q!N)#QrxM"/8oD?fy=0H6>5Zss5q*eDF
-nP<nB!S%yul*^xo=H4_%&oXA%sml`w$qQO,S9fJ@1}LVtD<<VPHUicB!WN(
-7#MP(:$39hBB=-
-~2*p|9Z>+X
-V,;[WFj.%
-F2m}kD+i.ukO=LjK:g$dq.KJJmIWh
-ioAhKfld$Gj!L@U<#ZY&XX&<VT9#h6TUV?$)!2iwP+c?MF!m]HIxKyU4f}i!L!o}BB:mi8P-d61]>zo[3}X70nU++S.E1^b32SW2;BtmEwM_Q(U;&htELgkX"6a~MeVLM%_:)
-eDu!#kP.bt!jYP(WH00Y9q[MEk%%lXWW!$S{aTK]P.FvKK&9AP"fY5o)3.M:H|3"#L*n2U:GD~eA3`Qlg
-WbS#1_E]0|AO0o*W3B`g`>fu>]*nKNwvFOG;vU=Bn")nf*ii(kb;,
-Vv6O2Y0IjHl(L,hE
-xk!>mY|%e$1c^iGYx>^?4(,?#A;Ep!4k_R3>6vvAEDg.NfFgl0=bbYzqKGd]sVS
-(&*g7skai&CE%Q4Kz#_w2Epd%%A4Q>}
-,bf^9B9DpL``8$#<I/scSMoU497Mzv{j,
-kj=`&T.JA&cB4=LwpDd!xWp*fPo<{Ld_UHM>)E5muwWh)C?=XfFaeo2^3K&S.tzxbrgVupkVpB@h"HcoN)T@)^(Sk8U$85!d?B+]Dnr
-FYV)LteP-qUqkJim)ZQ*3<s.9KJa:Wit=1%Yyo"M)+Z5k+3[g+Z-#/&O;_%/8/C11qrVqvkg(<M.yapy$7!`Vdbc-yp@k6i&w1?*pf=^SwRAe@PPj6t6J&n&ZQvtLH;o7:w3F%byJSWj#LJa?3h5UnF9`Yr"H!Z_Bxi)I-_/ml(Jdp5:;o|e<3D
-RG}[NS*?tPo?b>B^/98`!Jm
-|>"Z_O#<o5?WF#EE,UV2#c)xNR|p-<1N,&n:d$Iy,p
-.mr(X:6KN>q8A*(3L/u|ICt4TG2]is_IG&bJ;Pxs1V409Q2jxh
-%X[^JQoDUl:CWP"*xY
-3Xj2:@G6T6+(NH,.(|]b@_9OY{Tt`3^_KZm7
-lBgR:/:D,>3Qq4Jv{9`dXU*DZP?b~t28mZN7zYKk)j0TLG?-hD-u
-UTq?1+-v
-@?/U,W")Wr8ifAvF!6MLjxsHo:OYI.}SURrn*D.F0bF:M2qR}bC]65C=i/f%CKS2^pRZh)kK=<he_e9NU%y"?Y}h/_A#q1B3[C3t?0v6;g`oZEb9_I.dD&)
-(+6Xy.J/N>#L~wO]k!#_8m8lf^,nni"sXI;9wSG_IB.ngZ@65Qs@xfX1I>@BtZ>l:2ZBGtF4?k+P@SD@X,C%a8**]@_WWI)lOFDA@3;!Iu<6tF6VaEj.}04`22=m!F}IL#vCj3.Ex/ps{n{E*3q:63vnP?sj)+l^D-p6*p/j)jt.dBVM=FGbXIEj8or5h8
-7cng/NapF&[]i!/|>gNy23uC&OUb7aaJO!-_YyIfWmteR&`S)M1V]CI34a:g(aAO)gPMe4_GaB=>?y7)mn`=HZ+w5GEpht,V<rSx36N^BE6Hd{INF1;hSar{:AtAp;j;O~cv*=Z(tp0Z5B2PY9cU-qg|5S3{Mc^W#$.h;AJ;DS[_:):%4WJ>!kf@@tHC3(Hwnw
-G*c,"_Y!-Qvh`)t]p7X_}u/8U)i1Nt&#lUA_,$8W,@oV8<CnFCpBl!d(a$7iQ"ZflR<jR>uLWx^Y3u~=|,l;AbZwWDQWa&jD%)S5*Z(eQ8+ET$3FsiJAvGRfc=n]|,m"!,:O*Sxa&3#t1.L=71]q<+SH&A}$bUC@6(Y/6IZ4C&,FV;,F<L)y;j|EOnIk4?jy3bhu
-3cb]VR=@Hj0t8zrg2H2TGEv>i)C-Puez.W>s,K:6_jo^vUeip7"Vl7stC,18K_$&w"Dw/^`cXFE!A9)tX^n]W~$J*HamM@("p}9@_,vjZW)IgT8dCkaK%%SE)oD!>{T6U%U7r]e6P5bN6<
-1KTUX;EJIKCG)sZ)xqz72Cmit>Bi1PdEpUDM(<CD2390j7BeJ9jvf7U<5lGN3Z)Di9Zp~]zPy2R;~e3D1Er16vNjpP#TuA|Tdi?=Pa4[_U0tgB!2fYYGE[$KKquij>zd>y<8!S_6kQ{o)ay.r,N%5p>8k
-[R>wLpkf`8QNs:D!*@>pI!l%YhV)P<.I(E1CfuFkf1fj7xWrBe-i^#t`l>|C,:DQ;B$LWre<@"QG:p91aU)^=j;Vt:A!f*`ARG9q)p+9!Kx4$4we~4z(N/PJyn*/ycCk5b|O>/~0cHaeKF<$p[3L]@vNlT9v>Zl>7&~kCq{%ZDA8<FDRj1;MFk@DbKd>Dr@3-UV=nBq1>f8`r-AcV%.TkrkI^YN#wundSKwwKj!d6Z=u(WC(?Gaw>soI^LOP;d*f2l(TV_]hV)l#pgv(6b[reU^NlH[aASS9a1lIk;]+95r(gAnkJNgec8["&dP)4:>Ye>N_1G)]@.}1`E-)kEn;p$L-}L;_P)|l5qKRF>_v&<lJ^e77J%8$a41hq9NDy,Xh}w
-nnN<ZFoz[neWdqiMS+ssNC&)T.+s?Mr1S57~5J?vKO1Mh;:,:H5EiwH#Z<YmC_t6V<3]nLUJn&+!;`wbX
-U-=
-@mHF1IJs5-=et>A&LvgA@gNwUy$~K9rl[D2s
-$klg#Ezv`9F60cTB[+#:lLnB&9!qA0Zy:*RifAJ"/wQSDt7g|e>nj/Ss[EM^}mPxWtao`kiDV-y:d,zA:umG[2VrvhDK=*Hff6"0OL?*zfDO1ZYs1641H)b<eG|o/:0x}:PcUu]@mxG*(o,((FaX}M(X_!fM6^<1}ZAwL';break;case'default-blue-dark-79895bd8e65cadab7d67d31c191a833d__7a7f64b1.css':$e='+O{Rg7nV?&=MEN7&/;#P]lROOX$][e
-=(r*m<nMJt>RTo4cfrvUK{/2TfX999-vqfunc<t!S)E>wDW+#^gm-M,l-;&)c/0^6/YV@5i*JQZ1+9:[mJ!i@U"2:;ZPQ!k}Wdd
-&KO(#7oB`q[@%tqat`-w/g_DPd>vd^-;:p@&VFfZWgHjC^_^Q>CP&6O|L#*Tq5-JQhAy%h$|&vZuI"m:7JDNH.p1-}.d.cpE!5n)/F;`fp:1v1!am*6$#/D(q6*:evN,3]pPO{ph.(--*|oEFJuul?.!I38*5><#/h3;3L)uuFnN)v3u9AwuaChZRvq<9w<fv_<<CR:%c^LW:d&^_:2agzcOXQ6pEjL7@7iEr!j]@-`>xj"`wYFZRUwFh0y*@:HkqxMAcwUt)X>Y4{%:p5EhF@<Fb*T+!63ZalX&G:p3kyMqrlR6x?Rn;5V<9F_,*6R)I$sp
-uQC`hh/.`i1rv0r_L=AnajxA:v0:LVf]$B!"^+YN*hcZCl*TR[o2p"1J^TVK!r
-Nj!DFg(l2$/*?[i$_^T.Si9q[UY9=X8q2vQyT]r7mQ>_9Z(B9w0ar??fKXA64qEZO&Yw+6$?m3J=CZQ|uw[WMG9~j[<UgEfS[9Ch9Z;>=&6&,6h.ae@<QX6pn5CO]gf6.71zd9)><PL_D_(88%2n3f`$<8ip/}-
-E|@t&@;s_269<cgvb
-K1R0SB-UN/*BJKgNvwGt9SOqI]1C(w3O6sW
-[PF=@-&%ac!|2=!V5HJqPL?
-GZ
-ltZ-9-um)l$T{Z+c[STjp/u3Ab4My$&ro[>-R^!jarr2?fmC}soYXyr&:[KEV53,~SF6Yr*y$^wpF2/yW^V';break;case'main-eaf2ce2c3d91edbef355936903e47e59__0b522a02.js':$e='*`K]`nsZ3GrtW"v=@)G"bSgb;ws_mG23kp]kyK*_,TsT`@|lb-$:.-;"$O_:f^UL]?M-K"6W|l6WyOX]aAUspJw@3.rh#)Q_>3JIjfXUD`FT_Xmb1-iu"u!i<Bdm(=zg}`M)f0iV</=
-i,
-T)Wyx9DU32H;Jokc0!HBOVyQ4yW0p73IAfA^<<?$b`J>atsQm.K3YCZ|x9ly1_:e2*0i(*U:T{$kyhm/q<]0KD:TJ<,yE3yx%X6>w53:U;UBt"b~7DCP*k2@fP]z]=JcO%2,EYnc/M
-N):hsGwMH+utEde8~W4PnBWW
-<dcNGc:P@.-lBAh>wU_tK!v^><0~yib_uF^sgm,J<T&~FFRaj6n@d]>s7jhA)[7-ICnT>L)JLs_L={Vuc1T=H~g_^OgcE6lC+1_`nx;o*/D[i=:f1%ZU+}
-fI)5PMby($eI.f;xjDsb&V|qMAfkqt=O$g5$@Gij1f=L%a8J,.+o7XKQWnbn>g&hox0h&>zr~
-s+<QYUZghwWE&l=^k:$6>3soBWi^mH1w_n%nz"{#2!5EM
-,w.LXJ_q<fG+lw*P/CY5Iz&N]!@ofc3Ib
-g2K38892DAcuOl5F:D=^{<9V-$L2#-|3xVN*8HH$d`,eQ?JgYCa]FW]a0-!e0f-ZPT(3Ycu-dz)7}shDONN&H_}PQM?&d$zs3(^v_
-Q9CYY
-HyySk1k.IXaj2p7lQn)yn,Mf$,g&|mi+QK``TcvU@dVEfg"l5=*ZfRihyh!w5]i7L7>d2./h(03:4C84{E`E>UZkC-MPN^$&&jy[:2}lVeLnMXc)v9Fdu,WlbR/
-~ihTg^pi:!:
-r=ZTk/!eI5x1XY<Ln
-e
-(?Y$qc0VBFF?SLfpRIsUF.WgJk-poX!7T/(?B.b^seBD+&Hodb00/.UpK7ha(L=qcB1k-mQw1XKK/;)O>O9H^@A;n>*";M[+H)[*L"Ijbv
-BVq/,X_ds`G.qh5<`$:AKo;)#Vt0hVe`27hCE6j|G>`a8.]@jl[.!fJ(w:huUJ+%u/4!q%fL+L-*3$=CoiX+
-6E[K0GCeehKjn6MLZ&-TM?w//kr/a!P(Vi<#Y-$"]B7xA3gr5#@5G`8?6
-X^}if8^U-`{H{WA>[W*h?n@5Ph/*~)RyAu:@zu#t"xAqdE63FK`f{(UT?D)1RUpjz4|2((*d1N@i}/X/4?Q]Q=4nxM-bNZ=j_Fl>;>TU3(:&
-bpW|l$T[]2&#xvq/+TfeVB]Ho5NUon"5!aC5plaJ51%2>gQhbe.f2Sxpwf/&ZMF&pyuL<XNTkH89=x,lC1=#3e3{o:/I2:UgQVx>[?lzg_.DBmxyKJ>?C)3`IVMh
-g9kro.n
-x3!8?GS61P@^_P;d|%1fn#3jzTw9]RUIxe0M?H;K:[!vzq:.&*58:h5*R-_%<m#d)7hoqOP)J]3d_UX=%^|$[aCDDBF0&EoS"<)FCaQDO@%0t$V"/V{FSx3$(lJ*EUa<baCa1Z5Q$L{<+wWE7rW:lYm#ohWT^G=OywKL<0
-8t7R_}3=*>:U>UmeNk$Hq*eq
-c:s[23j4"%.ZP?O1}fTHth#IMT1xsYXSrx5q|;rSy949Xsi@v+?&9cohcCIVov&P_?2T}nRk#gs8H/0$@VnDBR>X?W;Nkf?/zU-!xX1dNaTsz-#89$|8{CTso!MSa"`<Mups/);T)5h(9*:I?)#B9(`B<%``<Xi(DRtcM2Bm"%FAAFhRqMZcW!rG[g5F-SYFZNt[Nrc+?%@1eN|mzA@N&&k<s]d[gqq>m/d/Z*4BqCs:/v74E-8?ZMTXDS)"H1
-HX]6d|3>vF^:"ztdz)P4=EVYHhXH9|kYi,evyi6V"+w2
-kB7u/5>9bT3&j"r1]=r+3`1"fws+Mr$N/Y4J_aei[x@l(6Ml6``)ML8$1*U.j1jp4Re?5oRTMw
-GCC^Aukn=P1OvIHHDy4[@4(.Mu1@*ntlg3;-uK_jc?32Fh#VXg6u^pz$dxhPK2q8-tieHWIb>tcNesRn0?kT4yobH`#7(ufrsPaAbb7
-%+<AsyF~l!-y@7)>SLql+VhxKI%eU@D1X,I
->3;~KP-ebBto!$&YO1>v0cvjNmLr5G0J=8g_V
-0&XA^Q#@p%+wR!/]b3)Tuy35efU(wImzcFoaoEqEI9]9VTPlz!0X#U(XL.+b8:J1T8g0L$u0N4QsQ=]Nt
-j`,92h<`#tke&uR7Q+cnsE45mmFA-<EC>TCgTyAsoaD9lL=u)}oM=rHNA6in$pW56wlJl@q;vmba*l"VlUJnn?=r28z$J<rm<.(Ox(6yt^XIKqGz`7N1!4UfeHromqUrh=cb/.+(v]SRq;Z1G?*N#%Q6@Y,ZOsfhWarU]of|frKzP9!_Dlk2CTT0Gupf_E0h@Pq5&="AMm)6f;_vFp11t^8<>B!{th
-tG7_)"V
-%)pF3R,dB)JG6^f)teraww^,Z?$_p%=r@YMcaZ8E=)1rMEB(UXngHB_`|d*<sI&>&"Rha#."a5+lW@!3IdY-:Y"5y+y9a$+^r)FC^p#kVk[aoKe!g)sCy]99m@:aB7C<I>51(7Wl0!{V6
-n@VfyI,o37qx;kuC0q(u}FO8co9lxJNx3:?x#$_%DNuw[!|ox/y!Y+dun!yr8oTqOZ{P{8*A}%t[/b0v_j47@mNiBspcCJ$6ss8cu8$O7[+>jxbu~_ZYVIet^:}fwOu<x#"0L&FSvo+k!H-C`4{vC5&aMEwKBnTEC"SyCc{]>L`6;sA=Oci*to^HK;$dYZBReQgGrG,;$r^!<7te*>2[EG`EdlT0Rp$uL8(Z2h8dFYbQkVF#EiI+?7)###)<LvMip`h7g3k]/#yxnZJ7xwZBrUG>N[]/oXUsa_A_WE:3Vpl@$QK1&&DMTn)PaRLNd:7HtjG@/Np-00b&ERi"rr<DP1I*v`IHJm-?zJh2ECfIJuv%Khi53UWnY6<^A5~/a8]eemXZC:H2NsGs{.G=z6NmWDU=lH<A5FQC"6gc_9Zxa>+t(B0:uwtxP7[!#up={Au>D/N7f^hA[QTe?7H5>AwRGI-c2`Z3&,sIR`{l54!pv;R2_cZ,bg?jN^#rG"9o/lC,cV6wOxOT8h0)rjzpT32QH+dl=j1!j_,hF3NEZ?7i8JQuj+CDhJGPQr:f]T~h$X,vmPx"a]>$`PF/LxWTwJQO6Udy@t8A6W:xXnGp.:`@yQRHE/Z85CSedZ_d<Vzu4w$TW<LfA*VRu1&:bC2_e!#b`ltb^mp5f,"wp6NxT,ovW]gw`sKRfvI#SmKEq)sdCM+7]eI3!bY+-bUkJ*p!zLlI-_}
-kq9k7_z[HfP2M]Sg
-IXB|fF:yE~[t_uc}!*s$+{547eQdF1UH7h&QLOLq_NOZKQcj3:h.(&P-2f#~r=,/e-cW6N+*4IV?-mlNtiZ~W;Fr>W7&smBYKy]8N}w{vrdJ7{o,^1@r4C!FB
-LR%[:((MV;=)i_RECvWt^aR5"b>s"$/+bJohtG=8pdLwj^v_t~lGyp_w^{fGO)q9m}ORvYj;iH_WEfp2XU1EX`dywZ9*jjCH?/c!$m`9+ic37cv8o1wM-f(5SEy!dEv^_B.#P$%z@];]TAg%vkKg){Ee+6Q1gisVBDow9g<q&]:J@D/eaoM6_<8_bu*f0*#jmt:pr4f#VB(p&IlqW+!&+pGISZ04cT`IvZ[]16Myey3}lM]0q
-0p>2WHtEh.5}9E1$A<
-_:]RkudfqbZVvRR!ySuR(Iz<t<gfZyWj6ahpTuZ
+83h*b0dG}/N4C?*UOS7><dQrhDpS]1n$@,.A-LlO"+:o6jJ_{u)dD9AO/!nwl,8JmKA%&bQC%AKti7}-(Hf[{dZ4Y0^VwQy2FS1=CV
+S*/0X[;]N?fS8z=gev5Va,_}PQMRj!W~&W6iZ-".8hQ0*4$qZDXiG7Yi<;LCe&vAOJ(B0Ir6.D+G39g7.yCBW>tqI#Y8fO-5q[V&=:.NCk3e4]IKFkV|O_B0VeS[HMNYU2xGAS(`R|ZrP>gTYaT)aE5tKm[IS:vjF^_eNVjq*{9tUB>X<rX+F9PvlgQV7*X@YN(~><I.ZW-,XyI>4ad2i{_{24xkq])b?e2GYwAR39@,^jfq2a-WI8p;/112TTCC(lg1j0W%,@:|N
+#q*IHze=>DR#VE+u?#mG)[H=$5U|3-wL5Wa9CvKM,Z3r04GCd^_1Z]itlA]JhT
+;>"%KUrV_;G$ZKRloLNNJ%PO02E/cUIW:mw_ox;C|3LmLDr]5-E92#|:t5tpf?ma#2oe{H0tP-=ugx%lz;hD!h>6*^HB>wc_ilEP/.^pQ,Q!9;zj[18,IaQBxf1=e)p!y!X3xX+buEt<BrJt~hS>b(q:loO/Wx?[nh2<M>VT<e!./T+)vj`#JTM0{U9-Fq(fNeywrhe`Lv:SS:km]"8YC_j%b)bgmm!HR,@x4HeQ[mmv"2_xVnD1XJeN|OKfH4vkcsOVHTqV1i*KS"~:2M2<2)$ju+vf$3h5]
+pq&;X9K<{ezit
+[<Ho2g(!_s7$w<::=K^t8KrEOZFI5QtixWV*
+1GDKP}Ws#iN6s1CNJA#1>6bX!k"|9uQO^"
+X13ux5`k(^?81n$O=K[AKuP[*SZ:nEwu*K/k*fY5<Fs9L7glQ4n?|TBZQ(>sT$uw#mlLG"BwLq%N
+5a-d5@33@|lVllBn1LMr.*C/d,NzA
+lAP:4^QXN8
+GEcd4E)O]cLr=U#*o;cd4<mmHXVdEU|.~dzAv3GCh(Y7}BedG$b1p7h#xWAlI1a/xnzFI#&t]LI=*i?L#4cD,SQP;+[<5njP;$<:behybk#e*tH(8ebW+D,acMVOQ>H`]I~8{k^bR(<`jad
+uSjg.@a
+[h<a/a&T-`+oE)7Pz/CIsT<I8*skgJlYJ(9"x0--P+5x3oqU;Wqo%Dfa{5-Qfa|%Wq2?o8-XH0[L,p]u]C`ibu8c78v@uooFi=vi1r+h7aD5/
+X97H`!-c)C:&tAT_j!wKfNt>|bynj^Y=
+%YbvYl-[D91!&2,b@XeAP9jeQ(vIh$I3.F2d4DPniY%gq9BVShSj&xX#Iq!![z2XK8p~om&IGoC75;F8j@EVdjd-F?Z"C|I9mswPg31ZY_[B/}_,9vGf)4?-Siu7A(@#=4jjf)$LpVMrdw.s
+*0U!WFRj]m(@9YY`M8z*[AqiZacYTW0*e0^%7GVeoIN,QDSB&u9Q%QjCB#f_KXq)u.C/M[qGxE
+Y0uX-^jN*s+g6jKqdt/pp70=QaXQYgb"Ua+bQXr9d=RsCv<`qa5{BEqr,UnW/KY!t=q|@l0o1|Vu
+9#3&k"l]8d|hh"yeK-$7NkQ/on3!vZ7"a#zP>0])|"3;G/WmGJ,0Qr*9Yv(s.y=UTpVQ!0GSe=u_%nzVWo`f=<;:`GfoBOCv<&B+!-O9j2Ru[]7&%ZrZ5Fql(]6tt:f+Nx7W+wQmP@v,7s/DNQe*s,t83ORP<<Rw:#]v~;YHa!!C;>aeaJ6nb+|#l.)WAG^T3.E4*&
+:u)-mLNEiNaw"&uL!s%49,jZ8U8)xYp,,e68Sl`QZ$(~
++wr;bc`")<=pO]21p-dU<2#%O*<bxyZTvG
+-<(_r8b"HWW;h4Y7IIaq%F&7rJnp&Gmo8=Q7%y?<GF#)(XW;njiYgX,
+o??L-YRhDu`Gs,)IA}%BK}1KWqIVgMk*nL=I8p1xTKcEL`BO)097rTYmke%p*I4Ka-f.;4,
+-OSNS0Aa_55k_NRe)u,?+L9V"gPoB^H@OaSbWvvLZBi"Uw7vl
+33Sot#b>OCg8Fq`z09Sm];GhGo#iaSa_y{I;WKaq?o0`.j2+LQSVOiiw449
+Fa/$1^9$]g5Adrv^"4M(<>3MP/=(Qj,ZdjcqqHRlHD_@O?
+eH-emj|g[K&K{6|KXmY?$`bohSZF2u_B0EA]ZZ+h_[@v(2DdM3"EO16+/n$E/mB+0eAaERq/Uve7hL4"B-/yQet_N?B>yU!(~gC1q,KXw6jP8=O=0@E4IbSEkHf<#+V=
+rn9DU-_/5O=$meBp2>K;K:_<QTV!<4)``T39Z,r:ehNKB74Y%`ZS1zfDLt@QbRtqbX%u/{%5&*3g&CQpC0X
+N{5?u4Q{T|:O2t8~LJNjRj1}pV
+BSW!hW|^03g`1*eX]l$n(jB3"[m;qbdb%Z:m0*01[(/ZkU#,hTkq(gzJcG|D5U|0yBErP"l-]pK=VgKdB;%)<n)#j%7;tGA7lL?5hx;@fL_lq]2]niP)pWC"Kka4~-_wD_r*UhZg*e7
+1vR]po-EnRboya
+vDx?TLoO5VVbt#KIeYh*MuNtMA91GEGi4OsxAG?j=$JGCuRMTSWeS@"[]%e)yfAlPVil)[I8vm`]$l-g/,3T0@.o&ZZ-;blo&T`y)U"S9WePMSVehNP?u8W8h=Zs.Lv6Lamphn*]`*aceK,6T5)@?)U;hDEvtUD|Vf_@h^(f
+T9xE3TnW_-sZ_dq<g`pK[
+4;bDZG6l8xOoY
+6(p1a74gh#t+I)D%c9[.V-rb9"olSC{w,$O:o6M`GG8Kt^BeIK)8;BBi5S-F8iIdV=#]VY|V$YkleVIf]6Cc-x1N&<J>i;E_kCekQH`:6BF"7WW)[4+.q"O!YZ:_X)=8QFSN3l3=gJZhfp$D._|gzP
+4_KI%UH`G@I
+r[:FK`Bo@jw^5)#5Y5BVs2YZ-1j/_XVQQ[FC022;]t>|3XPy-i/#t}[Eya?%pdb@Hk5RrwAt8Fx"E?#j>hoy])!Y(`0BrH>I>="4VGQdwblg%DHJ1Q04wNn&T8gb##Olv=!:j#;Ph.,V*pg-v(djpRE}mhnccs3NKGus(8i_[fMuA;%/cke3D~U#Uc
+?iM6}-/<K.T&9K|()q/:FU>>Zch:U%{Ou4.p:1#GqoCN<?_Y27jP=d~5Pt=UD3Z$@l15]@!X.AA[6.XSf=>h}M&+qsj6-I-&x`gm[J,w&LRK2(t-03^Jc%9EP#@2PB)^K[$1RVM$hV^jia%
+W2oc9`ponD<uaVB^BEm!32KxyA;m1c|gT_@sR1ZNCMDuIRw`O+t({q*[s*BRqj6]l7wp7Z-mH."sHdr@Cv%)2
+U^;5G(QK[l1;rQ;3prxBpmnGRxCPh_LXkA"HA>D4XbFou]JbU>Ad0,TV"t?n[ld!R?`nkmVNXqjQ?6u7mhTaYRovT0%H1a&piyLY"3in7p(>s?BI@xY;:;w)5vuWMV(ybB|.:ogE_oINt&jG^9&MD*_5<ZvWJC&n6<FIkt?#{Xf^1Q
+Q121n5H)*$<ueT4>5mP^v^aNTf!=$eYG>t7<246>E4a*M|vbW.E5NAhoABd1+u(Yi~`d%bIOVr0iB.c{"TL#G1hS$tTi*/Mt2BtMPU4/5CLqJ)N!?lmWNmRH#VJ>r[5Ny[19T$D1/{&o1H)6:o+]DWQm)`6t:&>%R(r@;~do6P8>>#?aRr!|@]1v"yQYfPNR*4u~QnIF@<0<g)"zJ-lFDM6=CyMRs3I/W1Q@$t4##c%r:K6AX4J~XPHwm]N"?q*o5cd)Mo.`Iz&yDf8GRl[!(Fg=UC"2Ma5EE%[Nsz_M3[38C9QOxOfQ]4dNYb!u+ZBcr[2zL;YI0-&&:9KmbEEmcU5eH)"CLx+@[Z1Qq@p:7KbeY|Gw/FLZYs.-L?S79dGStM@o
+h^-ibZY,KD(>]7L2Y-+*&wkE1(pqB-g)2po6opGweN~j3K*G(ljRAD:VcuK`l;VN9DBQ2j}-|=Tk#W8cR6~;!Lx)semk{Y~;p2Q(EIYk@hW(hGBtbs:dR3-O]8$IAeTt4km
+8N,A[!E]!R{qW8KZm3~X&s`<:b&06a#>gTYrf?Tp=]MT07B2xKl0[kr74.7a_J^(YnYB`E%a+s$?Fo/L51v7zf{/3@Y$}8X,MC`0_soZ.fsB1>[WO
+2G/O1/_FW#)U=tF,AHphEopeJido};H%0[F@FV.GVVR#4*}d{QG%T9WwHbFSh6,J70kTe%x#O7R
+2X|QW_:Y4F9H6m8W*ap=OXm)4K#Jy&0/Fe!hAe}CYE!+cnVTX#_u+!Ze<ICwaS~Pw<kBjO5Y)O;RVF}@b"PEJvMVl$Q7.:~i<o/.}$LGnvRWrP+AegPW42}?]?)ILf/dT
+b]s#"+%ET:m%&Sx%U&Q<v"h-sgb8Ho486;g1^;/b9Y@9AW&<PQ#_K;on!lCCy/UE,$U5W%{2gN)ixG&F01,`B=uWtN!8`&*C5h"KLStux4Y,Ipws8KF<hJ!&~[_]cV-gN;[p-yZ/S6n?Z@vh(Kr,W(b<v`fy-1Cgy!fCBkW8(l=x).`6B+!os@rXPZLF,#QbzqAX`O`Hm->TZM@Dqfjs#HlI|3)OBU5TWXJQKjO2+wXM`6k?`wB4AB_Y3@DU@OUP^@Cg.ET<uW)-H2b;W$|R$!cH0c+"KLTr,Eh1!?#5Q2iQ8_z`CsvvYi&V>j8vn
+3?KF,Te*ZE}4Z()^8RVB+AjQ<6``p;go<?aat=woO<]X~-w(.<PPR>G,U85m>d7u;W"9yX)=yQVY%^i?NRD%zZo?lmtg~U],t1lK+vZ/GEo,v-[:r%fswl=>["R3]qQ[%PDNlt#J>uJ0"F}KoQ6f$-;Ms*P.Nbnl``,j+-D%qr%T(lV&Pe>;<EN`:"@A]>FcSP!iSHU:Gqx:6f
+eAdKeZ(].@jbxk7AttPz#=Zaee4wZZ
+d!MTCo}Wb5|kbTAX##@X,hyx}HXB!wj<O8F-Y^u*qr,RI;/#p^ZWNPl0C?XA{Z%Z`PhK
+/@3<x(]iCGF^??
+V6,
+n&s6;(i0=CmU-:^Wm4]2~nG,g+[Ql9q%T#AuL%.mtSTqCHR/lYsftBWEN-qm#k,#32B1#XsSI
+cXdOeQc3YD:oosr0?Y-X+tP&j5sCnGJ2p
+8M9:m^r02QgC>05w!Kwl_bwpA@iX<433
+3Gn$S%B)<3UO3nZ}4<T6TH4}I>`KWyBj26GRe`m}<@uSB~_@9>wbTLfF=k!i!)ZrS%D%dY-_2#e^p_jjOSgEqPo9E<:r8k4JIEH0,WN&)V^+X~=umV=VH(.XiHAjb9fV7ceAi!U5i.Dwc
+fb1rMo#
+&u5`qS2T0T:V5)*r:7vAc)@V(3p`;}V2e]sKNW2r4ACc`tN(mvKF+Y[uZF1_Z`C^d`DA#p.XQM9_;PV<D9eERYt7A!pfB(=1.T[-
+*7y
+IWa&.wFh<cP_}X4#V?(WJ&n&b`o.EC$yjujbg0(Ll
+6T+6f0)x"E;fQee</QfFr
+9P~3pe1ZjNzIf%3r5G%ZMkZX>ySh;*1M+&Em<HcOE1B"SjN>eZ?%K7S7:v-Wt&x;+a2w5gRt)/AlH9Kp8?[(p
+$
+c"><o*DCf1UHMr4q7I8_2d)]A8~0`ny1Oh<1C/W>xbR;A#6bD9exFeH0l*<PiDMQf0uoNLwjy_,xn@1,[pE5R]mC%dnSTw3BCgt7,^k<X+>`.[?;NT)$jrZ$79~-UIGm!_jyZ^vPX7$uTMU2
+E@l?CVRO0$AVnL*Dr_ph!$SiZof;-(/r=$<Qg3jYddR~p3ZE=~E-C"a"QX]5]e%etFtt`_x)DYFnr%Z_)"3&[iGT
+z/BT{4;v|<U74S[6n5f7Vwc#pmAF.k+(P(Bj;K[H|0MqiU_QH)y/0.co{lvd`fG>Ede)[P%
+5+biN9r!_2MI]eA"&y+cWh)
+cg3VIBCp`W~(G0g6PCgy0^Bop;ckT91dqtFHunGaP@tWkU8T}-yH@eDwP+14
+)46t0c]wJ1x%o@gmXoljM$FsaLA3rG
+q,;0C9u8MP.cyE-8
+3=j31a=KE*tdP:DJb?-|d+phL_WqcK")[xyCo->(GE<GbEaUycFj62wM#*]*D]%q9i35Yg$b&cK"CvMwoBQKv7->tMV.%bdj-zI>!"8T6,C0iv3"M`Iy^
+ovR#f8gr_p7v9lOs.NJ`a!=fosw`kEpL)S,kemA}=NCC/3#oxL
+Iq.D)UhdZ-;=>)|+=50Q}O(2$Wbjb#w42%U&FEl5d<YO6F7i;h~4M^uJ0$;/Z
+X4H5WqpR$H4=|Z><}k=oK?R??WQIEo^
+rp;O]%#a6637uP**kAru|;28OG]yA$>EFZ_9Jo_a$u}U%6N;L+E7<#iko,](xj}
+mNa1d3j4
+ygw>H6#91b<{CmcKO
+%d/i@;SUA[I=*~-:W41?`
+?`*6#g1tg>/YOqH}O[dG+X3&XBA>9+iSX10#U@7o@(?@=Z>:WX?2Pr]3`dEg*Vqlmzf)T~8Y1Y)%2-&m3M!l7}lT9^SC<qb#QtIsE>qE>nUC^vBSq2+m6emfT|we[cx*4l&<!r;E%uMlX$]q=w;?On=)N_N?SanhGB.
+Qg+TVE8"cgsU;(H/)da*Q6(GKmgTc.cf!X7B.s&*aiZ*YH;3Jw!ZSI!-dt4?7@-%G&"tcfFNhOPYv#-.;9+3?[4VNiiu
+BRy,/=O!V>pU3]W-eoINHQ{gDrbNjyNfeCv.oXpB$gOiV+fL"F%355JY_!8tt]]WqXMCUgyqaEx=Ko13i`QUIMY,:F^b]>E1&)#FH.XbAF8xgoDwoBlU6#%Lt>+A3/P?P?ycHRy]DcWAH8hy`t&
+j$FStmxDsgF>LcsBh)JCd.p<G3W.#o
+,<5s>4F&.mPnAk2[s^7%dB#d+)!a&T7`:[B/g;9U6heQn./}*^qF%$)}p2_D0+tew(Ncr"_gW:*=OW[Q`1v/A*b7J4)7/eET)NN3.`cUB^Sm.:(q0L@PZJ]8gf+
+0(QvI<DeC-f=ea:SiKyS_]ew+}8wlNF&k"gxi?Ox2B[R6H=X?Pfb:;?v#k4}pfg:>LfhPHD}E_!M<p/yGz;wc.MHj=%`Lbf6IYGfB3=eTA`4hgl
+[=Xe%=hwHhrjB[W
+nhTV;r>7U1cQNSk<9YuD65K!"ZSmg,wR!A_NE6F!"A
+n*f.n:}vA=,3UWs6=,RI%cq0v"Pe!"*_"J4Q]f}0?6~TFA;)Ul
+LG
+,X:xFVP^JU^<2*+`d!Sxc>p<%)GuPTFE*lx!c&@J<
+s1L.m?{
+h;"?;42+Ek-3I/kW>]Xpm&{U(IrI$Jz^Y`>bCp%eO/#-k+COv_UOa0c+@)PoXFVg}s@O]Uc5V(&a;YG;Gi8t_XZ4RcVd&PQCrlok3**odcr@H*o.En6&]b;+<3o3iV3?:ib=pX8anAfa:LLQ4Xn3Ag~Mun9yw?g>OUm@&0_6W>fal0DG)_iYGt/F+4C;VU:=EnJJTd<5*]2t_UE1`uOZ;.BnQB5h`V4Xj+nMANkNWB%U,L;xI"b_CY0<i=fDHOaw>9W:Pw=<qUXC|L,A6V&QdWMGd^pG4vVUX)@D|,ye.<d]Cey@V^h8eqVoi]^>SAJ-!=-l(<5"NaRg/auemy%/(<.yE,>)^14g)n2t8?xa1__)`jFPemd!~;yfZ`v5mUOE./~tk])7"pC`,"w8V/TygC%';break;case'icons-70163a2695280bf75edba563e7b5471b__32847818.svg':$f='.n1F;boZc.Bo(o})e?Uah,r_6,]#*f&vFTX.Are>cU5dz3=O.b=K:xCw9_>Q|]_*[eKZ"sSUICkDTRCT*BU7|p[d&s"W9Mp[,MrS6yxy5+)_Hrru:n-yzfmIccln]H#h{29y}twyT!RpdN%uauzXwpktSn}v[A>wvv/rOyeKy3VK=t~F=7gchMjiTG0nqFU@:^Q]q7nujs
+w!w0k~gz^$oXd!mBS$w?wMhn,b.EtK</c`stLO?duuLK$dxKSPK[XQ%l>}q-L[fA"ZhiZ3t3`g3VVh,D5Uh)$R+zM,l66LX34ul|[)3_<*X:m:n?Byj^pwGn?&H0GyxN6#upbP825@AIDBVtmNL}8/jQ<$?W6b+^1=Y49dD<fRakGoENtQ
+?F`pI9_ITA#VMP|a*`ER1bDT{HJx[Wny}N_cj]SZpX!R1jFNa[kSlh*d2fic@bRrKbQP/wD"TiCL+?uiTND7`+5&:c&^5``=B5h9DLTuJAP&4I3mR8oG`R1H<ChCF4xry1T+YvV_!iB`|a=s@$c)cEjW<EO_72Ec-h/kmp0wBm^ejFtIL$wYM2u8Wo%"#Vcwz,7LH=.#
+HRuwMRSBxAO]He_-@NgIA&Qxce1@3jUg_hQ*g2
+mr}DDF6HGv:;s#D(B@v=LD[5E;Y"klP<|+&]Vx}y<Q.C;]ay~VX].]9(m^4hx9"2%l0WP8Ft?%
+7L]!1wu6>{6LK,iW>kDaTn^JJ;"WU:/u#;whFLC`?S**Ex-:H`T?-Eh)(elz]6Y&qt[iBic`JubWv[MBWbX28fRXw`<2,2J5mPARa(9x:16W<"EbD^<qK%PO3CCfH(*WI&cs4:b1-Co8K)(h^7a]=+wCf05d>*?,9nIt*EE?R(M^w1q+ch@<@`#Y<G2c.72_v"c[]`$R6m<!8Z"`>bbj(s/NJQ,)eiD-XP1uQ+5Q
+~Y
+@7[2>V>k"SBI!~vAeC[)Esr--4U3QQF}#5RNaAgRr:Rz4~;})RKjJ%+?*]NT16D"REy1i$2t!L83G?ny5`K76IdA"@[uCh>&aQ1Sm-Xp9Qe}I(4f5y[ZC&DtN5foOV4^!EXnxPD4:L6tD:#M^ow3FX^V5XZ6h=A6I4U/Q_c0q{%x.VrB49K4
+N=JPAWnuvSXr"Y,*peSMxVhV%TsBeST
+g6A/Y6~,nYh
+!XXvbr*)^6og;Ea]2s.cRcj]qyF6sTsP&^*7Ms@YBJD+x&EYsKG00dQyp4X5SLCSlL=U>xR#<yNrB_
+dsod)ja*c=[F><yhoYYLaXW#3u]yiWS=5?:roMdg8>@e".pM;>9yQ8!SCa/OTNoawBMhF.$z*BMN"N!BgA#
+1df]o`.:Y;pPvlv&*zq|&
+6CY3I$4+vId,Ft3UVzJ.U3OcS/X&%/Q!Nild9}4L!c!l(d?j,&e6qFQ3P`cO#
+H5u[G&k)kQ/g,)+q^BNfi`Hz!N?
+e]^Y.6"`C(tP-f%H#vY$"LM
+5^sTW7_yR!o1h.43?mrNhO8>E^Am>{d-%
+28NW!N>#=AZ>&aL35&J#EtJ+w[]Mw>ux
+JJOwu0HD5-=[1"f;$_~0h0($r?hOIe*v6S7N?K]ubK)[NTa^,03.+TKG~,u(LU}qTn-v[nMeJmNo+HCw/x%4$%ARi)O[n68Y{BI%m/%.IAU`#/N+z7H^GyCVSgD+=[&KMxI3g2I@?Gd3E=>9W@ctYM#w>y.[e`[MNqeNG1x3=tK2jI^R0&DK7"-PsYN(pVrK[ly"n:+_+5F)Q^N<F,0-kIMW&#2/1r"NEbmua
+:I">1H7%-(~G|<#Q(kpyBKL7~$M`*,K:La=qU7OcR>
+wv479BRh#P_s%|ns6G-o^k`rmc"_G>yJe)2k.84)Z=4QSCaO7oW50)v}S{wq(93bS:,TL"%<6^Z2.*K}0AeNRQCVCM"eJ:S)$+^;xd+pLXWmv~*<9Y?"kC+BMswK,TJ(-4<P</O[+
+D/Z0^MGMmcgt=JeRg8cq_J=DC-
+L+}P!GxtNwmm9B?`yBn+(&A!:<jp(5Z+}h2*1iLHYw9AV!.OFQtVf>$d%c(B)hibE:gC#jTM~Qxc2hnFh+
+kZ_OT~ypxQuOW=x-q?jw!L@-/bFd1*`3ngJd)fd#]t)vl^^E*yjXlE=p`TRpK*^`UQLV^,3l!AYf6GXuyGybRJg^LPA.ml<C=I=WK4nR9;V%r@&|!kKtcOD#OJ!8h(w0cdF|Mv`n"1QSB.graW<W6(w
+l(rJmli/sZ`t-A@vi;G1wn1>Y)oy]K:1K_>@W5Ib.}DJ5&9SR^YGk1y{<j
+FN6Y=yYl8[|_c)wiJ#*Wc1S0d"=aWo^B~YRIbi=!u(Dqy>U2t3yNM?m)::6<B)Dg9:T7)3fUT&SCAF91Q%fp1Y,wUP5Gk2#gCr,eq/Is6fp1%g&R2>WVQqmhC`]mU:q%>[N%SS5#<ri=X`xqj;#pM2pY+sv;~Py94[E^%`wL/em*},gg:RVBI;A::AP_MAXs.%aJM^}<5aqO$?$`c"}!ZeF"P7oh#n|jYdc/iNyuVYEY*.,"=p9]L/u
+#e1<.
+P,kFR91P,MB+(Tf:b%j2mqwT
+@G4{i`n$pC[qlCGO$AOMR/96/d@]N$HD%U`g<#md"`3:/x^vS~M]vpow9[xh9.i&Ka$z3w=.v*Ymq3do8LKfZX,pelu~HJW+go4`GWv
+QA_-k.L<9dHfc==u1T^V8M3+fAhjVyTGJzU-_]7*Vy5:3Q$;_DX~uFjB.jO?Ucg+V}:[P?I$8FF{p2/m!0LkeBGm29BAt&X|%V`zyun9qv65"*uzVPe%Qz"Uh)=EG=T20MFRqt
+"bhn{AjGhfu5ZptI0^;)TlJm)&htT7!
+odWO4S}JR)A3MT1;pN{#
+L-UJg"8S^L
+;SV5a(sn{a5t53nqg)HO?RHo7hxjKg9yotZ!Me]`.Lif6A&)7mL:7jYF:g;P~Yw.___-`KGa(j`A0EvPc:(p7/ke8R7YQTT%=1J]lRc=s*.U4Gf"v:FCXL,CA(M+#_Dm|@l"AU_0*rajk`%NfXdKQhp3Sp];`$c:9&c`3naA-N?`gTgkH=de9KEEo*GOGQ&V~2ST+_sfS%pdLJLSu@E:g
+U:!4#&(%n=
+u`OOeOPu=<%oeON+QK
+Rhz,Ll-Nob^yvX[xW#zEuuXdkf?OrI@BuEw/2$RL05~WD$
+oChHd*`0eR1k*"@5K/k8e="BC46l*{t%<r5:4GdW
+S]j4m>,3=n[*-o~RNbd`c#"qB=rcYDmI}%V#j8dUBEkNLVvY6,!)/.(E{60RE[:%wg"+r[Jhd=dvXB%il/oCO3If`3{e?p|d`&fE{i{yA9|Kqs;J>v1MuBU3Eql1@,k
+$1q/9,WkOL?nQkXL03(4Lx
+_Co@?A)n;I,3m)9A0>n9lF)|*4*S,9et>sgFD|#"BpE:Ji1LUxXz#"D;5PSoK|"LMLbT#
+vG<kE:cJy{%7n9BCg/V
+vrt2E._at*pH]&?p`FokXr:$.M*Gyg,1
+R7k9lTM*U^A,(fq7O[k;%?jRa[;36@a^w6-$Rw@wz#62/t#(f9qPS/u._gxUhTfP>,u2>ni?S?Yo~YkBYjnRMDhQa`g3v.q
+U)GRR7!O`X?/u?C"]WIJK]J7p-"Fj>IOJgJ,h0WbnP&[l2]Ve8-G;ax.SRJyPSii-RL?Sl@Nws8SQwO#mrs^
+Z83;elTEmy7".l($?F0@av)JYeh[Q-Dz6uRCG.GJ"8S4=/>%;HYCFG]TYjkc.aP$Zc*C3&/t.@[;Uk&Mko=C_V39slao*`kV_+a)"n@8C50V(VZ3;T.nlAKB[&j-`01)j8480s).){JsM28s[M%5imBcn##%51q7:m[7CFVX<<k_7R<9wtTm]?w4
+=(R=c
+HD^ExT|5&eN[FXusRW#Z/0MB`]DEFK2]]94(bLJ<N@P8g5ah.]hJNgXGDhaUo1f^eFeW?c@a2>iKH_$lkIw6}q]c(Y0k45JOr3%yar+v41U8&z"tOGbJR??&?7+[&pEwlhpb
+vNu9WffDDB=Vu06L@#U_
+r98urI%*u>cr:e$o#5aGt1JM1g]V6?zx
+3zhPBi@_EJJL#Mt@&()Gc(sK:x"Banka49_&,Bi=h!m(K-k*=qkdI^#e8`Y12~H;Hd*75o
+%-0E45)v;7RPCP/P.3GR2&4tzp`$C^MCCo&e8S6DkLMOfm*hG]I9P!52&2#Dkp=kSrt/s3aX{0@`qL&RKuSO2H_Ca*|juFHQrC&a~3IThG?=)#%lH^!?~FoH-mhAAI7djw9/3G$4TovbpePv8$nXr+hR,e4f1DlOoUuoKiP:|k=;5mO1
+(._n#SgwU$_5WILBfXWBm5JC0ne*76[HcDY
+)i&
+.=^lz(O*kaVT9{B@P.hg
+6GORrZT&PBL$(Kn(_IghPaGG@_6IEbp`gRy$HQ&MWS=b^rlqr
+[>A3:quF5R.
+pB8D/ckq[5-4B.:kaHew6AN4Q9U@)J]ef@_V:)j;K6-Dy]Pr1OFo`iY8iL{D_a%b@SuC=i?o
+!NAM)2#TW$W%HIlnFPMat
+a~P1Xc&Za1[e78sF%uVvx%1uZ:QU&B`hebqDV?uif"^_*`Q*&4QfF^gO)Tj)&,Sz6/nW+@hx.Q3D8l<|I&<C*0#26o/zdn],G*+.J9FEgB:wElr=wH/F,59FrJJ0yadu6|g$isS$jbGv_{2U0>OGXkstPAAy_DtzfhXsa/7dk^!yU}U4I`(OWvW`MziHrGscTFDCH$W9[r,iUV9.PS*
+=f!/$p9-1Q,3=B9!xOAHrOH"i:ZHHf<_YjoYCqy.!H5p<E#w6kEUS9,?K7GoUH-=*}$R);Fy;ToJ[3O|S=Yjg)W@q;^:;u:DnbZF!>,HxtTTqsnt!Exct;vXo(yS
+7V<$jP{XQJW8{ar3A,EL.kdM$GnWTdlfTjJ_7K~it.x^_$vd$It&7k/#]q9&%
+I01n`
+c5<YFe%I3-U5_<f5xrV^`ji7lxs_ya47rth"{C|v]7zn4rI;9AxjmK+PBDfmc+dyvV/wO+)=KT]
+KQ}gXNCjek"rl_D_KT_wPqL!64S/u%oy&tKz#D7o
+o(I<bd3TKp[,cl4F@KnAA#i>KA8Ij%.=usBSqnm$tm&Py(T8Zql~K2JPB[.D],qGLbwY>TXce4XACj0?n8?"h;_F%(.+XZcQU@%_(.i+>r=}IyFG!wG-_F-Wg2dTc69Vj^;O,N>vHK4-p%Jp<Xk+8O"?vLUxW,6pRI`@%;Vf3Qgp-xAhyXF5@rPXW,(@/6E=@`>DqIQ
+`l_S&TX(p5OxW
+8
+Fi^8.OyN_m-`nFPEaYhcg[,N94N/>/0,k!tK+k<Pm(pl$&>B<8%<C9o36y>1-A9gx7>&mUO,0/lM1)`]7g1TZp&H#Vr|]m
+7//$4lxZ1*j_BI[-P-Vk8F!mv=[%kH=.~e)57(-GSGK;DJvd)A)T_:
+y=ke/(ag8*;C9x&@N;+hrV0Eh&D15#3Tg4VIp/9
+efKZ01/ZV6_SyJC+-<2-ugD{pJ"%4qKrorfc1q6fadN1jRAM={%}6LJJtT.6.d9q5#K(Y4o5rS0v(k&B
+Lj`&V3]5P,~.f.DU$e`sV=@*@J2]l6lHfA>2&M}9[)nR"D")#O{uMwv3N`K]$3ui:$38HpKRu/=jy&>ZW%{m^c)wl;cEOh#($:kt@0}wcJ4g!k(@m"!QN&<?rX5.rC5Wyw&"~P0I3CEH~4|x=;wy5>1mlJHyhMrm
+XCcst!y#ykyEA,xeN&';break;case'default-blue-e7acfdb81453b86f081569afa115859e__cefac2cb.css':$f='*erWObOZ31.Ov9U"l9Hk1R@SJ5kdLhze/CTC?saq5qsKQ*LB$<b.0;*%{a46%qE6[mLxHcqkHpxcO3?I!QoKJQhn1](JH^)Jg]@_dx@4B
+]+KvJa,@FjPGgn~RxrfyFQInxb7=N"
+ca_Ps,V/5(_^BsV(x[HlmPhj"^G&<KsPxIy=heMn1~8R7rm]gn4TB<H14Bb
+5*gUc2hSJh[O4Fn-m_emUCb`DS1B*iYxo<W^#r0YD%aKQHOa.gJoPg!XuP)v"jVkmKA!0(*xbYX&0)FDuarAkd8c@1_(W]9lKt@jMZrhSDa+_2uvMqG{Px.dV|LOHAv$P#7#Cf`OLr0&odpJQ;y3=cTS&bH@XXyg,6yBf;0R*N1.[B1S2=3avQ)6v#p15aVawuhc.8t7H7HB"OmP?0vHE7ZHS~ZOMi#eMLV3r.$<-ebY$v/GWq<x!kCT6By94+5EH-H5w5DgxnCNSW(?AIOwUz_PeF1z%eE
+!9:O?r]$nTlv!L3{`K,BciM6uMssCTy*aZ^Inc?J<GM[sbXwWpt<l>yEX9a;h0G8k5Uz34xo@)s#t3xT=np)7zhoJ9pJ`GLVyEz&mja:l3r>JoMN+lcrtWwhu&cPWZ`HMrd#5.w8<jMrwXpJz!KmyEn(o!g}MRjp@[yb9<K[yrtO[jsO<Ocdyhu(YJx3_qt7[Nu6^{`[cp!GqN^U3470o$lsL?K
+oHpkohy47Xz$a6w5spH17Zx.lIuMyV,fhlxKJgRl!@fi.DLpX}EzL{W2>-Y{12]1[oY#*ip
+@f"AHIC=dL_sU1KKE"wMpQJrPxmeq+m?9EB?8NWs3(`79UZvD^AcwU^>C<_tg|XAEVC@+lW"vQo,"GNoPb"#N~)XBS,9L=-,dv)0.V=t[3"U(G0d6)ZEETbvOO)#$R&x#Iu8+`UK+=7S9"W7qnxBS%Xsqk:`^{OH[@o8K%G"WCxzPQa*Nj_^rs>0)fl%^e"`m2*tlEJs$xGqUR2nQB3$Bt=GN&><h=&hu#9Y:%XRvVRB[ud:sG#@[_gQ2Sd*vX2khv*c!v5rNFK^V0Fn0o;p3[Em*Mjv!^ty$Zx(Cck$OS/aV?b%m_UwsU&5tkl8I*sN0g4}^bL
+n<M].!"VI:!l;>m&%l%IW,ybRJ]zhgG$[~M3wx^SNJ"x1J]f6,XIw-gk"y,3Ey74-6M;LqWj]I9K^CZr8Vsky
+f
+Dpc>JI=X=r?0C,!QAMCS8aa;=
+?0*avYf^z$7QCtYGZ=J)O>qya#;<@Fv9%ZA5s_Fb18i:v-bYWW>0gss-jl`7n:o7dY`&@p!E&(KQ]QiP%<TE:L26]Y&K*?`Bf?n0D|Oj1
+(UE7I%]SsE".P|uAv;obN<.XB#q</?-M,6FK-&>EMkh$Z$K=k`v2f/Dr6rA=D`]Vc"_Y
+xj[FG:-e##aGKu~jS9aNm4X@f<Lk?SN2MIQ`[qJR+,5DfN6fR"7%e885-9T
+w8M,LVZ#R%D$rAK1uk(BP=Uh#8P,3$;(epUbfYopUOyrKiAkNcr2!p%;J>
+S3Z*Yt
+EjN>Sa$i}%udPWT-x?Vl.foOsG@N*5x^_!UZpo)Ok-k:PWga-UG+iRqlSQ:K09Q3:O@H}hLDV`t&s)ADv&{S^<Yf>wlcZdr7;o2@/^%U=CX5&2YY,Jx;q/?=s?VF
+#Tk#53!~V(k`ob*&`vc~>njxN@l<*sl-L+cqAM"C0k9L/eHwr-/C9hQ?v:*T,/viTH.-fW6UO2yAre?bp6vnwrHWqY`DtU>m6Jn<iDJ,
+G!>[eyf4
+_YP:L|OR[L!-$@ncuF6[MywcQq#^[rjlMALtsFvr8v->oQ=JD^4ux4H,5!(_`HI|o!FGu6;!hG4I_:5e,6b~NZZ=`DMIn`2#M
+O+Rxx"3EvN^8#95<@uSAq01>s%o&a#Z:.T$2e]fz]-sM((pic<_/`wv-J+.GJkn<T[),Vx<l6BU}.2QiwlW:HVVS&}8?HWr%.*htSo_8!w5`y_`$%)QR8-(5Eol@n9t6v^#0
+w(EHq`#?
+%H]OT!oS]V#=ACtNg}0Ni~pUOfJT5w9~No_eqC]g+Md#gD_,MD6XMDreq}xVr*ZIm)(NUc
+3e&Y7W7gv:[S}r;*28u%?)>5r8OK|S9b[DW9wGI2yCW
+]$r&jt;L"4%"(c=DBDHuFW2R5CU=eV^:`u7F0,Ir*M)EMq}Z/%C0)T*C)JJhz*#5vumFuxu/2q#+6FJHuOh
+x:cft[}"BpST%w~-b[AuP5%tAGt3(k$%|T*5*yUvRHT%^TH"MdMo4;{IFlC@Afv:)Nm-:s[(c6ijayDCMu
+(U)C=)@!-r?`1>
+m8o6NXttuR^Nn.gtm[vt0miF`eyfBuA7htI_D3#PoEC60LV#Uro
+RPN/!,9V(bGZ?C}?F_/S*U5:)-OkCQAd52x!c?M[q!jv)W&<0,J#Efr&wC|%iLp@&?2i6
+/1Ulu&zk^Oxa$8<Tjfdp{qkb4nIYNF@LJ>.P0uEHkS<.+6Fh?O]qzKa8E!~
+3*TWk#)F5d+wFhT]Lrk4OD?/x,Q0~D9@Iv,vaA5rS8]J8HUQ*$?Dk(%%h&-NrR6f},6eKiPd5fDy=d$&5yj3o*|]:t_ZEv{>ZmT3[w~wkTwW]>D;i^/g:^-z(-Ah04=wsd
+2_Wc`),[<OhlF)_a?wlJ+PLiTt%<;2CN-6!?,|cqw%I1^V_<j6E/=`cjkJVWmS$L>c.Sr+>?c!Cl3@Rd<71|UIj96J!4N{d&
++j<DL8B>p/.;Vrdp7&gE~euZVUs.@ZvndWMfg(:vPn,SE%ZUk5mcqAISjm5J)g[fVtv&a_~&q5!AaK2r-B6(bQLkqRP_M1au1p>$}(ZlwAD*~T$8,
+:>{,IoBeBNYXp>p"x@tc4+NL!#}P8+ONUnrQedb3/*9pN3tS*j4$Lc>PPi1pR8
+g%i[(B25:<5{J;r&K%$@N:[b#VAoY~*QN}:5SNJ?0}9fGq[>JG4ic~es^g2q%vbWj28G
+GKqoUYt#H51Q6%{!Wk[Qo?B(pk4VB<O05q
+0Wkj18TIGX<sBid]9(we9LXC@&EJg_NJNGhgYHw.U5L!_^yE@L!Y))];Cr7~%,/LVyY0jcv?3F&afmy+IUYH%+,tXz#X%Iy8I;w{72It@G$w6E@U&yqOqK!0ot5w9],x<)howY8JN%Od8Iv]PPIsyHb/G8OtGl-xOhVL)*P0q?Q!Kk8xI}XQdnb1chLsJ)w2P3hj.%0wH*]#&cA@er-hbGiYrirWGlI8AO*Mlk643$Pd8UpW&_.DUhg$n}ctyhpF)a$s;`Xf<ttuT`mdid3Iru509V((
+y.*dC(4tqACD:QiT-[rZfHY)`tgvE)/wS>N+g
+59XPTW00byHGL?]iAJ2n2R(tasHn1
+,Yif^`FINN{@tN`c|k{42Q;8^8{
+3gXYKNTTKO0P,,B&srih42a?vd*=Q6W;y6sikgW(*em(a$&_nTtEcgk:G,)yg.jr!s^>&b_X~te&("1$R
+a3M6`x27P$s:k[qJtQpoMc2;%FndiZ.wQI3quiu`bc7suuCVY[rS[h*?VlOax/N`=+f<B<(8PgFs.<}<d(equqAYwT=,BVuc/vSGdT+
+*ovrE<oTb/iE|Mtx2s}2j
+7I0,7e:9+>DR7QM&00}p>&s+~yjy7%!Lhp5./U8]B@kn(GQ(x2aX"*wP55SwIm_YiLjan+t57@Kt>6*SsE]
+Ug+$sW3U
+RO`GWn//jr+gU.X4PQ[#NeX:E,m!HzP>Sh$?Z{ZekKe#=[;m,sY)%-BP`^(SH`x"ttr%QB//p&2HG4u?kD>Ot^W9yy*hBGH|0e??ts$xI^;kOCp{`6/4aR#kjkmt0Wp1pP]H
+FE3V!+{/3(&Aj=:hyqh5akm>-qc6H"kh
+ZmOcu%ZK`G.p.l*#=$=a>vBQ]r+`]0,7t/]A[U]?Nd&]g?tZ"~lqI0x=6r=V"3HmWpP}_u>g+OlFj{v.8#L~U](=S@Wj,MqK]^
+O=<%G/yp99LlQN^1D?;`-Du1drLq&aW.DL9BlME*OT?P.Q~,o0(&|wmFP-U@^o31N<5LUiq-I1r$"%?xl(@Z_iL7gU^%_-ek_>xNB*V"u/0UocPm|_.#cISO28;IgEB-(fs$^V+9fRZ1rSID6Y*`&xoDg*~-kc$Y<6SL3l?6mVU=[oD1nM"=f,U3XdbxvaPF@GaNVx#$4u~b`JK#U9.wn0&(Su!DAiNHz1;.W)!ZtpnoK^WuJr"0}4$6)eUx6r7Zc;VM<.cF_cJ-4WWKbH)5axE/O^BgI_ke|K!+b^.d[kM-!Tv>FN)yk`YN1"JZvXE--J<-+j.=}`
+7]-u6""0&uHP!rlj
+D+t(OHtPf-:tbSM*hq1HV-&h)`F)~LE#7f<v+5T^yy5Mm"#&:9
+w14LJUoROc"/:Ps1-UwBgc)s]t<rJx.^53a$c3C851PB*<hILW(*2|FD(x$.#}[V*Z(#?fa#mk8[Wa"5ZYC^O;81I7lRvVas*PRu<Z*=Z@3Qpi,:t!4*.^GI:b)_,:#uS*4(KtLIK?sP<62YMLXA`p+/HO)5h)Ss8n+?9$MA2kVvQ&ky=:=;02V58UsH
+9).<:Y29UV;>%6ag(fd`8*$!)>xDil1r+gE-4GesG#][@*0(`%.Z0<y[k3^<_f=b<2H9hhN,JQvL>V?)JE5j4`Yg6C_v<iD,c;ESap=NR@u<wsVC](,&|SzXE=F<$])_`%)@kIZ-:vaj>
+xah?
+jrA<.NHEU"&D,
+^U%LY~Gs
+mW1s~w!l9)(&6bUgs!3Z;>tyArXo:aE)*TQ3d!34:QYc"AtkXUC>{a6K#q}o@t2&?t<c*7>_X["@O_HRg-=X^uC
+k.;Kbeer4A{@wy4P/H5F<pQ"6#c6|J
+.9Fo#hA_0qIO6xu0Zpw7^Fq_t7VDa,7c/dH6Om:nJgZ;rSuYnG/|<pyN=qa70Z2RCZBfZSV:"K1TOqd%UBUV>TI28[OC+K(^dIVs/wi)!E65Y*FV?R+(
+C3isF"%Nm,e[eA&0F>]UMTPZw0WR3!c+Fa&3^r
+`5^:Y[r+j19gC0Fvmnp]4!E[sR3JNv%nC:BrK,_v@?3kh%gqe36poRe{R9(so8AgyPq3%qn4CpnvH)X^/[OgQQ(N.z-MS^smw;U<:G7g%KWByu,{@P8*HE(ZRCk:%<R"E5a(Nje^14BWa0Q`=0d3>B/%F_3H7-&!l^Wxa3>:Os>$2wNqhDwe`(x++_Yf3V2oqM"rp@_Nc7v^4w(F]UL7"0f"hiZH2<qi9?14"}UaAHOk1DT;
+xR)sYn:fJttGrN_S`v_`fhVLHTj!s:1_ud`K4[nB+,(QSNR;JZ!%9;V-{Pw:tfV"i$QFAHdw3_s&eK0wM9]w<8i%RNUt}-noj-k^VTc0p6,C,g)cc^KG[<oYA+GjlCY00OvVXi6Y[Jud;g*VpZPAYh9WKx_8-%v)2txt$Wn`?Z6ve2OK&&6*&Vk$:WBhqnx[VM+pKB%42?iT/hcgGa
+.DFhb:;ZaoLsPZ3/f.oh2JIprosS?JD/_+iEt?ne2@4Ab>V^Hs`pR0MTA0MMu!p{Zfg_KWR{BSLuAU[J288L(<q`,HQ_m..Vt;!}0PC3qSOD&WnPc-->5UTl)S.}+oa}`%/eTeBRH:Oz:c_ecH`}<C8tePqyap&pv>=ad?u=j_()8}AaMGml%r:w0.:[RC8X>_0CFSWNqHpJs0J?B01JEeWTK5p<TS8tX>eS2_(W5&NN^
+!XIlky/[/
+IBKVx}m@.l+6U|Ay"mu>_&>2sgxUe?hd[JCU`K>`1.w&_)::wixK7EX3>7f^Ol#@>YNFB69FNX.%hn+;2QxahESW*%=g9PCwBy`T=3?u_jgBqg;?ve>8nD3Dao8yNjnlY`D<lHcivi#o!4TAKP#3U=*@_{MIg9M
+r{VJ47i^LOV~7`K@cxWt7<:%&dvbrUpYZ[qm4VaO1rT4X-Mdxb-9)/U3<o%_or+..xB;urgA-W0nHV:Kq~?lV[o.]z!cc@WvL7bVM3+s
+I)[*.0QD{Z(OG#OUPo4utiz?
+B>Po)xmYZ)r4&+
+4h?^PqQVm[=#NH;`l$fw1Pd_ufNg:MvRY&}&1w:HnIwRkqC@2<%<c9!8uFhMMk(Z:/>FKnU)=:)vE27R#5ejtRPKeg,."eBYeZ|hp
+i_QVfEsKg48n@-mxF!EuejoAZC,nrF%fJ*:Co%*lL45(3,RQ0/aAwWKo=@%-l]k9=H$^<DSR]Yr).s"6b^$O@saT,[5_h$tGq>677;_V"eJ&;8(#Nwbari$H!Q2EsVxJFMCu0GQ1qg(8Oqq!8;"[JqDEGFX9_vHaOr!B;/HYK5uEo["dD4*(ZU*%vz!hn<>gUwPt<V<"VkM@n=Vf%r~O_p"G3hq?Zh@+:tHgp(&`7gw[JGwBG,:
+%VY&O%|JdR)Rh.dSQsnLt[:shf
+K=+:
+9!`@%
+ptET!=LFbF~k:!e!`O&<Z"xB"T:`Gg$f~y2E;02e!6c@2wwQPo++u*}#0[9w~8~8)?Sd<=Hh|Zv/")!V~):gUu>M:Y|)auSuD
+_H:v~O>2sGqQ/%8FQ.g-9[r-_*@_N+pP!U6$xi:`[Ql#QY"xJ#%fLjBKJ%HPq]53-G?0,^6lg+u"V:a:3]5r0<V@|#N:SN(3C44POCTt0,Mb/&go[+y@>DWcfo"_A7^Ec^c$ZWU]~GXwM^4rb*)N8#}SeBepF"^Jntu.A+O:Nyc$:WQOW0IW6kl`#";e}f%Wpg~E5m"bojgBR(.LU1XW2b-6vcn*YyGRnylI}VAS_q@v/(4MjwS]O#F]2+CC#na(QMxq,j&/ds+UlmY_lIl^@.Q11fqknVf4DODyN:hGya-x&AL#sLo#]C{W3.)P?dloQ4|[t?.w{c564vC#)D/1E5;hr2.t8J=J
+h,A=s9(rMH@*T5@E)]D>vNCZ4_tfd
+@xB1!3G
+vN+zo?a0NH/H^hXFc^4o/XR;8-*-xVrQ24jSy;bh]xTzoq-Sl=a3RRgYM5[]8K8YYc73DI<NI"FBC/uckax:k(%bY],25y02OIwr$qG
+PhxpVVyWuK0@C"ZX.a&#R:xUKRQqsKXRj}m7Mh(ti@LXsr8rNoVwtY
+v)t__oD)H"oxlb(+x(N5#[alNC+=c2{4"9[Xd+aB;,e1Mc{y,[UXn&_WAjLp`[R;QvreGnwlxS%T=RF@30yC|hUl
+LM!t+;-2vZ]BKQl.T5C4ruE-*E7Wro;}_jh3aFr<L$20*RKN*.bs;vD^RE]3sy(nZ!tQh&yoR1U@L}KX9I/H[MP}*LM=69yE:f_%w
+xARQqHV-R]iXddjvU$RG")8jb{Lh@QZ:gnZc$9FhJrJV"|"
+LHl}E9KqyhE?rI&CdE7RwA';break;case'default-blue-dark-1061ad7d216f143e3626560b92b66061__9e257fe9.css':$f='*O{SB7nV?&/MUNH!{Cu5Lel#Y-XFC?m<DF
+RA]rf
+m-Aq@#Sc
++tO63[H[Y>"Q%z!L|tGDN+euwCBnO#LKF/^[v%VhqUG_c;;mTi=
+e4C5Ui
+[:5Sp4l@eFRj+{:@OU%nw1)P28n/04Uy%{O`6UPG<!x
+?Z+<62_W""*&v%OIm{[//uNS0.@+q{>Q;nP
+T:w39O*i9=y$g`.bQAs@J>`Cr>traW&3GgmkFPV_j}aXU9h#T,dmat0}
+1CdfX5hF#MysZL1(2
+L3V$s/lKn%p+C0P[~N=>Hml.i-?);DKa-wJ8&/7Ch!(YO=FT!79`boWZJBnmoZvI7y!y9@Spz2XX~bR!eu7FvZTqF]>QMdkQEa*7WYCmZou/AD_rz`Zg)+;JgDVcBCfy>f#B$GPPHiZet^W7l
+!iII"Eg^ZW]I*Sk=9IZ
+N+.wGSX
+yU!jR<EO>X-TDg]VpE]V6a~C,Xe$oda,TxrMG,y^ty(4Gv`VZ
+ZgEuSDc.|;OJJa=<G5)t,aebpZ;,o`/?9:sxtG?njup)Aaw$<<@sOIQ`Q^IJ)^f0SeBD|i{
 
--)OJ8(>$ln`RL2bzW%$_6SFprW>v0tgqEdkFLipR%umFh^Uqy}HY!`@$8%/*iZ]gP~Y2VBH3)>7A@M=qXDkGHbT]5mkB;1;Kg(bkv3P~(P<*$^9AI8e|QT$JHUn|N@;8%wQn-NCDk.+QRiyGPfKjGC+yu_u|P-u.gm?G0PYVug>|.]Dpe}:~jO^len*$hC;DK<Xx/w
-"wv3jL"0%.<[="]:e!~?i5[C
-?hB#$l37PB^0a#w_$e!ycDgh.|fHlFq#k(NJBzEkc{9)UhBCUt6%rA-<S="u=-!Fv>UCo0Z0hF1
-Z8Hxxs!0S>/WZe#^/Bw^_i_i^ex026e(:)u>`:,#YnxQ1!Lf%fbv&oW(:>V+x@w|b<+fha["^4dJHi
-x$e;nSM37Yhbx_{NbJ*SHe+;MOv18dD:`?Y+:8hQf/&#~:k[A5zb;0rDSopPb$j?Y$Z&k+el}>W@F[#-foxUb/<=f<VX!ON
-"qp?Ik!;zqEbR.BwAH;@+xfae[x=$<3$swW(2EyvnGIOueA>z4X<4;)@Q_7]oi1Dhao1o(*nv4BxcYEWsW}"|FkM*.h
-h?5t(/fEEK
-cY3L^q%f!Lh
-v}"~X`"GyhTWYyRp/^nhVV"YjHf^$KAl1u_$yQ/Hg5bDT@^D1Wn-Y0@QZ$AiVJ?M"::T)O])nQX@Y4Iol-BO1&+Bi}N0+&i78SK)!Ka%XQS:aCox8(7~b:whtn5^)S%%#~8RJ_xS0:Q8uQc8G&=1D;J<Vl.msVH4rqQrXs$JZu3+l/a<UyK`.jh;HXHYOqu$Cr13)x1
-RS<eW3Aoyu<)cE`KY!W0g@;=mo=9(|yw3K_U+9CmX0!*M+#kAt*oYCo-*p,9^jD(PVk)!W`Jj<T"F*TB
-SM#>Q*
-x7d4F1l-l~D9m
-YGj1?ooU"]NfCs"2^AMB&*S+3M2L[8Q`O5%3y;6<!nd2hFM4pS5|W~lc:zy_(3e&g$1R]/:N.h=)O#ts;5onuZOcyN)
-
-J[%({j~b
-CN#YF7$5=~
-81([_k?=F1+]HuZ&AV4$M:tdjol_2v`Tr8=+uj|ULG=S*[FS{s]ihvK)n&"G1gVaG<<iw?&ZZ#YRTN8Q4=v+@@jPdpKH8m;(=ZL;1VnUEF=rLu=U{P3eh_;MvujKxF[;<;P&V4F?aR9?>V~*g8oW2ZS&:.7FQ9f6IB)e34i?ABZW8:NDNYC7H+1?l/EN6hu1rX}cPm
-mlA~iY-NO8w"-;1y!bx~Dk94GESz[A"hB
-s(bJ+0=V?bE;",wd
-W)KBmM.9%XQf`m@Gt):T7V8T4H]/h_)kP2eKR[B
-<j@_9seiQPep"KW
-R=KR2I1wP?Sf86/R)V6rwIWPSOHs6U3P,wOg%1J2m:|%]fAe;HcsgM*CuW
-<w1(XCM#^O>4F|)DoL.4J?Xj=9:z2OX4H;@I/4yBQCmPj*
-4Ls
-wqC(.%fJEH7Hq+LR@1/dyZ
-J1HRq@ZIG"%zy!H^#/^X$Hn+bl(0fm.;NX96m
-N)d-^|)E:"VG1jJU,G-c-QkkrxH!TWX|)&ST%*63[!ivpvj.Z3X7:ec[0%Nw=I9=bE1=De5I&<Y+&X^!QSD2gYA|X7`i3<*~A8K|"Y`@BBUxh^nwxf0F8agGx3A<NVU^*pQ%o7PX.c3#hO4/YVnJ(2pH_!]RdlFJn,^F
-yg{e#?:
-)YJuuy&JSj/3
->*@cJ:57/=.5vUR[<1LHnIhHM"_AM#x_,&_stf,._Sy>hjm`IzrrGTxV5da&b,&qt/^w?ZC*9F"QO)Upk!osO0`R,S/_?qU[iz2BL%Zbmu<xZGiz1:hS!F![d}C"Bfq#l!5rlVsxFp*A9/_&0^nk`03nDJ."6.7{O
-k%;<SrD5r(/C1L<t3QWGf#_ypE!W86WW.v,ofTl61KtA4X0yhe!d<lhckEALEB+>.72[tcK?%5F^$`A;f`6!Ca5a3fJ*NE?[3O$>500C8/OIiM3}/h30WTO2s~e#7)vrF*1Xd;TP9!?Cim4
-FdbO_=_%y*mV_ch`1;M{S10*Qv!|OrnAOyi8150)--3Pg+%z<D^SS(Z?R|QTeyU]s9qJkx`7U1!2^R7;],y/73r
-SJc&.7vSW>A(;9Na5G&;f`RFuR:uI1cg
-$,jF=(VaD
-qD^#k@CTt[DIICATBW+`fW
-Y0J9%qQfQel.1<,ot#C?4oSD2<uYYaT07L+>n[M=J_a>A3^*_Mc`"eDuQ;__`V7jmDGqFX_W
-?C+g*"DBO1+<l!,#IgF!.5~q*<HM72NL)P;.-@hq`f5koV9X#O!"3AK@}:MiOZz(oZFP(ycc*[VbR=n6aU7fMOC9ib.$x0<_H)lU7EfUI0g5h`kdp!>[=9/@bF"$M6Qm(Zvp`mR49Z|BSF<(9&"<?Od`S8zWmi]x3j62sW|,Y@JwtUX]}(xnXnq$jhhdh5q>NxV`Baw7%,>m88u_
-rH6gho^xhcUQ`mCfba.L)J@li]>;Cocnkgu49@i2usT6dp?0[C;]a1.!y.Z0"I"<Qjra0nt:Gh4]$Qtf6?c.Z2KoGJi/T6E9vJLwP7le,XW7`OqoCs/kudVGTx>Q&u;[by!yJQZG>}T-tt`8;P(lFpqA/`8yN9J?AQyAD.D-x7-e#h"UnYuZ^EM/l=JCb`!@<:M*aKr(g<ZkG;Ls-^LfQ(*~LxmzvL@
-%%2a(gKea&375h[Q<=%c1Yv9NHI/2g53lV?5<@gZI;Mhgo!Bl[tl[|ne;;X:1V?/FRJC`qJn2JZ~+3$<.L&!tX!OQkL
-mBBYy?#GrYZ>Vw1wHF1<hIJ,T~R)HEc9!:c]6jl9J<G=s(_x!>Fz<lT%hK6_QfMPs^ac;Z^jCqXLPqm~/#M"PL-D3rd*Nm-kjS?Jr;Uaky/]oB4)!<E86rGrwDcZe]RH!wLbep2e=T_z0,v:/$r
-R?I!I{An<S]ZcnTv9fxn*3G
-bKjwt>xs36_U(!ZyDo[WCns>Fzn"&pJ9WYa
-/Hl1lrYjum)/.Oa#ZnM%_@r%&>hNiv]s.Hr6fpj`=}2*Q{=41ZgKFk7~VDluq<fC_-e|tY8{m=@%;~QbE,MC[j<XSAAN`[^Y?(NNT3W;nxjpex9mpYm:@]bHEtR&
-9^0+JsOSY4G.?L5kQ?@i(K1>&""77Ql/
-W!CvXu,WEAFmn<@QckQV4xLx*&"MfmB[rj)PS>x=+_cK)J%mwlkR;Q@s.6ji2B8[]majiT+I?,Ke<,4QP^xvpwLBhXe0(qo.
-:MJRHaljU
-JCT@e+ZedR[_F!J]8#_-$rSugs&J9>ic/lo,R-BPy=S0mn1PVQtguU}mzaR].w2@QP<[K`x9l0cXHmo8a9S4-@H?7<M_.C3KEWjv6!;q
-v0<OXYsGe!V*<8$BghuT)6*,!KiU$dtD0*.o3^5nP{DR^CW:+*XFt]?NAqZJ7bK&WZ
-TFtc$K!&"h#Q8mu7]-Odeqt*7[^iT:Ga:hn"b@zIOr.]i9Q#2V6s#p$V8[rk=IK(|Y6_Hcxl3s0y1
-l^C5L,i#L"J(@bm!{KF=Ft5ck,sYvX{_Zu6Wb]A`@oF(B]Roo$r^E2BKa-4dG-E+xvese8*+dT1AZA%sM"?oj-D3&@EVHcNj7be^Al04atYR2_oAc?&n$x$dxxA-b@OR#_Kg!?Y5sN&CEa-P#t=VI*8bIdf6^O,E^!v8#c,OYg^?j%8ShqZ%P-B)0%#UA?lK@*Gks4!:Y_~BY1Sw%m_Rf
-aDv2j%N,7vsfDc]vc(Na)(4*|9`UYb"Ki9aKz$
-AgWR^ZE?4$9q]He);vGKH#eRZ5;1a6tNv
-%UIv@$ca/xfcGW!d3+9l73.H9KNNCqj@o$$?DW!xtKDYs`#NZXfN+Ma;f^3p>vi9v/dr_#DF!r_9GFm2:3.<DJhHN;Zf*Xk#+Sw2v:Dq;Ha%_o>+gyL;CpG![FLK[
-yx4|*$En/Q*-=V]lyl
-kt6s#NTb2!mXGh[qJ-uXs9`o48e".E%xk
-Lg|Wz#;6)+_"b%l7T(qfGE]_cE5PR-xkXh8/IC},?fI%c=#xc&LQ$mkXN=uVv[BnIC-I~>7.vN:Wex_^7!x8f9DRtt+bqz"@Qv]=-.{k1dS#e#&PsTt?p6`:@D[=6mHf9KE)9ZSkz,Km|ql!6<=og-r4u.QhvN0E{LB!HEk3mIC(oI{Pa[WS$"5a;nlEjVoRc5x9Cc;L_,{P07p@>S_&7"m+0Z>3|cS8?4/q*R"O88|oP^H%m??>Spa&0k]4OWX)HRY^r/#8V;Tl!NTXEe}gmh1a|Bg>!boT^&N%0Y-LYBbohFB%8.iN2c^LL:A;]MZ",^10ox]([v8w*uP2.@xgVhn+Q)3P{3nfa?4qA9M?;Z
-+,wz,,dFM?SBD=trtm_+q~2k.4nQY?<sE1E?35Y<$LYb0}G2$F-pxYci1gmC?%YN^0n3u%<]"E_H;5#f_~m!;h%)j>CZ<L?(="^z]?;;%3o
-:[5{+JhB1>Nux;[V-eB?J$A-?.`=&XfgkW1pF5A,$v#faJ6LAc^whe&Fr^%LXE5z;u5d)CZixx^X9+>LA"/upuf"*{FY4#R,0*2+[.!f#+7!g6.Qc3.3[Ur=TvCyB<ZcLJu1[@jyC
-9xA|_]cfYAPj::n7)$E,I/d#xRMrtYNA%m9F+s9^qU+ci3i/Rq$X(mP$$@"kqLT~:5<@J4/kG0N
-Ai:p";QYr8uS15Fz!].P:tYd68W0QeAmG}+=OnCX%I!{9+i
-L!MNMLZ"]R^WLG)`u/-A,hwnCgQrY1_iCJ6DX)hzgK)t1u^8[rEd-,A_S*ij5.s2&(=Mvw>F`dkSB9SI_{7AZ03bK0O/KVJN-g<>R=K},>pze`&Q1]c@":hF5|xP;=3io4:o585Hq]R7o0t{Ck>)!=u(%&:`2"_oU>#25=FQ0rrkR
-W]D:Q;3
-Y6/;)ydxsHWD1LDjDeldoy#BStK]tvovTd%6ua"IPRu4E";^F"Vh`/W!>Z+AKC!S,2.ethttc@4;a53,D.)N;?=Du^Tn42YA/Eo^Gn6vrXTye0:;CXKkE,_~g-AJ)+L1-?woRT!ZU$Vg9$-kAHp)iK
-YSnU>cO=S,SCC[t
->){oW+?^{4"_.&6m/mJOdUZ
-l,@Go3rEgCM]<yI_@d!ZX+Ti1qHfE`&[6Boy[.[>3kojLL@-pb#g2l-mR6Kb@bs)wDAc)P6IcUM;9)|v/S;rj,TW6lcz%)xCKQ8vU3e_#7[+>:YXA&~)
-IZ4{s!JJkk;WK|O5s`nZwe>WeX^HHz>z!8!6_F?&<]qy
-(uWky)O>J"9hk#v>:TI)8U;Evd=h/-QMHyY&YGHDFMF]q=gE*Gjl8aaYc?mbz8NbGc#8jLI9bP;:q/q61e<YJLTW%<=LcqeHw]Q1PPb!_)E!KB,tvk;kTg*K]u&HJCE"iNOB,Xd3|"*#|/K]/G%fxDbGS-,Sex4s+(&Hrd<CCs3SBs7s{[c_<^/VlQf+@1h5_8|v;"$BQRC`}0M:!9+aATRvYy%B_"5r,!^H-i~BMng70lAjl;zRnLUR^;Pp[1jOW_FceIQW%of9O_B*E^/6HTZFKWf*2D_K)ZHZlaGBfJbR06UZL?.ycb-dO
-^B9@2]4BR$1^N9zT2Fm=Ek;4(=[VGw<>ROMF#H2abGBoSGF.(2s2;jWTI*1p8]-R_DQn72S,AAhIT-VDic:<P*&aN<U(+S:A#AO-{9JDl?C>-5$^oO%ew`@WaUg`MFWJW12A`n0C6n[2wq9
-T0kvR=]:hci^ZHl"H36OMV:F|][v$J1.Q%{@w&/`W*X9=C{0LH~auo}--l^dbX~W#on06uE-3x)BAaagr0}/[X4hlcjU+,/QUCOxj+.
-mF9n#dVxo#Vo+flQ-iZLVG`f8TIZ)W!=IhP:V]CKH<gU.<-^x8=U10NnO`b8>N.iQUa[~_^(Ct%MHq-P
-1t82cwrkJmqoY6nsC-[WN6cpYrj(txk7W]LtrzE[=A!E-|Iv:WKqL=,R@eo}WIa:w<^sB9HC;5p-S%<
-W=)zasiwds=<
-KEe-FEARokv6aJ`sV4WVQQ,8qX8auuh>NV2pdd`6{pB/!+Wqw1L[$A|>QEtEXKx?"br(K#?a03@o2BfxM)02TQ>V*)
-@A,uV|3qoE-)^|F7>S=6G0[IdJ&jfQ[=Lh1tUSXZ5pORl&9~g{1(1D`yAdP7,J90m?i|E^!Dlb)yJw=r,MOCF-l45{if<+ElfVFqA^+uG01S;e=~63Z)A(@Jia=k0l2P_nttb<Ex?%A&.iJNv+jVR33]Y#9H0Au|IoX!0]m]yDDEXyxZK;N$y+p^i|a2idy{;}(-i/2XipAs:BpKP*Wc_3>_"iT:KF$Zj44]eCx:8l6^0$"=i*$H%?s[+8wqqKW`xY&]f~9gm6D!^_E,b3h:P8l5-|69UPir<.jKxBqam69O]5EkqPesPuoa<1/%#K6"/VK99Cvf2tX#>./J+PNj>jIB"0>,5tR")@O#DJ[X#<hL&SRUUTHaB>VUqE14k)
-]g`;hWK_,nM$:74F3
-+7:?99/G0o;WSvg4IJ7ce3o&@bJDe_*B!2%,4$2*Il|Hz-yjTl9V2K4IDd>7Q.hZaD>FhMHOC22Iv2$6El>>Y+,91Zz86?=.}g+m1BW+&JeS0+3+cv<v~Q3epg$u~p4%,I-dh^e#16C=|
-6ng@t
-"=/TiiygklaXy9vUH=M9)Ql.wd.pkh:2
-(>LumTrH(~4cpVE"19!ZK]"8>NIY0-%KZQ
-vO$T)vHUt4X8hnp$u0~fh.rDaj%51`5R+u<W;#rSv6h;pW"E--!#&r[IgK10[#}WwNqqH2vK51Mc)p0)FRosy`9
-dL=fS`tcL.l8H$&:Qt;8>HnnWRk&NvL
-r^mgCe$mp3@A8,K8(`RI(9N4S,O
-Jiqe[C!PN1=<x1_2/R"68VJ59@_I.$V4>&NE9!v!):49|
-(X+H<(wc+3J3glZI+s@e%ce-`.c;4h*@nDwIwLYA-<(nlB}l@Q;@ZLYW7H+fG"5R&Hw2KjMmDTqmuqwNnW=:Ry.erhapZ_0;NU2>k3MMH&hm/15Y2OOITyz#:(QqT`l]Y&-AWoy@8lhUjcSR6^VMM$lqL#2QVh.xLpod
-H1<]TOJu%:KH"nPkmfM]^F"BB.:1AWvn43Kxh@"&`Rd~yA^,@jhjDlh*R^a?D{/}4v5pI+m6=&<h6a^y@+dYV-$+7}:e&rTx]3Q=>5+e,QpvcB+`O
-"/sVip,">O->4R_;aO$EFS^nM|W:"%O;YbP2<n7TD15S?7!;;;KlX`E^hLFv@FnYB2CG>f5abW>r8k[C<aZ]M]O&-DmQSYkTWCM`EWu:1E-]Ql0d9R_px=On(NlcvTjMOw2j4qo/[xN{>H($?Zmn*P4>*PWc*~u+Q<X
-iHY09=PH"EY6,#q!t(cp=AT8Y~V9i;v357+(Imei;)k.Vp.Jsa9:T_R,xLS-H9L$CE=A(j/BFd0!yel"6E)4PhU%W}H`
-B.>%f.Aa7%](I/UT{Z-VDKW]f[Xs+]PZ>lH/"bx@r)KX_>:(!DZOSJ}mG/R`ho%u)QeG:67U|U.!7(lHlZbT;6j#?SUW!MhoqoEk.#(*uUeS@le?wIv=H+HBnSJKix9/P4&tF5dlyvcJ27E^mV(d74$Qf;Pi~f@`8)g_QAQ$5DCIW
-swvnQjdp[s(tGZ)WZeyhAqyEB@6o5l&+Hc#OB.Uq=Y(sQ%8#~*C"bp
-y]5:7V6@F?0|]_vL_tZIar@,=?R|tt%,`B/WmJADl:!`/YlAIZN^+PPk%%@5uIRDDCT[JJiTbh5c`BPWR*k%2S!9Jc7SUVGsP)M+=:a5re4MG$^k_W!ph}%V,PL;/dl?[Vfa?/]n^jlvUu3kk5
-o1LwY5Fe_G|YmH+XB[6"7CQ,N(qibu,F%
-*rhr4#om|AuG/F{D"^Ot2#LwZL%Cj+UdoWVEXSl_}w*+p#/O4o713IT>y0^l0jSP|QZFdf}M8TV8mA(nJBdvoY#Hu/.%:%HZ!hKE(d;JSp&N`xW+roOI+p3eFcvH{XjDoBB<0w/f^`z+$H~0>AWDa0w])RiD+br]QeU/Z1::uRCEi6NRug!FK^cKUPO
-/NXd)chm?$6=R+#JX4{:95KHkM6*!Q^f^1bN}hOQ&>q]zh#DCqW>9/^P91:m>SUfN$y(q<_gJ/Y()`Q[61:;FYPUZbp+uFLNQA3P]Vod;91cAamN!x5UzhjG:y<:EL?V2Y!wmi&bH0C):1Y"r>_]jGsS<K3N8dF!Pn_f[SDN:i[XZ1WFk"I6E^Os.uo+.]"HKL#)yrcc?kos/KK=<c1>J>kgPVcdX0N&K%2@WYa2DTM.v&O2wSulPaPUQt{#IvgN>4k82^jmptvp}M4myQQaF+d=@!.)Ona#]F)IZ4+FIZY"^hsM[cQHq#:!xRO*!V},Crb_a>sSx858Y0)c{]{9l!wQHS&C%f>X(B5=rn~p?B(I!vAquZ;)15qXn%zl6a$+f[Dqtwzo.MhxQ
-tWLy=
->`X3ba539N_U}?DTh3w]Y#{e~
-|:HwCW3)5eI9m:CY+UqUVs!CbAc/Eye,BR7?c?WO
--_Rl0/@)`)j$h3U8hR$,VuV"crsQ%~wWK]d.2G@kOTkpEVk_uEfBww_*;51$jB*{=Y
-d0jqy_%$FA$0O@v4@L~ZegF^=@LjKvwF{3uf;X1nQW)q:,bghp93+<d;v.[Q-jlk~pfxJ[KOqmb78sadyX,M/Ck2Ayhhox#A6^Ol?j(`I!@b6.
-J6B)^)l`YMt#L9Yc>cK`HiIN<idxb@ZAe%hjm]>Y^NOJyO]/v,l{-VDr;B)&v7Q]P,4L_j<Uh0eEV*AAKB7)[%ZTFn_%wkQL;2(M/Ojy1%ge]$`c>e"vi>-{@qu/E@AJl&m|E:@ATQBJQ6Ows+]P90Kf&j5!a.xx)9+s`svlit>l3--?j>O>4TI`X7c
-h(9>77Dhc9igJ%e8)[_E;YySu@*e1z;W_X2N@tR{RUjl,<K%kN<ffQA]4_$,3$2Qn}-+iBh:Nt`~aJ@"Cv.vyM&IMH60t|m
-sclT4rH^&)AYf?j:!)Z(FId|mrg<[t<HH$QBxo(w2def<DjIB&`zWKB=;Hih"pqxaPk:9Xx6o~"4]Yi*A-CcM~%EqI7[RzHI%pchC.P4ZT>p`HTEGW$7ZN1"-m!>%Wt8dA9g6!ux^%sK*1Udr:lM6R@}o2dD>ROB*{Y&^e$B^Z:lTob]w&S,
-h+)(T%vw8pDvkFK(~`WQ:27Rd%~G<]Jf.r]/Cb;<!csELeEP{@d;+8,.Ascd7gs#LFQ$RK94daTLY)<I~wY)%+zS@Oyo!aA$@Tvb]O7WGisF[Dpj1XDX&q|,`=K=rkf(!NTo$v(bu
-D,1S@qpE@EcD_R|+dCc-n*P7KX%SQ&I3;s3Y`b,EeFjYW7gpI9FH{64_O%"@vb#x!g]lt]1*<g9jg3L7-4U,6r/Yzqm=ubeIo?UNSaLD$c!)L_JFe%~s&b#_x%r,Og`ZXN#$
-<
->}q%8BK#A2poy+q<ut("DfR]=j(98iNOHGV?#|>kki21`b0QX6n!kogb;p?6?>hTHQ&FtWD;pHIB%_SpwUyXD
-4HLc9!F!rJI@O4pW2Am!lnd
-R``A#5I2<v.tH#c{v$?Oad!MM!]>k7Lm&hDKKv!Qxm20@T$ZscufN[pj3VL%b<J:8ce0>7&/7&%8oEUegf:uKgTlYb;0:_mNV$RaohBlxy2`04>+q!&J&=Z^Kn<nmO:/+sW?nJ*c;"x6dmd7_q-DH`DP]V8Kwg`gf8FgE5<Z@2W34j@Bi9+#4%J:k!+yq?*
-26",D@A)lFmmS;&s"NN;kk>
-N%I^F17"=s>1HFT#C*B>%?Qm;Yh!Kr9El
-
-C2c`{7O.du@5&SMuI7Bg7B;aP*4z(*aHHB7!<
->=`,kPsisQ6[uFUWjC(eT,Fr+A7J6x7f<QI7M3/x+"#i/c-
-oB)1dsNMT?Gv50nwPR=<A)>!KpP<"o4a]k
-VvNde]Su5oa8f<%C
-Ji"13Tja@9PF.utjnL>Q,dfYV?:&#L>OKsAU}-^$dhlic!_x)I)1U*
-b?Y&h3A:POKlMcsCA^#]a"wt<.rDMniATvnk(?=NBs"WAFCc8s(odOR6
-5dj3(n.4@#|?nB#^O!1h=Cv?EfK9$t.nlj|x2
-DuY2
-fO/
-8;P|h7OIGI(*/4x8L1$X;(=3w]4"MvPpM/66!O.,?I*td3H7:nY/WH"F",UTP-aR%4w!Mlj6S#)d*(F?Nul=.sYJ%aA6Q(*"/8eruWyoa"I=GrcCeB!GTSN5G%D7<Us:</Qg=^>j%gfu.eNeE#PbZVsaoO<r_s=R.q#AVKmp.QFce`xwfzCvq2E7&ff`Mfd|O1_70XCHf}AIO;on0um?fX=jbMRXP?DI7O$ElO:(68LEFOP-79s<d+iK(G==Y.F&5=,kxm:NPEK;w.)*y;7|H?r{WdGP^jV*,YBruPy|tIXG)OB$s:7vL9r?H4P2EpIy>y>)M?B]d7o!INmP]ImB*r604vE/;kb~hax(sKd%D5s+LR%Tc>G/tW
-V^}=n[5aZc{JbfH*fWaC;eBH9)|:d;O0hfGnlQSHleA%F#8hCdO2ac#4JMrgJ[1HMT="#1#:MpQCyUK+8;Q>x:2%k)rOT/k?51@?Wxti0h`OJ4]xpKZs}0lXF8sZDL)<.+pH1[s^/Qc,r0*y25
-8=,1y`rQr!YeI;,jYwEqe2;,-=dH`G+Utufdw,fdmy^RD8qwEy=$v0"mo&g)=VGQTFXu7SJVHy!jDnL%j!Pc1EtF$PiltFfZivjA$7IK6%Rml|kdZBy`/#T{."dJ
-p3)p7p
-D]hv1=--A1o1PX=_2:Z+FcOrP`%&s[O6Ib
-cH5p>^D_,c{YioH^P"ZApdE?8,8&t6{M
-C#8m#GG@%rP}O}JKpB#_dx#%hEJS-m=^.NT(=>c&Re0!hW-d?Iy&%aG&e9Az5i:4)]>w7z@M33if^,rT7_Q)Run4<[REVOWd;/q&e(v*r:&IML7Q>DXTb=Fv:0.0"dDMScj&04,|0tPAD0Rw(SY)5A?6-1l4%@"8qs>+N(81vRjg6
-423R6cvCC^0dxmDuE3*j8-3-uE#ceQy0L#.EP.E0b7>2gdMG^{qitFS]sEr@1.
-_[l;m4]
-K$WAAlO%%M1Y=r`bSbARO:}K}"`Cp-Y5Bm>w@1zu~X.[tlQs3swHSk{*Yshs:T|C6PhN{6SWwa%V>0z^^52LN)jKGScwEP`6H7K;js<rX3$_Z!L,Vm(v$Ks^e(_>aV:./L#5uwCHz3N;aL]L:r_.5bPQLFmk4KVlirLA7q;=,k1BoUt(!6"x}pDU6o7J5ib1*K^RWcP(CMEv31^HMJto]!MI
-a=vON9WkPTNtp#u:W2J5cm=c%CcZhIa?Xbq~1kP4d6hsHuMYxiH+GtGuS0"jvOdVA+Zi(,8bexlr[pNW0]4qmW-pFNWx9~v$(G-qv$l|;*.oq49OR,Yg$25iNM4{b@+Lf&5NHWfLS1<u#,FB3Q.;&]<u5oK-tuTpY:V[)tfq4EE79Vn#_*])WPUsn"mcFdv6MqGF16Xe/MJ9kr&bh_8F<^>+)qYbFB^{nl-cdDR(-S
-6.:m)q2p}d%cH9EL)?PSP.HF{^erIGC!:6jnD)z/U-1Nd;T8FrQ[436fQz"@<';break;default:$e=null;break;}if(!$e){http_response_code(404);exit;}if(in_array($Cd,["png","ico"]))$e=base64_decode($e);else$e=decompress_string($e);echo$e;exit;}if(!$_SERVER["REQUEST_URI"])$_SERVER["REQUEST_URI"]=$_SERVER["ORIG_PATH_INFO"];if(!strpos($_SERVER["REQUEST_URI"],'?')&&$_SERVER["QUERY_STRING"]!="")$_SERVER["REQUEST_URI"].="?$_SERVER[QUERY_STRING]";if(preg_match('~^/[-\w.]~',$_SERVER["HTTP_X_FORWARDED_PREFIX"]))$_SERVER["REQUEST_URI"]=$_SERVER["HTTP_X_FORWARDED_PREFIX"].$_SERVER["REQUEST_URI"];define("Adminneo\HTTPS",($_SERVER["HTTPS"]&&strcasecmp($_SERVER["HTTPS"],"off"))||ini_bool("session.cookie_secure"));if(!defined("SID")){ini_set("session.use_trans_sid","0");session_cache_limiter("");session_name("neo_sid");session_set_cookie_params(0,cookie_path(),"",HTTPS,true);session_start();}if(function_exists("get_magic_quotes_gpc")&&get_magic_quotes_gpc()){$_GET=remove_slashes($_GET,$Td);$_POST=remove_slashes($_POST,$Td);$_COOKIE=remove_slashes($_COOKIE,$Td);}if(function_exists("set_time_limit"))set_time_limit(0);ini_set("precision","16");@unlink(get_temp_dir()."/adminneo.version");class
+)##tB
+=vF>/_c%8tJ;2zK=ZwT30v
+&mM]`9A7D=eQPVUqNVh=d?h57WL%rZZ$>eRg^P>-z=GTfb3kDYviv%STNwA8@-qlx]XdHL3@ipAKQ#lyUIE%w$M?<%d-sSG!u[{
+Vs1vC&7.J5O60BJ/S@y&zh<
+1Jv;3J30W4ViPPg53r@RK-*Q%$HjZX/c?lFSiD.0r/iT[)%G*JU)Mh.%L:zc<0Pw1IU
+s?[:Ep)rpcG^+CWaw-,2&0y-MkHQ#!:HNMp+q=GCO:UL:z"+P]23~)F!.KT@<L.z%)^_SQXy<>/W]]_cu5XiVEfr>f3ng3,IawA';break;case'main-c1727fb392fab162b6611efe18642a5a__f59bfcb7.js':$f='!`K]`nsZ32#tW"r=6.v"dSd*pMac9DI_osFcDC}l>Aw<Ar%FVN*VN>VN0"{AQ7|w,kBq_YCVqMRPtcWS2B-bW?G^+B
+BlmHB,h3V1lSR.cwub:)Xs20E>./v)gB^LAGs
+f-7Ir_s3*53jIRUY.i6m2(7d+sC_vlr=]5;H@IDIvHY@GPE!2+=oPjl
+hIJrg^K(a{&HHD-7Ztyluh@4S:<T>|(q-_/w-2yN_fSNDwfMFZWcuI*w&u=Bu
+q69$F,tB:46!sP$JXE
+/S!BLi@Y
+E5#ihLwhQgX4cY@+-x:ZpiY+s
+K<5.Y7j,_@??.y6wwPt3_tv%E#
+5Btg]v;>Q*,uYh:>tQKi$fRyVYAB0uPDA2$b[A+kj72`R1a0r>#-_r)e]EK4t?kpam--JgD
+&iMJYN$OLwEoIa>*d]03AwXII3-ZyCo*&VN5S3/I{xQD~j$ua?VNdf?Fmee]lP!d!g*=~:=-5:=vVNYv~C;=8@?H<v}cT31<2_};3iA:".&M2.~!IupXej[aM/#MyO"7JtQ1fNUrqA#JP4b;#x#$2c
+gwM$LZqXTS)1
+J;<In6.IA_KC""Q4d_Mlf[;&UFy>5%d8UYxkHTrPoO,2S7wBexrC$l2*C)"1Yib+rv.)EBg^(Bmt]$r!8ROA~e3Xo]LS:#LDEcFFM:fBxV:xrWHta:2E,DwTrQtAr?H.@L3.D):tq%GqS*24s")6vCsb$6j60q{Rp0`1CMjgl3,y[pn@c0_)aHJyP1J02Fr*-,KLoKny`6+AXW<]
+;Xq0b:FdL}N{g<$211oSv;Iw(`0PO1#[7JR]FqE4>V(wB7c@Brmh[6iU>"vC:a9JU*I{yC7l.pT6c~@vxfGEdJt/I-fzUdC,<^#<q*vVF/Jus-qn,E1MZX^},}@u<
+f:(-0%<_$HMdf_-]_xQmC-xf"aP4cxuf2MwSnQIsd7Fzn~MNe~W{a<.]EjyqL6)]4/(,nQ`Q>]y|IfMB"oCqY$B0EV6V8"2f)IPce?%*)mAst]6Rx"%
+R>X]B|mjdLmz3(
+e^{TCq
+!!IwP.LS
+S7oQe-|]MeA)[:;"qj]+vX=p!1|bXFLy.vI`&1MvMV*63w5ZZPJ&3/(G{8Wr~qO#w"sF7nhN~$oU+iV,4^8?gE3$R.FRWP|h[TrrQo`S[>
+$hi4F[9~+j*e%")<e{llE?2Ve6PJhQ5lkO>4.hV;%oQ`v_,N%hs
+CoCTBc^+[UuWpX
+f7h@;.yJ+=o<fA3`WF`^`0M[8ead4Zi1rg+iQLk^SV58STQJLr!Bq
+3j^TgN^xoy"=cKMMY59EBaVHQ&ylc">nv5v#V^geqg}U53`i1)b[;5S.P<kCAe<U;2JCl6pgNC8o>%C([+Qxn0J
+|7b"m9EnY:wFR`D:jC_RsxC&t_:<K5j5&siFM3<KR_6Im7uGIxku}I76#K?NmW{A
+?_nFZVX.WHXqGsj
+LBl}c/#43(clt&1u<r(Q1SVmJDz(]5ni+$tI4I@eo
+g+38@{[{e6r#*>K[+_O?UU]]t5af2uZS[D&XPy$v5";LVTF9l[([F`rORG*`CXUQb
+X
+p8e1=S/Q*150$XEUI}"C-I?f3W![fn7Uh=sUBJVT%"fJvdLc6/`|B#U
+9z0{QF0HXotr0a8Cre=/=Vx:1,"f1|TG
+)qiXMRM.wCO,EcU3Zo#Bk;h;cTM(1:b,Le*jeqI
+vL`vv2JwLm/of*K8(B=;zo,85IPu(F}b7(>^^_
+318p"Q>4^Shg@o=Y`^.LP<ZL.6KqG;7OC@EmIJS85himFu_z#5HG!>G~L;MvWARSrIIB.yWRMt+3"Ij]oTEa,+,g_GrN^nCSkJRgl6Jm/PFDxU",#C:E"["ZWaZfDJ:OZw2`Fohgd2Vv$t)h@3@%!BRG?#yl*8xbdEitvz)QA*.B/rO-qVQPkT;0bVdxoY5L+SWk=Z!B`bHtlqWQ/m`W/<C5UC(TitHC.|LQ%q]G(5gbcRP5a#ucb!5;A4b4BlrBGqEA!+xH"^(udvDWfq!{xJvH:L&%Zp["p{o^fPpUwJyOju7G%yR5S.gNvReLw=jtJ8&=T:oI0e4BUB!j97RjEK:?TL,Au$Mr<sW;psf&EU*<T)/=J_TqnUs(IIG-Vw*(A[0nmJug@vsuiw">xknz?}aZX.3oXv-,Z)Ji%6Dp^_+uQ,c*CgU<<E50R~DB`JW~`?%nSnEmd(DK=$"rr_eLn12ZbvVp<8Ruj}NWJ*tnfSje:J([&*%/@@UhSw</Qze>.x%@&Bs?10VQ=gQ#ef_U6pNeF9Mi+$03SsFOB4wxp=;5*a(*[Ml5Hm_}2M.;-o5sxRtX0)aRf~7XQmk)r8R+O14e3)A!T
+ut>2;hQ9_hhWkPUG2vEJDU(l(#N<M^Y
+i?-tKjGno(a7]jYis9,;H)ZF.]M+FlTtntBbM-mte(#^Cn6>p%Jr6nFMtsxFR&X_x(3P2
+q3jSkqB$:zXM2/gd)}xY8(;`Y@3Hn,kG]Bl18u6BIxe;YdnxUS0(x+xwB.N7_6mkDlk3gMZ_atq=(U>i1#M$uy/"vFyF%A!GS^=*H^@lN(Z6^_i$%,VJDMZn$3$~%XP,#z8AqK8?-@sbc?<(a%qU18IwjUU7lxPRW2kMx
+7K&;4_Rqjz#%k!WHdivR;]rVPPEU>2^BJ2mkC>qrlfN9$Hg{+}w3"|[Yp(80+l#8!qS+*|t?V(n
+.ZLImxy%aJpX
++.xt,oZls)Y3s)1Zap6AK1#(q"lwc6P+K$rGZYK65bjiJcfXe(8Dl?s3X*97vs|JPrhIBVVO~#*
+|Hiama8j"R&=myXQ,&b[&M],z33T~R_vXmN,VeeVq<9gD[xo*Una[&ZQqgMx+oJpmtL$>V]Ofhmt^Eiwps`qgXVR~YVo.U]fR.ZBglQ%&^?KJrPwJf[-f
+ClQ=@XfC*E#>$e+kT&a-zc1N6"B
+Kp.5`w3BR5]96Y,NEYDItviW{TBO]b7,%cLsQAC5cJE=7!TU&A8?+/!Wc
+4IwAq/^#4r86&&v6[x%7)K/x7%N@("iYUmnWv<EO|"UHB[L7%[#T^M*7%EaFz`q%&>%%4p;9ELupRv`I[(CwR)l-JcoD*/{J)EDHRW
+b}x[
+jNPh`dV:uyRlBKZJ%>IqZYa1I+Rs;.]&r-CrJs9W[)Ero_gjWPJhY9q+xHN>ELz*rl5-[n[*hBo]d`4:tU6tMH%nipO=x%bvDrnGYfSvZ#|Ns&RPGY,TvqLtJo8J`PPrQd0j~smlcd"y"lWPK@hdg2L+O[DbO0g6j!1u0ev$dee:nsOhaK/`:DW]FJ-,QIHcyf?qgycw5BFv[KbtcI4K|PGS[b=Q&U+@djz0p0j!GO89(9x[-:>i=_p?]L;>9[O)}46hkNhbiUr:*vzeJxMehd,<vq
+hejnDd-.%f27+cNitAe/149,IlTz/Lu`j;p5_Td:56k@iSN+i;u)-A4|l_uT]/h64[@$dI6tZ7Jpkigw#[4_]TX+qAJs9;H%2/(_7DlM]TSVRY=Zv=XAq.F6mN>bmgEf+nM|n5^Ej]X<EwRVi(E7UIVq&?(D5JSY)wWCBkn-XXkBeo
+f^3c=WJI%Q(5,:QZqg;?.eZ@xAlerGY$y^lR35&7Qm=q/K*>`h28M9[U[5z,D;J
+g#9kZALly].PTi]/DhjsN=~8I?xj?)Y9]J1;hb7Y1KLw4&A(/(S6O,iX+EE^wn4WYS7M9$L#:rqv*E#wA&vgbg?x6B:F;#7To/4T:Q"jj1SbJPmtIy?Ox<R1>12(hk]4mTx7kU,n}Nmn2uBT0$ahky#hH,osKQ7620CUv:JW
+McH)/hPzaoYKMedtkOEngM:9rzp6rc@ZjrsRpN;ErF>mmOG2pSFY
+O&{c!0"5*?3Txh3eF-|MBYi0b](J+r;jAOWcDSBlS#{;s3<S9i^
+c2wW]y[_"P1Af%7[,W;D-4`-:SV*%g_Bf3)C[
+lr$iF5{2#:g8b.2jM0zt&CM%u`k#;^16AoP#E^}S@Uc`>>u48xj&b7qiKQ+e;/EIuq>2Dx-%RW23Zf,N!vhOYG}KLu&kv1=D(Q7CuhXw0A)dJC=fDm^6o>p6Y$
+E]XS[7P:^/%B%]Ae[qopj25$qQ7Ndqh)L}k9%FdF!DA7Nb7]60wWR!SGL09h#Tw5bZv3X<gny[)Ut+H0opDaCBHnGh.%s:0:&
+@Kq7Z@3a]ucnPfMDjS#MNH,d:S2yKRfOFXo9bwK#B0gc7uFsIM>~V7%E[cr#O7L3aU`QOLL#B9NKnz-(Ureutlgc#/oLR}C[e!DnkZTiSXtPc$
+M$Hvz[YvZaZaO$60*N-WhIis~w`!H:^phM*j^x!vXnUnnoF@>s
+d-77:l:9M5;}"kt_"bqjAOuwR1Vw<%MLFQwv/g9G"f]pAGaTims*Vm;+,C"&pa?WtK0$[|&NS
+3:0*_U8yH!(S))=APuPuSL8`D3EodjbL#68[/CW+5w<h!0.-[6wGLJekk*l@i58IX*75#|jDi7D?ytW-E|HWClyaJBb!y%BE/XFGnx>_.ba;(6vud[ITU2Kcg=#j_<FU:wTm)|u&2H4gH"II7#?G!Tw!HT>$ldaEXzh^roIyQ
+F1
+hO55#%FLvB.nSilwS.p@76Z7[0SD18?
+{[p6q>m_M5Ma3]xZ$0h0Zen8(^WBegzAA6cx61!WJlQv.IpesKK8C&?/oQ-?#prw{xyl@c/>F.!L`.>#S4He1!@bYMd93a
+Mr^jI!L}ACMD4G"C#(#xEDquht?d_3y82eS&X)`Y.%1&IH*)+q!xkM^B2=X~"8qrW*@fiwf&jE68g{l=6Gh^Fu76Av=^[9(6C~JC0e6<@eh1V{S((xCulxVLCo[:iAE=6|)5LLVQj~$$"/!,)c<adT#dRrM9B,BdP49S3|q"xy:4T
+6Rs1TS3>1=^;%m!@0!o)K="z#z?^.0QNG=Ule-Y-`/
+Wa7ZDg1nGM4Ea1:Naj5ZSH/kf]TA_=M.Z6(V3)H
+9Rq8YL+w29TasO5TOMJ*&]v4hfyW-U1;g#ybsq//AO|q~ttp7)&K5Ez"d`WEv/Zj<-p1vv5YdQ)<;B34s/A`D?S2^b
+/Z!2OFpAQSSkrmtqj)V]-dE/fA$Aez`$d-[U!tgn8ifqz$!wO=
+%YBDWD!Ux(<3T>u[apbTmaaMd6a7,uap(bNniAj;@YAey!_A]f-WTCsAHYj&!UrY`$>Ahlgf1(b,7W!2t$JEdp=2"ym56U_.yU&3JO:B[=Tjo&lwy`J0(uW^SP;W{*^)liy:gm!=F#4TEv0B)&SN=C&"Ijs+!!oHN>e^kJ`vf]ly)L{G&T$(u,8G4pJvLqhll+BW~>pI#p0E8d?a=@Lssc0`t4w&8@nCB_9k
+UaO/9~OJ`QU})(:y+
+((Dyo[sq!R+=&>n^S8
+pYL.:C-]*Z0#^^t_ClS.df)NFUA/|"o!+_eqGD4Bb*["SrKh=MQB`LOdwM32_X(*9@MfUe/WHvglIg39|+D2=/J38]n#O`=Fz:=x-s(E>Sq?0fkh6PMT[0vZlebDVY5KMGUeoP8tq,##zBOY~XEuhN{/aF_M8/wZ4"[w%5uZ(YtHguR$+"w8@I%N7tvSoxkn8bA9Hm3T~Op_
+S6`4ry:^so,QOYb=?F?qck:d4b)r`pmB&`myLl(D!jB@;OW>;VnW@=i~p#/#"kE[0@<o$7*URaXk4HMqSOn$o`3#^`G#*vwT+F*_r,P!rZV/F;5uAmCVkR4T=RU~0CE2W3.pM.MnM&5<5uEo++[lI}g@Vmp[AfG_b+C0xSUn]W.6?KK]lfccj]gjlFO5o90pGgeJ7shGMg_d6O9?x{=~Y<(D`1mN*Bp5wZ<"2ERWMd_$FX;+?O$?>yqS.NJKpmF*3OMU"zc6KKR:]sq7+t%$fm.*H`U{u[3fqOcPgj_c_XYGu`aX"Z*f/<9;DcoP
+,f_d8.#JY$x4Mc)"pvnY8?wRS(:K*JKZD#P*^WI-PNwy^
+xqfYe7`$
+phWp/#+e>(&t@ZLW9fnh!}F_)pS|lj,vt{Bfr?yD6}.AQ.az(6_UY"J8m=#I(1sB`tS@>69O9R90ddkOZ4[LJ[B`4_9lXf(q&0)-QTiGs|j5M55&ug5bbuu7M[-]_4W,lQQQ*jtla%tb#{m/)#Y;,gkfZmshlsu9
+Rh5b.Au`FCXZA_t_Bdm"",/Bi/Gq
+QMVmecX^`x*~gd>fsADEyjyfLEC|r_GTv-6tg*Xn&$@9>g&;
+;m0kxRkhBjo/1XVAzSnJN9xh8pDW|Nl&Jg-8.XU,_DG^_I}4=lOr_fC^Kg$/[I;LaoBx80Vst8w(%Qm5{6_#{`W4RS/UV=cC^G}]T!XO8S3G9706=BYy`NSrq.><l`^3e%X<GP`q:7Zh8MS6D/RLCe{Ly${K#lz"n<IjiTs+5Ul.qM!.6pVG*>+?[Nva%P"T]r^@43@m|
+.>3%Cr*e^k?LJj_IKl8Oo`9.1`#3Bj8qAqwb78OXH+Ko6#[@Q.HL(^hOlxQoTfD
+%*%L~XH7JH:M")(MGXzM0)UxbVc]z2OwQgGak)E]
+k6im>S=k!Bcj;jLr8b,541!v%ymgV1(He^a;e1L2wDV+XDS7va3x+{f4sI@WcKg>BEjl`4wQrnyg_YqWXh-)6xjE;Wh_49Pk8{xZ"UA?tC=6U{3!Be@`y>WE`mx=$D
+%_&_L$,m5)pB#`rA=N_[q,9Zr]0rH>kb4GA!Qs9/P6{(!+im$KWIQA4
+PXIC|J$uw9vre=mN#k<)`)ZyCSH=c4]EUp{?ZGHKr?.&
+0V*jw/GN
+lC4a3IfTB?|
+|9=0kuS
+}D#LqgW@4*DP_h;/X0tQ$?kjx%1wjLe2,
+V#uftYK(8(D,ul;VRW<kRj
+F0Gsx$nv#0B4bp
+FAj
+Ex9*=g05:OL0b`?V3BPZ/6=-:Ud/wX/;XeAi0(.%GgDT#_$Y}+K#$iHuZV0]H?:)Y73iSa$I"/qrFM^S79y@z5{SQn]_`;lF.dDEU[8Qe_boWr%M"#+RtVxoZ3]`*6ryICTu!YBLJp?Yuy+6kI?N%ZQ%Ni?,_-=Amfv)u$GnmX~[D<.un(M2"IN";Bz"c]U9Uxrss6}N.!OvZH
+K`d(I;/TMqB|l0_VC][iH1-)(]x*V$;/:tg[8TD4;X=?[R[t1Az!F.;f6&8I$/yRJQpX8lt1Oap|Ol.Hqq&?P.;FToEGS,tStuY_$F&-@f>q_gx3&|CPFMci+Aj#=MXz=W^f"*oAZXqm*5;qvYe:!NmnfQ?6f"tWK+>A0@tHnerd:D)]m~<V
+@cgU
+`k=hATZAj|
+{S5M>X5U/<9S$F_PThg]f.dj=^,=>3!#;;^PN+`Nh8E`3]<1lj=Wd*`&(p33D,#9YX
+pts?j>-qEc<U!Yv8*OQ4&~p0d5"ckWdLcQMl:i#V&?)u"IuG@`G-S-o`t(a#T>^pkuI;FVX69K)>M$%(t@/ZPXPIUUNhB6%p?}w-q*<d@XRqcbc;#u2(09e6or0Brq(p0ve1_mCO/tlM<EI9KPHuDNY]F("}F#Ew.}P4E.7!:v!?Vzd-/U1s
+1f*Bt"%nqJI)wft!rOK<pMHyPq_$f8|!&2Ub$%4YK/%,8b!?N8e=F63JX/sAFjR,?kvQMS-mb!MPwk2,J4jI9B&jrNRJt#1QYc<ttJ<D5qLf}j+78Hoo%K,TMM2EH#BrfqYo/e^]vdgF[^>P`SkgHehZT<Jr,_>N9a;D_9w.^bU)7pJYvbhf,C]OoQ1H|tg*OEYdN-ulU^ts].<f!b6/zq?Ek&Kz"+LK+5)kxnE`za!iFi;N9%TQcfSPcC2w5GF@69S`L"9lri<1:U^O`;s;-tA[HH8acI>Blc$VmK(g$?|bx?N4otnU;k3IR)rR9(sgp$I-|OsuE5tT:S)CNwn5(KiCLdDAp,nY6Aj7G].*7*@yDihL<cHU&3Uo7q/
+0M)wdc^O32N35Q;vFqf4s^i@EfFA7lLvQWLFa?XCB1"d8)P/v(*VG"qAM_Ay5tFq~["Nn0,B-?O+R=w+/n~/%YbbYd+kq>M.#?8M(kIwT:Rp`ijlc?&Ge#(Rt^{meMm`JK%B*^7@&rqt@it1>Wr^R;EJNP<vNc=rHQIJL)#C:7U6&aI5v,S)unjR/vfc`k3fHB+E6kl#xYZRk6`!5?sF?+3-6LMJE<hF8E#rM<ODabid.>Rnb-c:!Vj`0%Q2:@2wX.&hB9@n+]O#x)]W&#}q11dbQnZ-#"/S9^ZBtwXio4hBhT}TG-Ddvf.5;2kF>5{A&f~jr1t&9]KO]?<+a4:M19@=~qAg}P].S9,g)V{hdY~Dr"T,pnjYn?aJ$"e*T=DF}3)66<o/(/XuA-wPH<O$gK%Oan"A9XiTPbzCA#!lZQ
+u`yL7gD}2/H
+COPPJ*5E%XrI:NtJs=P+Q9>?HM2O_`
+5+3s}.TSzVaxb?+_i@cB,Q/s~.~X$&,.vW|Ws<$UVO=Si)/.uEVc5Metw=-#p[q2vCstCGQxvk9@`([">%0"I%*4o%,6u-C:oVOPwat@B]Q?~V2.vCVTn;&nd_eF$uM_Gs?KSX[pXy6!mg2lD_|SX&2;}<o_W=!lz,Os(1;p`v6O1T)SRZeoJu0M:;x%$jEKEr(t.DRw6
+h<^t
+o7v*AxeU#l?hC5`#_j3SX&"b;dv`k6;Ww`sY-zVP
+8b@jCl8%Z%vCkFUb4T$S7u20r><yg9!CMiNVI5mNjlqySF4a3wMU8%FZIS6!po
+mp6GukNw(/`F4M_<Kf/d37dCwcB/Da4JC;y81[T2l:PTa4^l0%LA`J`!-<8W&8nRnG;r
+lu}2++
+nm@ZK/$|5nO}>M#R:("O%8y9ScLkQ,7,8r1ux8IJeHwxFl_Hu@4/!|)xpbr%4Ct/Unccd/o}/wqWwZ#af:Au:UIjNv8L;Nl3&`[I2n`;n3
+RWu(s
+S3![]AN4nU`6HT>FRw#,w-Z
+9=rb:_{vu5@"CswEf3IVoWp3GiNrk-IXRPp65?J1^FyKFM^(yT37Lb6bI`&e$C>oW
+0r0Ztp&51Cf!!QV!c"}KDk{][(YW<&fr4-"&TYsB5*i=xF,^yZJbflQH~56+#f,6|g36;[o$Ytmq;Zc3rj,#d@CF^]tuCp,M0VG##Y}&X&I1MG,:0NzJh3G"rvOlZd=f.?#iSrHUsk1-7-i_76wj[qka[k#MAxc<fE(."f
+h(!jJfUO93Cr,XI@L}S/
+MvV:IfG43C<@TmP*r7X*qxnM%vIx^+|&y6jx<YU(HOiEHg=4SAHvH!e3F2YJ_y3B:"D/4a%hS#|N^!+h{,b.?j/rX?pf,x],P&bo##ACuuEEDH$;15.XYQUQ,uueJ:Ma0REhAhY^T1S9-P|;kqMu&:sJi8uUsq#5nT7k{08I,rUrfi&j=O{OY
+qFqLl_s
+r&`/SD|L)N~X&pZj&vy.tggvE]mFn!qU9O+f_nS[mog47!u<sez9jwwlXXQHE/@!*N,!4tZ1X1mp@k=
+JlSh39eZB%nP7Q4xR$Pkzioi2JGQRmEH:q0DLK7*!=;:m2Fso-9E"+rGCGIH|E|Of:;Bk-ke;SGT(R>X0ZPfrqv@[_I
+)=.VM^iu4o(_.(VW/&C:EZO6,f!BRfc]oVJx1+Pmz"V]Q#r2Pl5
+foynVX=xf"*F<,A"cS0gRz&5,,Bpl:vtV/rxYNA:j.g%U`;7K01,Z8[M6_euD9LI))~PH=ZF;vv);<Ud;B!Ws6XO-;N.i:x3_Pu@o62b*Om?w%UOafZ#Fk@RwO6W61-^Y@U-~m51tXsd:$MZKQ./;O-EkiW$11g>c^^NN4j:,q2<X.X
+"J;5J$n_0nemT1J7S2#/WWWoYQ?:A`dk><{-Fx4m^S@0KanE.>14!!%PoO?!!f(myjg4O2Q9$Dj%c9+JdLyP@"b^ZX9?D:s.FRIqkpOo!`!m
+uH@[:|2{NUw*0$2<!bw{<#U2X3l"S}aJd>I-%1e@?|7r0L2h#Y24Ks.s0)PHG~9?Yx]Uxe2K2xcnR>sM&(Qbt}l8P1@MJy?icdWDh1HWPwY!A6@-y7<Ue8vCf=/5xK_ck4@^eR#2S:ch!Gf"Hn0f94$ku&t1>aT$[0$To}@9,:ghtgI6HTJ#B(=.2e:/.NUg;JmfN_My6YY^b0ggK*NA
+>@+4KFaVv1B%f1
+$1
+gm<]xQBPaaw3bS^tE6wbPNpMq8V0zm-3UG7(v,+3#ApIe9yU4fIwP.gGiNk<=E8Q9_%+YPa_[@#pca-TZn@mOfqeM8Ip{!ok_;zd5ZK:Q]}eg+#?2gy@sYbx
+EaA$>S@J;%rl=(iN6Mby3au2D4SkZhpzgOK
+F[!sr!&Y2Gd}A8XcK0<MGp"49SO&$E-C_Z2C5}M2lQdzoD-ym}qG+/IFQcK3e(ts>l`:^/dkm>t<:h;knEUIszROK+6oG5k"_}Bb<^X;QtkShJf}iBl=do?eg>@qTmgA9kJ5[zS+[@={`Ifg_;aVyo<u/Fbw?h@}R}+D]L
+Edar_/GBww>d5]i*9;Nt3+vun%,Q:#U$W74D{;a%sFK(CjNw/8w$b/z%G^A*|a=S`6*G<[z2
+YoHQWG+CngL/t&c8i5ZfIR@o*QVt,[(.nAwH6Zc66SYWCRE:4PY!bxZlRd]DH"9A^cJ!/9vqQ,mFKSXx4@R=aRfPyOnh93)^i3<)A+[J!:Fa1$T*hM?PqO[}mw,[_v0qcP@<aOR"^^uQ>g?o9Iy#y*n.TU66?,N4p)Xbr3G1tS)R
+;tHX]Dsj>t>!0X9W6mqK>$JFel_[`v7PY;Yy,]CXpqNSJB@a]3DJZ-0MSl;w%;q
+;y@I_Hc?Ebm7sX%BR$)nzt$K<TxGHP]fdPgVF^<B[DU#hslc>[J]#Qd_}@W8%B=/lEeGZYy)VQ,3GqhCO6;*^jn[f_~t6(WJCJGVxjcd^N|f*xL-5%j5=]FoIb/dR]yG|ML>m4(OQGN&nfbg.T2T&.U3q;n@|NTmLg5Vi
+oStZcIaf*uCIUDxgDM@!bnnI`Y&:pocaVp3<34cvFqp7sX"uY#2H@*[M3`(Z).x2FjT0iq**4K9oq0OD[olyk2&8;Ithq4hkqF>SzoWN.M|D;3|ViZQs=XCa6p5&Vp9evlE+2ui8DdOF1]qg9sU%rVxTkEVHEEqT4cN;+xdvj_FI>Yt
+|pta9l1.;hK*9/ltY<!fa1
+(Torb#[NUiir
+,3mvgg#]/HA2#;fm_PCy"+qvunL!l)vyfJ]])qlsZ.B^qQ2UcKZ)EQ{Xq2ht,v.,(c&X}A^&#>)GY=K4
+j2uiqZL7/BEWAz[,^}+8&193S.LO3$_%sZ/d[|:rG^EEBPnfNNKN7;_VBAoM!CP>q6/kIAQc)r0/ofKb%~gB7{/BRKT6Cy:IVLh((*4+9PK5dxkZT0*MK^N:,Rs=H&8]66B[uaHc9tj}L#0y8*,-p1;&_HC
+ne#&:Di&#&Qq8]l"s[qW64a@pThI4Uphox>LP#T9@>$uy3?^k0h#xwaQ31#K7OBW$+u{YZpbLrV8<|KO,~6CpJv
+p*^QV=t/Qzx`YtnJ<"a/2M:sPC,yN&/m*fO>y*L_%cg?0L&*V.%)/<nBQN%YN>!pN.5{5&[M-EVh&>mnXNGryUu(7)=
+.q@"RXM3FY&1B:0QmeuwvGF=4VI7*?9Uw4m~;!/-=snWP~=^p>KC>f&#J:VI9g,|e891ywSDXx&wRPi8oS_7I=>AEMribq=f<Z&-`"4,Jj5)-w56H/&+dUA*^7Vo.}O#^q@~N&HfY]l@L+rRTdbzZ&I@C#jpBv5H@a))Cz22^n8>^2L1SJO@=AQrsXh}!P>sww
+i$
+uvt@q$)^TC7k=uxzQ>n4*zf$g`qSgH^
+g`=z3e>OmLMUN3eB!f^9kbYcihG365i_b!->ypZ1Z!j."l.kWT`"95Zm`19L/n04"*Pa<oQ#ssGlImjl"bNsS&_tZ@q~`m/DBh6uY=T=E]VvF~M0JMj9<dCdXW`slX!%6D^ai>y(qnyrf+BX^GP]j~%YE5nRrJW@?.cv3BaTULA]O"SI$3!{d["*g@bNd=oWm]nI2NP$cR7}qMO_4jQ*")Xl/x25b~Q_"1t,WDcd*,p_e<Fp7hP9x!r(2KS|$!c,(E3c5~P)!#BP_T0/[~M+#u%{D]d1ZHntjp7k6p[bLQY90"Mtg(%&Y#5bNP]iD_X~AasHZe!Eq]:IZC(mw1mB
+_D4BWXnz&r3$!4herMvQP3w3B9gYZ@;1543hR"9)d4|Y?eLCaV{3cAm!W>A9OUKg8JbYR&h);y8HLE-amuBq_5juVLY8[b4[PPc7:gnoRu)R93aVJ`ke1ADp4K?Q9<a^8$7YV]>mwY7/27X;-?)#0
+V>W(~2/Z@c8${h@Vt.yvJ[Ykqo$-ZLr;lkL#oHNpXsB*qW4ebydA{M2yUYA&iA1Kf;DRhjXc0c=o+%g&8A#q?GuPhGWvx3]?xM;Ufw,ouB)m29Gji>a*-`s@CNRYmkxmL<l-UH(1tv-.A/mb<p)G}j%o.:#bF"90`s<?;Pol1v0^32X+uirN^cXSe4atH>tJ-)qZHheXlwe:3nYM
+!DYzh@;EHP"$X7lj3PMlR~ghMXEoO:1D&{Otl$!N#4"`AUe
+SPmE[~6{/fOY*n],Ii^iI7gbBa3{_$pBw27KHa"T_tbzpGKyi}R$f1y.ab
+%onHu!<t=v<H1v)7ZIUws)mwok^q0LO*"ZqN}T)=rr7W~a01`[g<}qVuwz$C9wJQhD6T}&@[h_JStWY]@gpeJ_N?EG:`$*;O#9IAos!fQ$M-<(4FqoC`0FmHH7
+KOK@+P_oHws
+=DwBg{3/YWFj
+z-*lq_{SOpK*b5?6;RtC}h&r%OK`gkK)WNT"7kkjP=L4_qR,$>V0CODKt5@B<QC_OT$aIXw.}uS)h
+@
+zmjyL6QrOAnbFpK,irpS&u8<Ws4vw5cK@[|AqMT,/-l4(.O6V]=Ie`:DN.4%oe=7[fuv_
+7@DtEP)TtaVlx^jy{fPE$?fku$W@Ke,Gq^Gkc6@RTLalAlulK4JIJ)=gA@B)|F#67T]QIBBoQRX8kUSN"S@o%i4RRMf`+D@v[/!K![ubrvDiw!7Xvv3fdesDGVmtCwm)zsp7?e/u&d4Q.&LiH)Y#$X^=tE
+88eHf2?U/7G-#<*-N5qxB{+|E,DIBgT<$_hIv6y!w@WIS]+]Hw,)iI.XOYIeG[#$oMudH%5/^/PeRAU"6s[j$vf;4&6OpD"?lXmEhk7:^_O3W%9P5b$GR0SksJlAT>i7$@CPClVdd@R|69U6-o0O=Xc$<as<F+&[LYn(3uji9L.T
+G(Atv
+uAB9?+
+k`yQ,EqRn;^TNsDMqX[*N0M|I?fr9<#7YYA[$D]w&e7!rzN.Ksx-wVgs>kUI&=V6_Rs$/L&M>_QhMUoRoM3RD
+.+%z`OBL9xUu+LvB:7y5f,.gM~0
+&0n~QNt^H<&_%r9
+S!7>,`>BLcJmC&fL5D^c=Ak:!?RQN64{hiE$y"I%3xyul{ALh-FTuk=HY:`R7v6.(A$U^}rVcQ0C#!-LgsAF!%P(O
+:IW@C)p$mtS8O1jS
+)w5)!KxG+`S#,!:,+Z]"^^&ZRs5bAF#lR;Cmqf[a+a#pCbcmmBR]V#A`@gM@);,IZRTkgIC/>?Bo2.*M{qrDjn!XncC-X;tImUH:P[eMv*N%fq5^6;Yo#$&Ey<]PH`Lla.B-ue6@d;Wr6btm?DLh{=?[+"S%)!^8.CP4{*$c+JAq/@;B[RX@D$jv;sS=sVJd(1;jC!b_-0gI&Ir#Lye2VGNdoS>2=#d1M8i[DwnSHE|jj<(9iL8-vt6WC
+HDBqV[=n@V:e^Mz`wI0YhoEoDloI7ghEj/Y[dm)&`Kjrcm-3b4j6ZNv-a>p?2t_BS/`qq#70%xcj@*)M`j~71t#E]-[!x(WXc$u]s-VO
+okc,h8i(anfTM+R,Kz@]K88ekLY)^tt]-xM5KlK+2Cjidf
+r`Ps-,ZT4,3mfRq[~Wz2$&?WLYs>eI0udK`h9mLFWv:0c5zG1[jA29Pv>V?CK)*sVY@,kIo+r?v75]EgErO
+xr}Ap=$ke:Dh/+<GXJ.bXx}sJTBx/Zb/t8[+<`Zd_Vu$!*b)4F=W5sYRn:DW8[~jm"^6GOU)i/7E>+iZR]>jD[Z54F$P1wZ6-u+*;wP7}:_da?9-XhFFjV#.#-GAz4rVgP48]!)G=Jw68<1JlWaIwY,YIU
+ql<F(0,AW~YB>SHMczR@TOK-lVFv!mAo/~>Lun,Mty3TNwf4rfv.Qx]F3^3r5X2:/."/*{
+6H.o9=)LuCpW3+)U02QgqVWV,nnFI%Y,9x8&LS@c,Oe;~MM.#F#mYPw>QPc#-8qA!H7S0WI6$4kBb.:J}4QpGvsN[E;:~:^<kU(va)#y_S}6Rn|mpTv
+]#<-y
+6x%p7"asepyl_#&T0cZP2J=T]4274EWGe)Rp]fl(,?2NHaHs=MUa+6Ej|u<,F
+X+?,BFx8E@D1gZ@.{@@:,;sNwQf-K;Ut,+lEaGFYdvq=<tUQ{#~?gB^ADC1G~@
+=jylp)!AtR%[/[:{rsF"AAKxnIf9:hI~b|Vp;,wzV0L{vl;4/hT;I+k:nfrEQ8*b5{QP0s5p#jOp0;d_qO&dI1cdPx4p33]G,Jm`t8d,3lrdM[,akTu:vB25X-.0;h"4/s`4<<*_Sst;=a=WtI$xm4[9;:$>w]20/q)h=V-`c
+dW9+wvhQVRejm4%7t`M$C=$I)-Y$[dEN>B^W&q9;`,R$U$^`m|ENVu(y@
+F?MV6j^dK@qeW7C.s%1y]d^&,`lF*,vVGo6ZidCsTgAAZ
+^r9!K}FT/vuO#$QTXB26p7#l>r%b+g^Y&h%U6>Ocq,Ukmf>m-z2,o`.)G^eWoSHx2W=4)sQwn}dc,u
+@OSt@/":OC/U{[_K+QS??V>mB;a;PQdjSe+tJW2Ax`Qt(D5y1j}"9x/Js?mx.2iaNco.+Xy[v5QRyZf.NPd>CQ|[Hao1U@45dYDPd,$DGRzSU9og+maqy$`v>A#Eyv{:NN
+9L0hb~m}9<8W+l=BwSG*R?M?oY4vb
+rMFPrq^@m7lmU0/&l;C31n15X8.O=QQX_3r#N@1x^5uQ
+~r1u7Xei3QQV_>{^K1UFKR}l5x
+y_1["]`2^%qx3wYC`iYU7<$fi7Y;Tf09)yQqf7(dn^T-Rm(7nl.q/Bu6Rh2wS8acKP/Jq5slKeFf4[eX`@<*k&&fr<@ne<p@`ljh/iGi<6Ri>)MYX5:!*fCi(t3xc6G$336=w:fex7jP:Hxa(;p=msv7/M76v,$YpUa5j=43v.WKn&fibIi@/bZSuA+]Uv(`E@3j!b2g6v@F0&H"w
+U)KCA$sfd]f_HG_~`PjZ&Gy,?|9W_a/i,S+0a8pwRS[!X_E9(/w$#"Zc2Z0f2fxh0@f&#MkJ_?1f0MLO^,7$JM`#qdYlQoHao5`2jEfti]@h8vd?^LC?!z1prsBUW>:MOM;C>Kq:E
+=RT"[W#M(Zr7gW7=@)Qg2-:y*wMEYtxdY=34M@lXEHMoP31"UzAUXp+cj7AloA2"/t*RhB=lJto_j*AI6+lpv{(fcziw^+If6_BrpHwf_<BibDu8(7=/ZLZ[7Vh!CC_*degS7zWH%3wEEWf?v2@!$@+h*zt-tp?US
+*g]QTW+xpjg6g<*Uj_k)Bv
+D$!V+[qS@)X5k_CTxs~`]=}WT">Ro2{6;axZ;Qz[Ib%9Iks&2HF=Mnn]mGen4W8ZO-ZPp;vk2!>Mx</DrZD!8vNA"IA@A?KZ#P<Jx5~"DAh48H;yX91-Oi0xw)L%W%k8;87Tiq>!)qfNfh7*.ic$u-CpJu..Q_F%>]A>@y(`bFoEE*bJn
+-aQ2}@WFcG)LrwCqKp78^8e(_0g,%JQIR<4[](yFkiy&#R[),$q6rEJJ4^P%qTR9YS.AE)Y&9Uux*y~w.
+)^a$iifA@LgwNgyO{](XWfJ-.O[jFZfKi7<J2dB1LK.D6=rv]Pqx$8`oiCh2P@<d`CZSLw]
+b>aq{@CCAP^?|`aN5/pR=]i@Z?.Jq,gQf0PbEHN3!:z&%bek:S{I
+/UNG")qC_{yQPv_`gJc}.y<nO+CS0dT*`G[/lEj:Yzhdnb3`_B_q?t
+Tu$$%Ynn(e~aZ2*.c46eF(X68T5RenkB^;t<j[Ku&)xjIwtJ;LZdK
+KsnV3-mObtu1A?i>,K
+49;&GFqRvjy%5
+DMlMo+<`"I3$&V:Eo4+D,D9~[M)3mO$B.B>jJ3^,CWFEL9bO-VYeED9]Wz8h?K*plfIX@n#c[cTR>0u=Xfr>b|*=kUZ_`l&la_Z-i9::XXk>U9ao1v[:KM25)=XxJF+sAAB)93x7RbGOM
+meTt`Z"=>Uf4dQu~TtL#NlV@wK/^Al..+i[3J;_i?boO]$Ozy]ii4>b(;IrTcu]pF&L._p*yE(`;3Cnp-PwQwU:2;oX7?{72S/Wj=4qmGhs,&rfGL}r4L.$~5T(y^K]xUVhI#}.*$.&hgeE8*KV<9|?IjwAC6Wat*1+5%c]LYF4/7BK,J-l!:wu
+IuB/$TgNl&!F4wL@D3M4Yq?!n:2)ats`3b[fk8)Cp]G*IB1lf"$/b3N|B=hz"{wPhRNzQ|q5M|G$6/FF8,0Jt8nFh~#+l<60uI]YsJ7]$:N#/:Lwi<QY;*"pB71oL$HmF|]{qR$USt1+28db@5]zPCR("2=)yE;OS?qFWRLM+tCPSKMvuu7$f&(c7D&;YMLd(D+W$,q+
+&CdGEs$Ne8MH&c<oII$i"(}/0q-aJnQewR{`((zq)-kc~sp%Q=<!q=tr4Zx`(8{x^R
+]!$DZuk0oA:)ZZ2="-YO7YWPDcI86eQd)dbWJ4F~uQtMJDtB>y8a5].`_sq7yQ<Gbzn$BE
+mlND[&6IHTOFR:gvzAjw(lEhq%nB%?@i/_TF5*<7|-CK>kE=;*wkJX@V{6:XoY?(Lxu+W5t)u@;TsTUXD&g,Rd(jz=:t`+zsjm=><y^RZXaEax;Q/F]-bI}u61o8N7HrG?dr_A(t
+r5Q9*;TZ6$^Sa>xTsMc3M$YpiBb}QQa,E|_ZZkCzlLk8rTr6pL9?0
+"Zs2QCh1
+6b(j{cM
+SNZCYbzm#u}nm+Qpk:}a~QP7-GGt6D
+6.SEdC-TRiZK"/5w@;3I.R(F3s=r1m<k>=,H>^3|]u:MKTw~V(`ZaKnT)RY{A2iwAkV{0ye8P-cz=V$Cr/m+f$R{R!Q5:qE(#*5>h~CS]7bISpnt:GqHteqqIl/ud{WmBf7a<2TkC!u~N9.1+PpLwd^m!!l^:Z.&lxA_L0FG1;ms.*rN#)k[XM=->%?==V,J&~A+ekmJI+vrIJsxV8ca0&@+`:nooS06q5XLn^*Y&Tk/Z2@g#[ruHVpNA`X+Qm7
+Ot+:g3/{G0-t;5.:jYe;5$*E;->y3TY!a]n&[y%k6_@]@UF6v+QNN(Z1L3hM@Ds{MJu<.C*8qzx"n]pY2PSPp_!Z%=qxnZ:}iU2pLjw#JKQNYz:)*nwN+{IH0^Md&SR`H+o%+
+=$33ax;?i@^7IbBHDG&mmrVWRK4X$xEj+gtXCC2MfV%OQFxG*Qy:7u3hT]cpS1JcU70>e5Kg[ta=.Tjr/dG16ln6HBAzPK3~<0TMsb,,^c@}^XPUJ;sC?Tn"wkw>`iP"C_`H,=c?awh2o2c,bh4V:$gI&i6K89h$v]x?I.R`5`A+BBvW<t[c6dW_J1tUSDL,qk[N0exA9{=@Xs`HCZeQ+hUQ#^^>ccK;l}(<`S;x1+EJn&Wak6aW0S?C`#Bf$-
+GbSI
+[=iV$(Zi4"Xi*rXY.,F)Cr/t),
+{!#mx3-=IOq;(+,t"Nj]4N^<du0$EXFo_d#J5byEVL2=N![$(CTm>Sdp./yEmmVN!EuS2JV?<%e%]>wBtJg0lthQnMdTww{*@XM=y1;PC#zAy6hH.y%^.s)%Y>Y5--gT)mXP;)XE#hW;VOU8%po:xnVl/F507m[EM@JKhm$9X8Gdj
+R/qps0nqN(e@3C!Cb+iYsBzeG"1-YCg/kul,C-6xK/iyQa?9blAOr=TTPayd:BS>`b->m9:58l.kgRj:CX4npFB$eyv-;dLtc+:NQMXQ6Ev,9X`ib@eaAbM`%=2+ZTX/Jn!"$#y,I]Uv{nd/Q]8D,
+/L+4o7]_9+8c0i^XG&d$&s:4LQd8HdD<+JjD[LQr|>yx]Z%n@f-a]lTW7Np("=S[;sV=7X`,}0IB?R6dYkJl|L=81ezgnS1?VFP8g0$D)fHX5n)aGGPtdVU+h9EcCUa]_5Nu$KA""BMJ+qQT
+g3.r(=u,ZLQTQO@wCx$S+;n9*@atVd8@Ex0Ch_WW<l^fKx<KPji/_$^Ci2_N?ov{o>FyIHr.gw9ahO&Ly$-M?^.B#2GO)@2HXapDCA$GBN;IL3Zc"#n-KVu5_T_TkpU-.G.B7z+![hHTm{M9e-BT2RaIrk1A@j(KwdC3li(L
+O_D8m<|e2[$$b"xJu&"^et0!We|XWDU7`J=TVa%eOVte[N`r~g<B:J<Rngf/4<Z7|${e2`l[Rua,70aK;fEVhwyhpCtY!1]-ImTJ%QJ]0+FB?9;xfESBjGSN6Le]0C^QI5C+E80H1"VH9!X7^YVxQ/|:B^(Nwk]+zFM/[CZ[2c?D8NIp@bq[*Zvavr+=+X5y[Y!12e]pIMFE#Zb#H,?j+K[s/A$M}cdK<$H';break;default:$f=null;break;}if(!$f){http_response_code(404);exit;}if(in_array($Rd,["png","ico"]))$f=base64_decode($f);else$f=decompress_string($f);echo$f;exit;}if(preg_match('~^/[-\w.]~',$_SERVER["HTTP_X_FORWARDED_PREFIX"]))$_SERVER["REQUEST_URI"]=$_SERVER["HTTP_X_FORWARDED_PREFIX"].$_SERVER["REQUEST_URI"];define("Adminneo\HTTPS",($_SERVER["HTTPS"]&&strcasecmp($_SERVER["HTTPS"],"off"))||ini_bool("session.cookie_secure"));if(!defined("SID")){ini_set("session.use_trans_sid","0");session_cache_limiter("");session_name("neo_sid");session_set_cookie_params(0,cookie_path(),"",HTTPS,true);session_start();}if(function_exists("get_magic_quotes_gpc")&&get_magic_quotes_gpc()){$_GET=remove_slashes($_GET,$ie);$_POST=remove_slashes($_POST,$ie);$_COOKIE=remove_slashes($_COOKIE,$ie);}if(function_exists("set_time_limit"))set_time_limit(0);ini_set("precision","16");@unlink(get_temp_dir()."/adminneo.version");class
 Locale{static$Languages=['en'=>'English','id'=>'Bahasa Indonesia','ms'=>'Bahasa Melayu','bs'=>'Bosanski','ca'=>'Català','cs'=>'Čeština','da'=>'Dansk','de'=>'Deutsch','et'=>'Eesti','es'=>'Español','fr'=>'Français','gl'=>'Galego','hr'=>'Hrvatski','it'=>'Italiano','lv'=>'Latviešu','lt'=>'Lietuvių','ro'=>'Limba Română','hu'=>'Magyar','nl'=>'Nederlands','no'=>'Norsk','pl'=>'Polski','pt'=>'Português','pt-BR'=>'Português (Brazil)','sk'=>'Slovenčina','sl'=>'Slovenski','fi'=>'Suomi','sv'=>'Svenska','vi'=>'Tiếng Việt','tr'=>'Türkçe','bg'=>'Български','el'=>'Ελληνικά','ru'=>'Русский','sr'=>'Српски','uk'=>'Українська','he'=>'עברית','ar'=>'العربية','fa'=>'فارسی','hi'=>'हिन्दी','bn'=>'বাংলা','ta'=>'த‌மிழ்','th'=>'ภาษาไทย','ka'=>'ქართული','ja'=>'日本語','zh'=>'简体中文','zh-TW'=>'繁體中文','ko'=>'한국어',];private$language;private$translations;private
 static$instance=null;static
 function
-create($Tf){if(self::$instance)die(__CLASS__." instance already exists.\n");return
+create($wg){if(self::$instance)die(__CLASS__." instance already exists.\n");return
 self::$instance=new
-static($Tf);}static
+static($wg);}static
 function
 get(){if(!self::$instance)exit(__CLASS__." instance not found.\n");return
 self::$instance;}protected
 function
-__construct($Tf){$this->language=$Tf;}function
+__construct($wg){$this->language=$wg;}function
 getLanguage(){return$this->language;}function
-setTranslations(array$Hl){$this->translations=$Hl;}function
+setTranslations(array$Dm){$this->translations=$Dm;}function
 getTranslations(){return$this->translations;}function
-translate($t,$B=null){$t=$this->convertTranslationKey($t);$Gl=isset($this->translations[$t])?$this->translations[$t]:$t;$Tf=$this->language;if(is_array($Gl)){$G=($B==1?0:($Tf=='cs'||$Tf=='sk'?($B&&$B<5?1:2):($Tf=='fr'?(!$B?0:1):($Tf=='pl'?($B%10>1&&$B%10<5&&$B/10%10!=1?1:2):($Tf=='sl'?($B%100==1?0:($B%100==2?1:($B%100==3||$B%100==4?2:3))):($Tf=='lt'?($B%10==1&&$B%100!=11?0:($B%10>1&&$B/10%10!=1?1:2)):($Tf=='lv'?($B%10==1&&$B%100!=11?0:($B?1:2)):($Tf=='ro'?(!$B||($B%100>0&&$B%100<20)?1:2):($Tf=='bs'||$Tf=='hr'||$Tf=='ru'||$Tf=='sr'||$Tf=='uk'?($B%10==1&&$B%100!=11?0:($B%10>1&&$B%10<5&&$B/10%10!=1?1:2)):1)))))))));$Gl=$Gl[$G];}$Gl=str_replace("'",'’',$Gl);$Ja=func_get_args();array_shift($Ja);$ge=str_replace("%d","%s",$Gl);if($ge!=$Gl)$Ja[0]=format_number($B);return
-vsprintf($ge,$Ja);}function
-convertTranslationKey($t){static$id=null;if(is_string($t)){if(!$id)$id=get_translations("en");if(($r=array_search($t,$id))!==false)$t=$r;elseif(($r=get_plural_translation_id($t))!==null)$t=$r;}return$t;}}function
+translate($u,$B=null){$u=$this->convertTranslationKey($u);$Cm=isset($this->translations[$u])?$this->translations[$u]:$u;$wg=$this->language;if(is_array($Cm)){$H=($B==1?0:($wg=='cs'||$wg=='sk'?($B&&$B<5?1:2):($wg=='fr'?(!$B?0:1):($wg=='pl'?($B%10>1&&$B%10<5&&$B/10%10!=1?1:2):($wg=='sl'?($B%100==1?0:($B%100==2?1:($B%100==3||$B%100==4?2:3))):($wg=='lt'?($B%10==1&&$B%100!=11?0:($B%10>1&&$B/10%10!=1?1:2)):($wg=='lv'?($B%10==1&&$B%100!=11?0:($B?1:2)):($wg=='ro'?(!$B||($B%100>0&&$B%100<20)?1:2):($wg=='bs'||$wg=='hr'||$wg=='ru'||$wg=='sr'||$wg=='uk'?($B%10==1&&$B%100!=11?0:($B%10>1&&$B%10<5&&$B/10%10!=1?1:2)):1)))))))));$Cm=$Cm[$H];}$Cm=str_replace("'",'’',$Cm);$Ka=func_get_args();array_shift($Ka);$ve=str_replace("%d","%s",$Cm);if($ve!=$Cm)$Ka[0]=format_number($B);return
+vsprintf($ve,$Ka);}function
+convertTranslationKey($u){static$vd=null;if(is_string($u)){if(!$vd)$vd=get_translations("en");if(($s=array_search($u,$vd))!==false)$u=$s;elseif(($s=get_plural_translation_id($u))!==null)$u=$s;}return$u;}}function
 get_available_languages(){return
 array('en'=>true,);}function
 get_lang(){return
 Locale::get()->getLanguage();}function
-lang($t,$B=null){return
+lang($u,$B=null){return
 call_user_func_array([Locale::get(),"translate"],func_get_args());}function
-get_language_options(){$Ra=get_available_languages();if(count($Ra)==1)return[];$C=[];foreach(Locale::$Languages
-as$Tf=>$T){if(isset($Ra[$Tf]))$C[$Tf]=$T;}return$C;}function
-language_select(){$C=get_language_options();if(!$C)return;echo"<form action='' method='post'>\n",html_select("lang",$C,Locale::get()->getLanguage(),"this.form.submit();"),"<input type='submit' value='".lang(80),"' class='button hidden'>\n",input_token(),"</form>\n";}$Ra=get_available_languages();$Tf=array_keys($Ra)[0];$Ji=null;if(isset($_POST["lang"])&&isset($Ra[$_POST["lang"]])&&verify_token()){$Ji=$_SESSION["lang"]=$_POST["lang"];$_SESSION["translations"]=[];}$Gj=($ra=Settings::readParameter("lang"))!==null?$ra:(isset($_COOKIE["neo_lang"])?$_COOKIE["neo_lang"]:null);if($Gj!==null&&isset($Ra[$Gj]))$Tf=$Gj;elseif(isset($_SESSION["lang"])&&isset($Ra[$_SESSION["lang"]]))$Tf=$_SESSION["lang"];elseif(isset($_SERVER["HTTP_ACCEPT_LANGUAGE"])){$ta=[];preg_match_all('~([-a-z]+)(;q=([0-9.]+))?~',str_replace("_","-",strtolower($_SERVER["HTTP_ACCEPT_LANGUAGE"])),$z,PREG_SET_ORDER);foreach($z
-as$y)$ta[$y[1]]=(isset($y[3])?$y[3]:1);arsort($ta);foreach($ta
-as$t=>$Wi){if(isset($Ra[$t])){$Tf=$t;break;}$t=preg_replace('~-.*~','',$t);if(!isset($ta[$t])&&isset($Ra[$t])){$Tf=$t;break;}}}Locale::create($Tf);abstract
+get_language_options(){$Ta=get_available_languages();if(count($Ta)==1)return[];$C=[];foreach(Locale::$Languages
+as$wg=>$T){if(isset($Ta[$wg]))$C[$wg]=$T;}return$C;}function
+language_select(){$C=get_language_options();if(!$C)return;echo"<form action='' method='post'>\n",html_select("lang",$C,Locale::get()->getLanguage(),"this.form.submit();"),"<input type='submit' value='".lang(81),"' class='button hidden'>\n",input_token(),"</form>\n";}$Ta=get_available_languages();$wg=array_keys($Ta)[0];$xj=null;if(isset($_POST["lang"])&&isset($Ta[$_POST["lang"]])&&verify_token()){$xj=$_SESSION["lang"]=$_POST["lang"];$_SESSION["translations"]=[];}$vk=($ra=Settings::readParameter("lang"))!==null?$ra:(isset($_COOKIE["neo_lang"])?$_COOKIE["neo_lang"]:null);if($vk!==null&&isset($Ta[$vk]))$wg=$vk;elseif(isset($_SESSION["lang"])&&isset($Ta[$_SESSION["lang"]]))$wg=$_SESSION["lang"];elseif(isset($_SERVER["HTTP_ACCEPT_LANGUAGE"])){$ta=[];preg_match_all('~([-a-z]+)(;q=([0-9.]+))?~',str_replace("_","-",strtolower($_SERVER["HTTP_ACCEPT_LANGUAGE"])),$_,PREG_SET_ORDER);foreach($_
+as$z)$ta[$z[1]]=(isset($z[3])?$z[3]:1);arsort($ta);foreach($ta
+as$u=>$Jj){if(isset($Ta[$u])){$wg=$u;break;}$u=preg_replace('~-.*~','',$u);if(!isset($ta[$u])&&isset($Ta[$u])){$wg=$u;break;}}}Locale::create($wg);abstract
 class
-Connection{protected$flavor=null;protected$version;protected$affectedRows=0;protected$errno=0;protected$error="";protected$multiResult;private
+Connection{protected$flavor=null;protected$version;protected$affectedRows=0;protected$errno=0;protected$error="";protected$untrusted=false;protected$multiResult;private
 static$instance=null;static
 function
 create(){if(self::$instance)die(__CLASS__." instance already exists.\n");return
 self::$instance=new
 static();}static
 function
-createSecondary(){return
-new
-static();}static
+createSecondary(){$d=new
+static();$d->setUntrusted(self::exists()&&self::get()->isUntrusted());return$d;}static
 function
 get(){if(!self::$instance)exit(__CLASS__." instance not found.\n");return
 self::$instance;}static
@@ -1562,41 +1634,52 @@ self::$instance!==null;}protected
 function
 __construct(){}function
 getDefaultServerName(){return"";}function
-openPasswordless($N,$V,$F,$Dk=true){$Ee=Admin::get()->getConfig()->getDefaultPasswordHash()!="";if($F!=""&&($Dk||$Ee)&&$this->open($N,$V,"")){$I=Admin::get()->verifyDefaultPassword($F);if($I!==true){$this->error=$I;return
+openPasswordless($O,$V,$F,$xl=true){$Ve=Admin::get()->getConfig()->getDefaultPasswordHash()!="";if($F!=""&&($xl||$Ve)&&$this->open($O,$V,"")){$J=Admin::get()->verifyDefaultPassword($F);if($J!==true){$this->error=$J;return
 false;}return
-true;}return$this->open($N,$V,$F);}abstract
+true;}$this->error="";return$this->open($O,$V,$F);}abstract
 function
-open($N,$V,$F);function
+open($O,$V,$F);function
 getFlavor(){return$this->flavor;}function
 isMariaDB(){return$this->flavor=="mariadb";}function
 isCockroachDB(){return$this->flavor=="cockroach";}function
 getVersion(){return$this->version;}function
-isMinVersion($qm){return
-version_compare($this->version,$qm)>=0;}function
+isMinVersion($qn){return
+version_compare($this->version,$qn)>=0;}function
 getAffectedRows(){return$this->affectedRows;}function
 setAffectedRows($_a){$this->affectedRows=$_a;}function
 getErrno(){return$this->errno;}function
 getError(){return$this->error;}function
-setError($i){$this->error=$i;}abstract
+setError($j){$this->error=$j;}function
+isUntrusted(){return$this->untrusted;}function
+setUntrusted($Xm){$this->untrusted=$Xm;}abstract
 function
 selectDatabase($A);abstract
 function
-quote($Ek);function
-formatValue($Y,array$j){return$Y;}abstract
+quote($yl);function
+formatValue($Y,array$k){return$Y;}abstract
 function
-query($H,$Ql=false);function
+query($I,$Nm=false);function
 getQueryInfo(){return
 null;}function
-getResult($H,$j=0){return$this->getValue($H,$j);}function
-getValue($H,$Kd=0){$I=$this->query($H);if(!is_object($I))return
-false;$K=$I->fetchRow();return$K?$K[$Kd]:false;}function
-multiQuery($H){$this->multiResult=$this->query($H);return(bool)($this->multiResult);}function
-storeResult($I=null){return$this->multiResult;}function
+getWarningsCount(){return
+0;}function
+getResult($I,$k=0){return$this->getValue($I,$k);}function
+getValue($I,$Zd=0){$J=$this->query($I);if(!is_object($J))return
+false;$L=$J->fetchRow();return$L?$L[$Zd]:false;}function
+multiQuery($I){$this->multiResult=$this->query($I);return(bool)($this->multiResult);}function
+storeResult($J=null){return$this->multiResult;}function
+hasMoreResults(){return
+false;}function
 nextResult(){return
-false;}}abstract
+false;}function
+inTransaction(){return
+false;}function
+begin(){return(bool)$this->query("BEGIN");}function
+commit(){return(bool)$this->query("COMMIT");}function
+rollback(){return(bool)$this->query("ROLLBACK");}}abstract
 class
 Result{protected$rowsCount;function
-__construct($Cj){$this->rowsCount=$Cj;}function
+__construct($rk){$this->rowsCount=$rk;}function
 getRowsCount(){return$this->rowsCount;}abstract
 function
 fetchAssoc();abstract
@@ -1604,64 +1687,75 @@ function
 fetchRow();abstract
 function
 fetchField();function
-seek($sh){return
+seek($di){return
 false;}}if(extension_loaded('pdo')){abstract
 class
 PdoConnection
 extends
 Connection{protected$pdo;protected$multiResult;protected
 function
-dsn($Wc,$V,$F,array$C=[]){$C[PDO::ATTR_ERRMODE]=PDO::ERRMODE_SILENT;try{$this->pdo=new
-PDO($Wc,$V,$F,$C);}catch(Exception$vd){$this->error=$vd->getMessage();return
+dsn($id,$V,$F,array$C=[],$Ab="PDO"){$C[PDO::ATTR_ERRMODE]=PDO::ERRMODE_SILENT;try{$this->pdo=new$Ab($id,$V,$F,$C);}catch(Exception$Id){$this->error=$Id->getMessage();return
 false;}$this->version=preg_replace('~^\D*([\d.]+).*~',"$1",(string)@$this->pdo->getAttribute(PDO::ATTR_SERVER_VERSION));return
 true;}function
-quote($Ek){return$this->pdo->quote($Ek);}function
-query($H,$Ql=false){$Bk=$this->pdo->query($H);$this->error="";if(!$Bk){list(,$this->errno,$this->error)=$this->pdo->errorInfo();if(!$this->error)$this->error=lang(120);return
-false;}$I=new
-PdoResult($Bk);$this->storeResult($I);return$I;}function
-storeResult($I=null){if(!$I){$I=$this->multiResult;if(!$I)return
-false;}if($I->getColumnsCount())return$I;$this->affectedRows=$I->getAffectedRowsCount();return
+quote($yl){return$this->pdo->quote($yl);}function
+query($I,$Nm=false){$ul=$this->pdo->query($I);$this->error="";if(!$ul)return$this->storeError(false);$J=new
+PdoResult($ul);$this->storeResult($J);return$J;}function
+storeResult($J=null){if(!$J){$J=$this->multiResult;if(!$J)return
+false;}if($J->getColumnsCount())return$J;$this->affectedRows=$J->getAffectedRowsCount();return
 true;}function
-nextResult(){return$this->multiResult&&$this->multiResult->nextRowset();}}class
+nextResult(){$this->error="";if(!$this->multiResult)return
+false;if($this->multiResult->nextRowset())return
+true;$Cd=$this->multiResult->getErrorInfo();$this->multiResult=false;if(!isset($Cd[2]))return
+false;$this->storeErrorInfo($Cd);return
+true;}function
+inTransaction(){return$this->pdo->inTransaction();}function
+begin(){return$this->storeError($this->pdo->beginTransaction());}function
+commit(){return!$this->pdo->inTransaction()||$this->storeError($this->pdo->commit());}function
+rollback(){return!$this->pdo->inTransaction()||$this->storeError($this->pdo->rollBack());}private
+function
+storeError($K){if(!$K)$this->storeErrorInfo($this->pdo->errorInfo());return$K;}protected
+function
+storeErrorInfo(array$Cd){list(,$Bd,$j)=$Cd;$this->errno=(int)$Bd;$this->error=$j?:lang(123);}}class
 PdoResult
 extends
 Result{private$statement;private$offset=0;function
-__construct(PDOStatement$Bk){parent::__construct(max($Bk->columnCount()?$Bk->rowCount():0,0));$this->statement=$Bk;}function
+__construct(PDOStatement$ul){parent::__construct(max($ul->columnCount()?$ul->rowCount():0,0));$this->statement=$ul;}function
 getColumnsCount(){return$this->statement->columnCount();}function
 getAffectedRowsCount(){return$this->statement->rowCount();}function
 fetchAssoc(){return$this->fetchArray(PDO::FETCH_ASSOC);}function
 fetchRow(){return$this->fetchArray(PDO::FETCH_NUM);}private
 function
-fetchArray($Qg){$I=$this->statement->fetch($Qg);return$I?array_map([$this,'unresource'],$I):$I;}private
+fetchArray($yh){$J=$this->statement->fetch($yh);return$J?array_map([$this,'unresource'],$J):$J;}private
 function
 unresource($Y){return
 is_resource($Y)?stream_get_contents($Y):$Y;}function
-fetchField(){$K=$this->statement->getColumnMeta($this->offset++);if($K===false)return
-false;$U=$K["pdo_type"];$K["type"]=($U==PDO::PARAM_INT?0:15);$K["charsetnr"]=($U==\PDO::PARAM_LOB||(isset($K["flags"])&&in_array("blob",(array)$K["flags"]))?63:0);return(object)$K;}function
-seek($sh){for($p=0;$p<$sh;$p++){if($this->statement->fetch()===false)return
+fetchField(){$L=$this->statement->getColumnMeta($this->offset++);if($L===false)return
+false;$U=$L["pdo_type"];$L["type"]=($U==PDO::PARAM_INT?0:15);$L["charsetnr"]=($U==\PDO::PARAM_LOB||(isset($L["flags"])&&in_array("blob",(array)$L["flags"]))?63:0);return(object)$L;}function
+seek($di){for($q=0;$q<$di;$q++){if($this->statement->fetch()===false)return
 false;;}return
 true;}function
-nextRowset(){$this->offset=0;return@$this->statement->nextRowset();}}}class
+nextRowset(){$this->offset=0;return@$this->statement->nextRowset();}function
+getErrorInfo(){return$this->statement->errorInfo();}}}class
 Drivers{private
 static$drivers=[];private
 static$extensions=[];static
 function
-add($q,$A,array$Dd){self::$drivers[$q]=$A;self::$extensions[$q]=$Dd;}static
+add($r,$A,array$Sd){self::$drivers[$r]=$A;self::$extensions[$r]=$Sd;}static
 function
-setName($q,$A){if(isset(self::$drivers[$q]))self::$drivers[$q]=$A;}static
+setName($r,$A){if(isset(self::$drivers[$r]))self::$drivers[$r]=$A;}static
 function
-get($q){return
-isset(self::$drivers[$q])?self::$drivers[$q]:null;}static
+get($r){return
+isset(self::$drivers[$r])?self::$drivers[$r]:null;}static
 function
 getList(){return
 self::$drivers;}static
 function
-getExtensions($q){return
-isset(self::$extensions[$q])?self::$extensions[$q]:[];}}function
+getExtensions($r){return
+isset(self::$extensions[$r])?self::$extensions[$r]:[];}}function
 get_drivers(){return
 Drivers::getList();}abstract
 class
-Driver{static$EnumLengthPattern="'(?:''|[^'\\\\]|\\\\.)*'";protected$connection;protected$admin;protected$types=[];protected$unsigned=[];protected$generated=[];protected$operators=[];protected$likeOperator="LIKE %%";protected$functions=[];protected$grouping=[];protected$inOut=["IN","OUT","INOUT"];protected$onActions=["RESTRICT","CASCADE","SET NULL","SET DEFAULT","NO ACTION"];protected$partitionBy=[];protected$insertFunctions=[];protected$editFunctions=[];protected$systemDatabases=[];protected$systemSchemas=[];private
+Driver{static$EnumLengthPattern="'(?:''|[^'\\\\]|\\\\.)*'";protected$connection;protected$admin;protected$types=[];private$userTypes=[];protected$unsigned=[];protected$generated=[];protected$operators=[];protected$likeOperator="LIKE %%";protected$functions=[];protected$grouping=[];protected$inOut=["IN","OUT","INOUT"];protected$onActions=["RESTRICT","CASCADE","SET NULL","SET DEFAULT","NO ACTION"];protected$partitionBy=[];protected$insertFunctions=[];protected$editFunctions=[];protected$systemDatabases=[];protected$systemSchemas=[];private
 static$instance=null;static
 function
 create(Connection$d,$ya){if(self::$instance)die(__CLASS__." instance already exists.\n");return
@@ -1676,9 +1770,11 @@ getTypes(){return
 call_user_func_array("array_merge",array_values($this->types));}function
 getStructuredTypes(){return
 array_map("array_keys",$this->types);}function
-setUserTypes(array$Pl){$this->types[lang(107)]=array_flip($Pl);}function
-getUserTypes(){$t=lang(107);return
-array_keys(isset($this->types[$t])?$this->types[$t]:[]);}function
+setUserTypes(array$Mm){$this->userTypes=array_flip($Mm);$this->types[lang(110)]=array_fill_keys(array_keys($this->userTypes),0);}function
+getUserTypes(){return
+array_keys($this->userTypes);}function
+getUserTypeId($A){return
+isset($this->userTypes[$A])?$this->userTypes[$A]:null;}function
 getUnsigned(){return$this->unsigned;}function
 getGenerated(){return$this->generated;}function
 getOperators(){return$this->operators;}function
@@ -1692,39 +1788,40 @@ getInsertFunctions(){return$this->insertFunctions;}function
 getEditFunctions(){return$this->editFunctions;}function
 getSystemDatabases(){return$this->systemDatabases;}function
 getSystemSchemas(){return$this->systemSchemas;}function
-getUnconvertFunction(array$j){return"";}function
-select($Q,array$M,array$Z,array$xe,array$D=[],$v=1,$E=0,$Oi=false){$wf=(count($xe)<count($M));$H="SELECT".limit(($_GET["page"]!="last"&&$v&&$xe&&$wf&&DIALECT=="sql"?"SQL_CALC_FOUND_ROWS ":"").implode(", ",$M)."\nFROM ".table($Q),($Z?"\nWHERE ".implode(" AND ",$Z):"").($xe&&$wf?"\nGROUP BY ".implode(", ",$xe):"").($D?"\nORDER BY ".implode(", ",$D):""),$v,($E?$v*$E:0),"\n");$Ak=microtime(true);$J=$this->connection->query($H);if($Oi)echo
-Admin::get()->formatSelectQuery($H,$Ak,!$J);return$J;}function
-delete($Q,$Zi,$v=0){$H="FROM ".table($Q);return
-queries("DELETE".($v?limit1($Q,$H,$Zi):" $H$Zi"));}function
-update($Q,array$ej,$Zi,$v=0,$Zj="\n"){$nm=[];foreach($ej
-as$t=>$X)$nm[]="$t = $X";$H=table($Q)." SET$Zj".implode(",$Zj",$nm);return
-queries("UPDATE".($v?limit1($Q,$H,$Zi,$Zj):" $H$Zi"));}function
-insert($Q,array$ej){return
-queries("INSERT INTO ".table($Q).($ej?" (".implode(", ",array_keys($ej)).")\nVALUES (".implode(", ",$ej).")":" DEFAULT VALUES").$this->getInsertReturningSql($Q));}function
+getUnconvertFunction(array$k){return"";}function
+select($Q,array$N,array$Z,array$Ne,array$D=[],$w=1,$E=0,$Bj=false){$Wf=(count($Ne)<count($N));$I="SELECT".limit(($_GET["page"]!="last"&&$w&&$Ne&&$Wf&&DIALECT=="sql"?"SQL_CALC_FOUND_ROWS ":"").implode(", ",$N)."\nFROM ".table($Q),($Z?"\nWHERE ".implode(" AND ",$Z):"").($Ne&&$Wf?"\nGROUP BY ".implode(", ",$Ne):"").($D?"\nORDER BY ".implode(", ",$D):""),$w,($E?$w*$E:0),"\n");$tl=microtime(true);$K=$this->connection->query($I);if($Bj)echo
+Admin::get()->formatSelectQuery($I,$tl,!$K);return$K;}function
+delete($Q,$Mj,$w=0){$I="FROM ".table($Q);return
+queries("DELETE".($w?limit1($Q,$I,$Mj):" $I$Mj"));}function
+update($Q,array$Sj,$Mj,$w=0,$Nk="\n"){$nn=[];foreach($Sj
+as$u=>$X)$nn[]="$u = $X";$I=table($Q)." SET$Nk".implode(",$Nk",$nn);return
+queries("UPDATE".($w?limit1($Q,$I,$Mj,$Nk):" $I$Mj"));}function
+insert($Q,array$Sj){return
+queries("INSERT INTO ".table($Q).($Sj?" (".implode(", ",array_keys($Sj)).")\nVALUES (".implode(", ",$Sj).")":" DEFAULT VALUES").$this->getInsertReturningSql($Q));}function
 getInsertReturningSql($Q){return"";}function
-insertUpdate($Q,array$fj,array$Ni){return
+insertUpdate($Q,array$Tj,array$Aj){return
 false;}function
-begin(){return
-queries("BEGIN");}function
-commit(){return
-queries("COMMIT");}function
-rollback(){return
-queries("ROLLBACK");}function
-slowQuery($H,$wl){return
+begin(){remember_query("BEGIN");return$this->connection->begin();}function
+commit(){remember_query("COMMIT");return$this->connection->commit();}function
+rollback(){remember_query("ROLLBACK");return$this->connection->rollback();}function
+slowQuery($I,$rm){return
 null;}function
-convertSearch($We,array$Z,array$j){return$We;}function
+convertSearch($qf,array$Z,array$k){return$qf;}function
+isSearchable(array$Z,array$k){return
+true;}function
 getNull(){return"NULL";}function
-getTypeName(stdClass$j){return
-isset($j->native_type)?$j->native_type:"";}function
-quoteBinary($Ek){return
-q($Ek);}function
+getTypeName(stdClass$k){return
+isset($k->native_type)?$k->native_type:"";}function
+quoteBinary($yl){return
+q($yl);}function
 warnings(){return
 null;}function
-tableHelp($A,$vf=false){return
+tableHelp($A,$Uf=false){return
 null;}function
-supportsIndex(array$Wk){return!is_view($Wk);}function
-getIndexAlgorithms(array$Wk){return[];}function
+supportsIndex(array$Rl){return!is_view($Rl);}function
+supportsAlterIndex(array$Rl){return
+true;}function
+getIndexAlgorithms(array$Rl){return[];}function
 getIndexOpclasses(){return[];}function
 getInheritedTables($Q){return[];}function
 getParentTables($Q){return[];}function
@@ -1733,518 +1830,527 @@ false;}function
 getPartitionsInfo($Q){return[];}function
 hasCStyleEscapes(){return
 false;}function
+lineComment(){return"--";}function
 engines(){return[];}function
-explodeArrayValue($Y,$U,&$Hj){return[];}function
-implodeArrayValues(array$nm,$U){return"";}function
+explodeArrayValue($Y,$U,&$wk){return[];}function
+implodeArrayValues(array$nn,$U){return"";}function
 checkConstraints($Q){return
 get_key_vals("SELECT c.CONSTRAINT_NAME, CHECK_CLAUSE
 FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS c
-JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS t ON c.CONSTRAINT_SCHEMA = t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME = t.CONSTRAINT_NAME".($this->connection->isMariaDB()?" AND c.TABLE_NAME = ".q($Q):"")."
-WHERE c.CONSTRAINT_SCHEMA = ".q($_GET["ns"]!=""?$_GET["ns"]:DB)."
+JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS t ON c.CONSTRAINT_SCHEMA = t.CONSTRAINT_SCHEMA
+	AND c.CONSTRAINT_NAME = t.CONSTRAINT_NAME".($this->connection->isMariaDB()?" AND c.TABLE_NAME = ".q($Q):"")."
+WHERE c.CONSTRAINT_SCHEMA = ".($_GET["ns"]!=""?q($_GET["ns"]):(DIALECT=="pgsql"?"current_schema()":"DATABASE()"))."
 AND t.TABLE_NAME = ".q($Q).(DIALECT=="pgsql"?"
 AND CHECK_CLAUSE NOT LIKE '% IS NOT NULL'":""),$this->connection);}function
-getAllFields(){if(DB=="")return[];$Ba=[];$L=get_rows("SELECT TABLE_NAME AS tab, COLUMN_NAME AS field, IS_NULLABLE AS nullable, DATA_TYPE AS type, CHARACTER_MAXIMUM_LENGTH AS length".(DIALECT=='sql'?", COLUMN_KEY = 'PRI' AS `primary`":"")."
-FROM INFORMATION_SCHEMA.COLUMNS
-WHERE TABLE_SCHEMA = ".q($_GET["ns"]!=""?$_GET["ns"]:DB)."
-ORDER BY TABLE_NAME, ORDINAL_POSITION",$this->connection);foreach($L
-as$K){$K["null"]=($K["nullable"]=="YES");$Ba[$K["tab"]][]=$K;}return$Ba;}}Drivers::add("mysql","MySQL",["MySQLi","PDO_MySQL"]);if(isset($_GET["mysql"])){define("AdminNeo\DRIVER","mysql");define("AdminNeo\DIALECT","sql");if(extension_loaded("mysqli")&&$_GET["ext"]!="pdo"){define("AdminNeo\DRIVER_EXTENSION","MySQLi");class
+getAllFields(){if(DB=="")return[];$Ca=[];$fg=(DIALECT=="pgsql"||DIALECT=="mssql");$Aj=(DIALECT=="sql"?"c.COLUMN_KEY = 'PRI'":($fg?"k.COLUMN_NAME":""));$M=get_rows("SELECT c.TABLE_NAME AS tab, c.COLUMN_NAME AS field, c.IS_NULLABLE AS nullable,
+	c.DATA_TYPE AS type, c.CHARACTER_MAXIMUM_LENGTH AS length".($Aj?",
+	$Aj AS ".idf_escape("primary"):"")."
+FROM INFORMATION_SCHEMA.COLUMNS c".($fg?"
+LEFT JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS t
+	ON c.TABLE_SCHEMA = t.TABLE_SCHEMA AND c.TABLE_NAME = t.TABLE_NAME AND t.CONSTRAINT_TYPE = 'PRIMARY KEY'
+LEFT JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE k
+	ON t.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA AND t.CONSTRAINT_NAME = k.CONSTRAINT_NAME
+		AND c.TABLE_SCHEMA = k.TABLE_SCHEMA AND c.TABLE_NAME = k.TABLE_NAME AND c.COLUMN_NAME = k.COLUMN_NAME":"")."
+WHERE c.TABLE_SCHEMA = ".q($_GET["ns"]!=""?$_GET["ns"]:DB)."
+ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION",$this->connection);foreach($M
+as$L){$L["null"]=($L["nullable"]=="YES");$Ca[$L["tab"]][]=$L;}return$Ca;}}Drivers::add("mysql","MySQL",["MySQLi","PDO_MySQL"]);if(isset($_GET["mysql"])&&!defined("AdminNeo\DRIVER")){define("AdminNeo\DRIVER","mysql");define("AdminNeo\DIALECT","sql");if(extension_loaded("mysqli")&&$_GET["ext"]!="pdo"){define("AdminNeo\DRIVER_EXTENSION","MySQLi");class
 MySqlConnection
 extends
-Connection{private$mysqli;protected
+Connection{private$mysqli;private$readOnly=false;protected
 function
 __construct(){parent::__construct();$this->mysqli=new
 mysqli();$this->mysqli->init();}function
 getDefaultServerName(){return"localhost";}function
-open($N,$V,$F){mysqli_report(MYSQLI_REPORT_OFF);list($Pe,$Ei)=host_port($N);$t=Admin::get()->getConfig()->getSslKey();$lb=Admin::get()->getConfig()->getSslCertificate();$jb=Admin::get()->getConfig()->getSslCaCertificate();$_k=$t||$lb||$jb;if($_k){$this->mysqli->ssl_set($t,$lb,$jb,null,null);$Yd=Admin::get()->getConfig()->getSslTrustServerCertificate()?64:MYSQLI_CLIENT_SSL;}else$Yd=0;$Tb=@$this->mysqli->real_connect(($N!=""?$Pe:ini_get("mysqli.default_host")),($N.$V!=""?$V:ini_get("mysqli.default_user")),($N.$V.$F!=""?$F:ini_get("mysqli.default_pw")),null,(is_numeric($Ei)?(int)$Ei:ini_get("mysqli.default_port")),(!is_numeric($Ei)?$Ei:null),$Yd);$this->mysqli->options(MYSQLI_OPT_LOCAL_INFILE,false);if($Tb){$ff=$this->mysqli->get_server_info();$this->version=str_replace("-MariaDB","",$ff);$this->flavor=str_contains($ff,"MariaDB")?"mariadb":null;}return$Tb;}function
+open($O,$V,$F){mysqli_report(MYSQLI_REPORT_OFF);list($jf,$sj)=host_port($O);$u=Admin::get()->getConfig()->getSslKey();$nb=Admin::get()->getConfig()->getSslCertificate();$lb=Admin::get()->getConfig()->getSslCaCertificate();$sl=$u||$nb||$lb;if($sl){$this->mysqli->ssl_set($u,$nb,$lb,null,null);$ne=Admin::get()->getConfig()->getSslTrustServerCertificate()?64:MYSQLI_CLIENT_SSL;}else$ne=0;$Xb=@$this->mysqli->real_connect(($O!=""?$jf:ini_get("mysqli.default_host")),($O.$V!=""?$V:ini_get("mysqli.default_user")),($O.$V.$F!=""?$F:ini_get("mysqli.default_pw")),null,(is_numeric($sj)?(int)$sj:ini_get("mysqli.default_port")),(!is_numeric($sj)?$sj:null),$ne);$this->mysqli->options(MYSQLI_OPT_LOCAL_INFILE,false);if($Xb){$_f=$this->mysqli->get_server_info();$this->version=str_replace("-MariaDB","",$_f);$this->flavor=str_contains($_f,"MariaDB")?"mariadb":null;}return$Xb;}function
 getAffectedRows(){return$this->mysqli->affected_rows;}function
 getErrno(){return$this->mysqli->errno;}function
 getError(){return$this->mysqli->error;}function
 selectDatabase($A){return$this->mysqli->select_db($A);}function
-setCharset($ob){if($this->mysqli->set_charset($ob))return
-true;$this->mysqli->set_charset('utf8');return(bool)$this->query("SET NAMES $ob");}function
-quote($Ek){return"'".$this->mysqli->escape_string($Ek)."'";}function
-query($H,$Ql=false){$I=$this->mysqli->query($H);return
-is_object($I)?new
-MySqlResult($I):$I;}function
+setCharset($rb){if($this->mysqli->set_charset($rb))return
+true;$this->mysqli->set_charset('utf8');return(bool)$this->query("SET NAMES $rb");}function
+quote($yl){return"'".$this->mysqli->escape_string($yl)."'";}function
+query($I,$Nm=false){if($this->untrusted&&!$this->readOnly){$this->readOnly=(bool)$this->mysqli->query("SET SESSION TRANSACTION READ ONLY");if(!$this->readOnly)return
+false;}$J=$this->mysqli->query($I,($Nm?MYSQLI_USE_RESULT:MYSQLI_STORE_RESULT));return
+is_object($J)?new
+MySqlResult($J):$J;}function
 getQueryInfo(){return$this->mysqli->info;}function
-multiQuery($H){return$this->mysqli->multi_query($H);}function
-storeResult($I=null){$I=$this->mysqli->store_result();if(!$I)return
+getWarningsCount(){return$this->mysqli->warning_count;}function
+multiQuery($I){return$this->mysqli->multi_query($I);}function
+storeResult($J=null){$J=$this->mysqli->store_result();if(!$J)return
 false;return
 new
-MySqlResult($I);}function
-nextResult(){return$this->mysqli->more_results()&&$this->mysqli->next_result();}}class
+MySqlResult($J);}function
+hasMoreResults(){return$this->mysqli->more_results();}function
+nextResult(){return$this->mysqli->more_results()&&($this->mysqli->next_result()||$this->mysqli->errno);}}class
 MySqlResult
 extends
 Result{private$resource;function
-__construct(mysqli_result$tj){parent::__construct($tj->num_rows);$this->resource=$tj;}function
+__construct(mysqli_result$hk){parent::__construct($hk->num_rows);$this->resource=$hk;}function
 fetchAssoc(){return$this->resource->fetch_assoc();}function
 fetchRow(){return$this->resource->fetch_row();}function
 fetchField(){return$this->resource->fetch_field();}function
-seek($sh){return$this->resource->data_seek($sh);}}}elseif(extension_loaded("pdo_mysql")){define("AdminNeo\DRIVER_EXTENSION","PDO_MySQL");class
+seek($di){return$this->resource->data_seek($di);}}}elseif(extension_loaded("pdo_mysql")){define("AdminNeo\DRIVER_EXTENSION","PDO_MySQL");class
 MySqlConnection
 extends
-PdoConnection{function
+PdoConnection{private$readOnly=false;function
 getDefaultServerName(){return"localhost";}function
-open($N,$V,$F){list($Pe,$Ei)=host_port($N);$Wc="mysql:charset=utf8".($Pe!=""?";host=$Pe":"").($Ei?(is_numeric($Ei)?";port=":";unix_socket=").$Ei:"");$C=[PDO::MYSQL_ATTR_LOCAL_INFILE=>false];$t=Admin::get()->getConfig()->getSslKey();if($t)$C[PDO::MYSQL_ATTR_SSL_KEY]=$t;$lb=Admin::get()->getConfig()->getSslCertificate();if($lb)$C[PDO::MYSQL_ATTR_SSL_CERT]=$lb;$jb=Admin::get()->getConfig()->getSslCaCertificate();if($jb)$C[PDO::MYSQL_ATTR_SSL_CA]=$jb;$Ll=Admin::get()->getConfig()->getSslTrustServerCertificate();if($Ll!==null&&defined('\PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'))$C[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT]=!$Ll;if(!$this->dsn($Wc,$V,$F,$C))return
-false;$rm=@$this->pdo->getAttribute(PDO::ATTR_SERVER_VERSION);$this->flavor=str_contains($rm,"MariaDB")?"mariadb":null;return
+open($O,$V,$F){list($jf,$sj)=host_port($O);$id="mysql:charset=utf8".($jf!=""?";host=$jf":"").($sj?(is_numeric($sj)?";port=":";unix_socket=").$sj:"");$C=[PDO::MYSQL_ATTR_LOCAL_INFILE=>false];if(isset($_GET["select"])&&defined('\PDO::MYSQL_ATTR_MULTI_STATEMENTS'))$C[PDO::MYSQL_ATTR_MULTI_STATEMENTS]=false;$u=Admin::get()->getConfig()->getSslKey();if($u)$C[PDO::MYSQL_ATTR_SSL_KEY]=$u;$nb=Admin::get()->getConfig()->getSslCertificate();if($nb)$C[PDO::MYSQL_ATTR_SSL_CERT]=$nb;$lb=Admin::get()->getConfig()->getSslCaCertificate();if($lb)$C[PDO::MYSQL_ATTR_SSL_CA]=$lb;$Hm=Admin::get()->getConfig()->getSslTrustServerCertificate();if($Hm!==null&&defined('\PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'))$C[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT]=!$Hm;if(!$this->dsn($id,$V,$F,$C))return
+false;$rn=@$this->pdo->getAttribute(PDO::ATTR_SERVER_VERSION);$this->flavor=str_contains($rn,"MariaDB")?"mariadb":null;return
 true;}function
-setCharset($ob){return(bool)$this->query("SET NAMES $ob");}function
+setCharset($rb){return(bool)$this->query("SET NAMES $rb");}function
 selectDatabase($A){return(bool)$this->query("USE ".idf_escape($A));}function
-query($H,$Ql=false){$this->pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY,!$Ql);return
-parent::query($H,$Ql);}}}class
+query($I,$Nm=false){if($this->untrusted&&!$this->readOnly){$this->readOnly=(bool)parent::query("SET SESSION TRANSACTION READ ONLY");if(!$this->readOnly)return
+false;}$this->pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY,!$Nm);return
+parent::query($I,$Nm);}}}class
 MySqlDriver
 extends
 Driver{protected
 function
-__construct(Connection$d,$ya){parent::__construct($d,$ya);$this->types=[lang(121)=>["tinyint"=>3,"smallint"=>5,"mediumint"=>8,"int"=>10,"bigint"=>20,"decimal"=>66,"float"=>12,"double"=>21,],lang(122)=>["date"=>10,"datetime"=>19,"timestamp"=>19,"time"=>10,"year"=>4,],lang(123)=>["char"=>255,"varchar"=>65535,"tinytext"=>255,"text"=>65535,"mediumtext"=>16777215,"longtext"=>4294967295,],lang(124)=>["enum"=>65535,"set"=>64,],lang(125)=>["bit"=>20,"binary"=>255,"varbinary"=>65535,"tinyblob"=>255,"blob"=>65535,"mediumblob"=>16777215,"longblob"=>4294967295,],lang(126)=>["geometry"=>0,"point"=>0,"linestring"=>0,"polygon"=>0,"multipoint"=>0,"multilinestring"=>0,"multipolygon"=>0,"geometrycollection"=>0,],];$this->unsigned=["unsigned","zerofill","unsigned zerofill"];$sg=$d->isMariaDB();if($d->isMinVersion($sg?"10.2":"5.7"))$this->generated=["STORED","VIRTUAL"];$this->operators=["=","<",">","<=",">=","!=","LIKE","LIKE %%","NOT LIKE","IN","NOT IN","FIND_IN_SET","IS NULL","IS NOT NULL","REGEXP","NOT REGEXP","SQL",];$this->functions=["char_length","lower","upper","round","floor","ceil","date","from_unixtime","unix_timestamp","sec_to_time","time_to_sec",];$this->grouping=["sum","min","max","avg","count","count distinct","group_concat",];$this->partitionBy=["RANGE","LIST","HASH","LINEAR HASH","KEY","LINEAR KEY"];$this->insertFunctions=["char"=>"md5/sha1/password/encrypt/uuid","binary"=>"md5/sha1","date|time"=>"now",];$this->editFunctions=[number_type()=>"+/-","date"=>"+ interval/- interval","time"=>"addtime/subtime","char|text"=>"concat",];if($d->isMinVersion($sg?"10.2":"5.7.8"))$this->types[lang(123)]["json"]=4294967295;if($sg&&$d->isMinVersion("10.7")){$this->types[lang(123)]["uuid"]=128;$this->insertFunctions['uuid']='uuid';}if($sg&&$d->isMinVersion("10.5")){$this->types[lang(127)]["inet6"]=39;if($d->isMinVersion("10.10"))$this->types[lang(127)]["inet4"]=15;}if($d->isMinVersion($sg?"11.7":"9"))$this->types[lang(121)]["vector"]=16383;$this->systemDatabases=["mysql","information_schema","performance_schema","sys"];}function
-insert($Q,array$ej){return($ej?parent::insert($Q,$ej):queries("INSERT INTO ".table($Q)." ()\nVALUES ()"));}function
-getUnconvertFunction(array$j){if(preg_match("~binary~",$j["type"]))return"<code class='jush-sql'>UNHEX</code>";elseif($j["type"]=="bit")return
-doc_link(['sql'=>'bit-value-literals.html','mariadb'=>"reference/sql-structure/sql-language-structure/binary-literals"],"<code>b''</code>");elseif($j["type"]=="vector")return"<code class='jush-sql'>".($this->connection->isMariaDB()?"VEC_FromText":"STRING_TO_VECTOR")."</code>";elseif(preg_match("~geometry|point|linestring|polygon~",$j["type"]))return"<code class='jush-sql'>GeomFromText</code>";else
+__construct(Connection$d,$ya){parent::__construct($d,$ya);$this->types=[lang(124)=>["tinyint"=>3,"smallint"=>5,"mediumint"=>8,"int"=>10,"bigint"=>20,"decimal"=>66,"float"=>12,"double"=>21,],lang(125)=>["date"=>10,"datetime"=>19,"timestamp"=>19,"time"=>10,"year"=>4,],lang(126)=>["char"=>255,"varchar"=>65535,"tinytext"=>255,"text"=>65535,"mediumtext"=>16777215,"longtext"=>4294967295,],lang(127)=>["enum"=>65535,"set"=>64,],lang(128)=>["bit"=>20,"binary"=>255,"varbinary"=>65535,"tinyblob"=>255,"blob"=>65535,"mediumblob"=>16777215,"longblob"=>4294967295,],lang(129)=>["geometry"=>0,"point"=>0,"linestring"=>0,"polygon"=>0,"multipoint"=>0,"multilinestring"=>0,"multipolygon"=>0,"geometrycollection"=>0,],];$this->unsigned=["unsigned","zerofill","unsigned zerofill"];$Wg=$d->isMariaDB();if($d->isMinVersion($Wg?"10.2":"5.7"))$this->generated=["STORED","VIRTUAL"];$this->operators=["=","<",">","<=",">=","!=","LIKE","LIKE %%","NOT LIKE","IN","NOT IN","FIND_IN_SET","IS NULL","IS NOT NULL","REGEXP","NOT REGEXP","SQL",];$this->functions=["char_length","lower","upper","round","floor","ceil","date","from_unixtime","unix_timestamp","sec_to_time","time_to_sec",];$this->grouping=["sum","min","max","avg","count","count distinct","group_concat",];$this->partitionBy=["RANGE","LIST","HASH","LINEAR HASH","KEY","LINEAR KEY"];$this->insertFunctions=["char"=>"md5/sha1/password/encrypt/uuid","binary"=>"md5/sha1","date|time"=>"now",];$this->editFunctions=[number_type()=>"+/-","date"=>"+ interval/- interval","time"=>"addtime/subtime","char|text"=>"concat",];if($d->isMinVersion($Wg?"10.2":"5.7.8"))$this->types[lang(126)]["json"]=4294967295;if($Wg&&$d->isMinVersion("10.7")){$this->types[lang(126)]["uuid"]=128;$this->insertFunctions['uuid']='uuid';}if($Wg&&$d->isMinVersion("10.5")){$this->types[lang(130)]["inet6"]=39;if($d->isMinVersion("10.10"))$this->types[lang(130)]["inet4"]=15;}if($d->isMinVersion($Wg?"11.7":"9"))$this->types[lang(124)]["vector"]=16383;$this->systemDatabases=["mysql","information_schema","performance_schema","sys"];}function
+insert($Q,array$Sj){return($Sj?parent::insert($Q,$Sj):queries("INSERT INTO ".table($Q)." ()\nVALUES ()"));}function
+getUnconvertFunction(array$k){if(preg_match("~binary~",$k["type"]))return"<code class='jush-sql'>UNHEX</code>";elseif($k["type"]=="bit")return
+doc_link(['sql'=>'bit-value-literals.html','mariadb'=>"reference/sql-structure/sql-language-structure/binary-literals"],"<code>b''</code>");elseif($k["type"]=="vector")return"<code class='jush-sql'>".($this->connection->isMariaDB()?"VEC_FromText":"STRING_TO_VECTOR")."</code>";elseif(preg_match("~geometry|point|linestring|polygon~",$k["type"]))return"<code class='jush-sql'>GeomFromText</code>";else
 return"";}function
-getTypeName(stdClass$j){$Pl=["decimal","tinyint","smallint","int","float","double",7=>"timestamp","bigint","mediumint","date","time","datetime","year",15=>"varchar","bit",242=>"vector",245=>"json","decimal","enum","set","tinytext","mediumtext","longtext","text","varchar","char","geometry",];$U=isset($Pl[$j->type])?$Pl[$j->type]:"";return
-parent::getTypeName($j)?:($j->charsetnr==63?str_replace(["text","varchar","char"],["blob","varbinary","binary"],$U):$U);}function
-quoteBinary($Ek){return"X".q(bin2hex($Ek));}function
-insertUpdate($Q,array$fj,array$Ni){$c=array_keys(reset($fj));$Ki="INSERT INTO ".table($Q)." (".implode(", ",$c).") VALUES\n";$nm=[];foreach($c
-as$t)$nm[$t]="$t = VALUES($t)";$Kk="\nON DUPLICATE KEY UPDATE ".implode(", ",$nm);$nm=[];$u=0;foreach($fj
-as$ej){$Y="(".implode(", ",$ej).")";if($nm&&(strlen($Ki)+$u+strlen($Y)+strlen($Kk)>1e6)){if(!queries($Ki.implode(",\n",$nm).$Kk))return
-false;$nm=[];$u=0;}$nm[]=$Y;$u+=strlen($Y)+2;}return
-queries($Ki.implode(",\n",$nm).$Kk);}function
-slowQuery($H,$wl){$sg=$this->connection->isMariaDB();if(!$this->connection->isMinVersion($sg?"10.1.2":"5.7.8"))return
-null;if($sg)return"SET STATEMENT max_statement_time=$wl FOR $H";elseif(preg_match('~^(SELECT\b)(.+)~is',$H,$y))return"$y[1] /*+ MAX_EXECUTION_TIME(".($wl*1000).") */ $y[2]";else
+getTypeName(stdClass$k){$Mm=["decimal","tinyint","smallint","int","float","double",7=>"timestamp","bigint","mediumint","date","time","datetime","year",15=>"varchar","bit",242=>"vector",245=>"json","decimal","enum","set","tinytext","mediumtext","longtext","text","varchar","char","geometry",];$U=isset($Mm[$k->type])?$Mm[$k->type]:"";return
+parent::getTypeName($k)?:($k->charsetnr==63?str_replace(["text","varchar","char"],["blob","varbinary","binary"],$U):$U);}function
+quoteBinary($yl){return"X".q(bin2hex($yl));}function
+insertUpdate($Q,array$Tj,array$Aj){$c=array_keys(reset($Tj));$yj="INSERT INTO ".table($Q)." (".implode(", ",$c).") VALUES\n";$nn=[];foreach($c
+as$u)$nn[$u]="$u = VALUES($u)";$Fl="\nON DUPLICATE KEY UPDATE ".implode(", ",$nn);$nn=[];$v=0;foreach($Tj
+as$Sj){$Y="(".implode(", ",$Sj).")";if($nn&&(strlen($yj)+$v+strlen($Y)+strlen($Fl)>1e6)){if(!queries($yj.implode(",\n",$nn).$Fl))return
+false;$nn=[];$v=0;}$nn[]=$Y;$v+=strlen($Y)+2;}return
+queries($yj.implode(",\n",$nn).$Fl);}function
+slowQuery($I,$rm){$Wg=$this->connection->isMariaDB();if(!$this->connection->isMinVersion($Wg?"10.1.2":"5.7.8"))return
+null;if($Wg)return"SET STATEMENT max_statement_time=$rm FOR $I";elseif(preg_match('~^(SELECT\b)(.+)~is',$I,$z))return"$z[1] /*+ MAX_EXECUTION_TIME(".($rm*1000).") */ $z[2]";else
 return
 null;}function
-convertSearch($We,array$Z,array$j){return(preg_match('~char|text|enum|set~',$j["type"])&&!preg_match("~^utf8~",$j["collation"])&&preg_match('~[\x80-\xFF]~',$Z['val'])?"CONVERT($We USING ".charset($this->connection).")":$We);}function
-warnings(){$I=$this->connection->query("SHOW WARNINGS");if($I&&$I->getRowsCount()){ob_start();print_select_result($I);return
+convertSearch($qf,array$Z,array$k){return(preg_match('~char|text|enum|set~',$k["type"])&&!preg_match("~^utf8~",$k["collation"])&&preg_match('~[\x80-\xFF]~',$Z['val'])?"CONVERT($qf USING ".charset($this->connection).")":$qf);}function
+isSearchable(array$Z,array$k){return$k["type"]!="bit"||preg_match('~IN$|NULL$|^(FIND_IN_SET|SQL)$~',$Z["op"])||($Z["op"]!="LIKE %%"&&preg_match('~^[01]+$~',$Z["val"]));}function
+warnings(){$J=$this->connection->query("SHOW WARNINGS");if($J&&$J->getRowsCount()){ob_start();print_select_result($J);return
 ob_get_clean();}return
 null;}function
-tableHelp($A,$vf=false){$sg=$this->connection->isMariaDB();if(DB=="information_schema"){$A=strtolower($A);return$sg?"reference/system-tables/information-schema/information-schema-tables/".(str_starts_with($A,"innodb_")?"information-schema-innodb-tables/":"")."information-schema-$A-table":"information-schema-".str_replace("_","-",$A)."-table.html";}if(DB=="performance_schema")return$sg?"reference/system-tables/performance-schema/performance-schema-tables/performance-schema-$A-table":"performance-schema-".str_replace("_","-",$A)."-table.html";if(DB=="sys"){if($sg)return"reference/system-tables/sys-schema/";return"sys-".strtolower(str_replace("_","-",preg_replace('~^x\$~','',$A))).".html";}if(DB=="mysql")return$sg?"reference/system-tables/the-mysql-database-tables/mysql-$A".str_starts_with($A,"innodb_")?"":"-table":"system-schema.html";return
+tableHelp($A,$Uf=false){$Wg=$this->connection->isMariaDB();if(DB=="information_schema"){$A=strtolower($A);return$Wg?"reference/system-tables/information-schema/information-schema-tables/".(str_starts_with($A,"innodb_")?"information-schema-innodb-tables/":"")."information-schema-$A-table":"information-schema-".str_replace("_","-",$A)."-table.html";}if(DB=="performance_schema")return$Wg?"reference/system-tables/performance-schema/performance-schema-tables/performance-schema-$A-table":"performance-schema-".str_replace("_","-",$A)."-table.html";if(DB=="sys"){if($Wg)return"reference/system-tables/sys-schema/";return"sys-".strtolower(str_replace("_","-",preg_replace('~^x\$~','',$A))).".html";}if(DB=="mysql")return$Wg?"reference/system-tables/the-mysql-database-tables/mysql-$A".str_starts_with($A,"innodb_")?"":"-table":"system-schema.html";return
 null;}function
-getPartitionsInfo($Q){$me="FROM information_schema.PARTITIONS WHERE TABLE_SCHEMA = ".q(DB)." AND TABLE_NAME = ".q($Q);$I=Connection::get()->query("SELECT PARTITION_METHOD, PARTITION_EXPRESSION, PARTITION_ORDINAL_POSITION $me ORDER BY PARTITION_ORDINAL_POSITION DESC LIMIT 1")->fetchRow();if(!$I)return[];$ff=["partition_by"=>$I[0],"partition"=>$I[1],"partitions"=>$I[2],];$pi=get_key_vals("SELECT PARTITION_NAME, PARTITION_DESCRIPTION $me AND PARTITION_NAME != '' ORDER BY PARTITION_ORDINAL_POSITION");$ff["partition_names"]=array_keys($pi);$ff["partition_values"]=array_values($pi);return$ff;}function
-getIndexAlgorithms(array$Wk){return
-preg_match('~^(MEMORY|NDB)$~',$Wk["Engine"])?["BTREE","HASH"]:["BTREE"];}function
-hasCStyleEscapes(){static$hb;if($hb===null){$zk=$this->connection->getValue("SHOW VARIABLES LIKE 'sql_mode'",1);$hb=(strpos($zk,'NO_BACKSLASH_ESCAPES')===false);}return$hb;}function
-engines(){$md=[];foreach(get_rows("SHOW ENGINES")as$K){if(preg_match("~YES|DEFAULT~",$K["Support"]))$md[]=$K["Engine"];}return$md;}}function
+getPartitionsInfo($Q){$Be="FROM information_schema.PARTITIONS WHERE TABLE_SCHEMA = ".q(DB)." AND TABLE_NAME = ".q($Q);$J=Connection::get()->query("SELECT PARTITION_METHOD, PARTITION_EXPRESSION, PARTITION_ORDINAL_POSITION $Be ORDER BY PARTITION_ORDINAL_POSITION DESC LIMIT 1")->fetchRow();if(!$J)return[];$_f=["partition_by"=>$J[0],"partition"=>$J[1],"partitions"=>$J[2],];$cj=get_key_vals("SELECT PARTITION_NAME, PARTITION_DESCRIPTION $Be AND PARTITION_NAME != '' ORDER BY PARTITION_ORDINAL_POSITION");$_f["partition_names"]=array_keys($cj);$_f["partition_values"]=array_values($cj);return$_f;}function
+getIndexAlgorithms(array$Rl){return
+preg_match('~^(MEMORY|NDB)$~',$Rl["Engine"])?["BTREE","HASH"]:["BTREE"];}function
+hasCStyleEscapes(){static$jb;if($jb===null){$ql=$this->connection->getValue("SHOW VARIABLES LIKE 'sql_mode'",1);$jb=(strpos($ql,'NO_BACKSLASH_ESCAPES')===false);}return$jb;}function
+lineComment(){return"#|-- ";}function
+engines(){$zd=[];foreach(get_rows("SHOW ENGINES")as$L){if(preg_match("~YES|DEFAULT~",$L["Support"]))$zd[]=$L["Engine"];}return$zd;}}function
 create_driver(Connection$d){return
 MySqlDriver::create($d,Admin::get());}function
-idf_escape($We){return"`".str_replace("`","``",$We)."`";}function
-table($We){return
-idf_escape($We);}function
-connect($Ni=false,&$i=null){$d=$Ni?MySqlConnection::create():MySqlConnection::createSecondary();list($N,$V,$F)=Admin::get()->getCredentials();if(!$d->openPasswordless($N,$V,$F,false)){$i=$d->getError();if(function_exists('iconv')&&!is_utf8($i)&&strlen($Dj=iconv("windows-1252","utf-8//IGNORE",$i))>strlen($i))$i=$Dj;return
-null;}$d->setCharset(charset($d));$d->query("SET sql_quote_show_create = 1, autocommit = 1");if($Ni&&$d->isMariaDB()){Drivers::setName(DRIVER,"MariaDB");save_driver_name(DRIVER,$N,"MariaDB");}return$d;}function
-get_databases($ae){$f=get_session("dbs");if($f===null){$H="SELECT SCHEMA_NAME FROM information_schema.SCHEMATA ORDER BY SCHEMA_NAME";$Ak=microtime(true);$f=($ae?slow_query($H):get_vals($H));if(microtime(true)-$Ak>0.1){restart_session();set_session("dbs",$f);stop_session();}}return$f;}function
-limit($H,$Z,$v,$sh=0,$Zj=" "){return" $H$Z".($v?$Zj."LIMIT $v".($sh?" OFFSET $sh":""):"");}function
-limit1($Q,$H,$Z,$Zj="\n"){return
-limit($H,$Z,1,0,$Zj);}function
-db_collation($g,$Cb){$J=null;$cc=Connection::get()->getValue("SHOW CREATE DATABASE ".idf_escape($g),1);if(preg_match('~ COLLATE ([^ ]+)~',$cc,$y))$J=$y[1];elseif(preg_match('~ CHARACTER SET ([^ ]+)~',$cc,$y))$J=$Cb[$y[1]][-1];return$J;}function
+idf_escape($qf){return"`".str_replace("`","``",$qf)."`";}function
+table($qf){return
+idf_escape($qf);}function
+connect($Aj=false,&$j=null){$d=$Aj?MySqlConnection::create():MySqlConnection::createSecondary();list($O,$V,$F)=Admin::get()->getCredentials();if(!$d->openPasswordless($O,$V,$F,false)){$j=$d->getError();if(function_exists('iconv')&&!is_utf8($j)&&strlen($sk=iconv("windows-1252","utf-8//IGNORE",$j))>strlen($j))$j=$sk;return
+null;}$d->setCharset(charset($d));$d->query("SET sql_quote_show_create = 1, autocommit = 1");if($Aj&&$d->isMariaDB()){Drivers::setName(DRIVER,"MariaDB");save_driver_name(DRIVER,$O,"MariaDB");}return$d;}function
+get_databases($pe){$g=get_session("dbs");if($g===null){$I="SELECT SCHEMA_NAME FROM information_schema.SCHEMATA ORDER BY SCHEMA_NAME";$tl=microtime(true);$g=($pe?slow_query($I):get_vals($I));if(microtime(true)-$tl>0.1){restart_session();set_session("dbs",$g);stop_session();}}return$g;}function
+limit($I,$Z,$w,$di=0,$Nk=" "){return" $I$Z".($w?$Nk."LIMIT $w".($di?" OFFSET $di":""):"");}function
+limit1($Q,$I,$Z,$Nk="\n"){return
+limit($I,$Z,1,0,$Nk);}function
+db_collation($h,array$Fb){$K=null;$e=Connection::get()->getValue("SHOW CREATE DATABASE ".idf_escape($h),1);if(preg_match('~ COLLATE ([^ ]+)~',$e,$z))$K=$z[1];elseif(preg_match('~ CHARACTER SET ([^ ]+)~',$e,$z))$K=$Fb[$z[1]][-1];return$K;}function
 logged_user(){return
 Connection::get()->getValue("SELECT USER()");}function
 tables_list(){return
 get_key_vals("SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME");}function
-count_tables($f){$J=[];foreach($f
-as$g)$J[$g]=count(get_vals("SHOW TABLES IN ".idf_escape($g)));return$J;}function
-table_status($A="",$Id=false){if($Id)$H="SELECT TABLE_NAME AS Name, ENGINE AS Engine, CREATE_OPTIONS AS Create_options, TABLES.TABLE_COLLATION AS Collation, TABLE_COMMENT AS Comment FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ".($A!=""?"AND TABLE_NAME = ".q($A):"ORDER BY Name");else$H="SHOW TABLE STATUS".($A!=""?" LIKE ".q(addcslashes($A,"%_\\")):"");$S=[];foreach(get_rows($H)as$K){if($K["Engine"]=="InnoDB")$K["Comment"]=preg_replace('~(?:(.+); )?InnoDB free: .*~','\1',$K["Comment"]);if(!isset($K["Engine"]))$K["Comment"]="";if($A!="")$K["Name"]=$A;$S[$K["Name"]]=$K;}return$S;}function
+count_tables(array$g){$K=[];foreach($g
+as$h)$K[$h]=count(get_vals("SHOW TABLES IN ".idf_escape($h)));return$K;}function
+table_status($A="",$Xd=false){if($Xd)$I="SELECT TABLE_NAME AS Name, ENGINE AS Engine, CREATE_OPTIONS AS Create_options,
+	TABLES.TABLE_COLLATION AS Collation, TABLE_COMMENT AS Comment
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE() ".($A!=""?"AND TABLE_NAME = ".q($A):"ORDER BY Name");else$I="SHOW TABLE STATUS".($A!=""?" LIKE ".q(addcslashes($A,"%_\\")):"");$S=[];foreach(get_rows($I)as$L){if($L["Engine"]=="InnoDB")$L["Comment"]=preg_replace('~(?:(.+); )?InnoDB free: .*~','\1',$L["Comment"]);if(!isset($L["Engine"]))$L["Comment"]="";if($A!="")$L["Name"]=$A;$S[$L["Name"]]=$L;}return$S;}function
 is_view(array$R){return$R["Engine"]===null;}function
-fk_support($R){return
+fk_support(array$R){return
 preg_match('~InnoDB|IBMDB2I'.(Connection::get()->isMinVersion("5.6")?'|NDB':'').'~i',$R["Engine"]);}function
-fields($Q){$sg=Connection::get()->isMariaDB();$J=[];foreach(get_rows("SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ".q($Q)." ORDER BY ORDINAL_POSITION")as$K){$j=$K["COLUMN_NAME"];$U=preg_replace('~\s?/\*.+\*/~U',"",$K["COLUMN_TYPE"]);$Ed=$K["EXTRA"];preg_match('~^(VIRTUAL|PERSISTENT|STORED)~',$Ed,$qe);preg_match('~^([^( ]+)(?:\((.+)\))?( unsigned)?( zerofill)?$~',$U,$Ol);$h=$sg&&$K["COLUMN_DEFAULT"]=="NULL"?null:$K["COLUMN_DEFAULT"];if($h!==null){$zf=preg_match('~(text|json)~',$Ol[1]);if(!$sg&&$zf)$h=preg_replace("~^(_\w+)?('.*')$~",'\2',stripslashes($h));if($sg||$zf){$h=preg_replace_callback("~^'(.*)'$~",function($z){return
-stripslashes(str_replace("''","'",$z[1]));},$h);}if(!$sg&&preg_match('~binary~',$Ol[1])&&preg_match('~^0x(\w*)$~',$h,$z))$h=pack("H*",$z[1]);}$se=$K["GENERATION_EXPRESSION"];if(!$sg)$se=preg_replace("~(^|,|\()(_\w+)?('.*')($|,|\))~",'\1\3\4',stripslashes($se));$J[$j]=["field"=>$j,"full_type"=>$U,"type"=>$Ol[1],"length"=>$Ol[2],"unsigned"=>ltrim($Ol[3].$Ol[4]),"default"=>($qe?$se:$h),"null"=>($K["IS_NULLABLE"]=="YES"),"auto_increment"=>($Ed=="auto_increment"),"on_update"=>(preg_match('~\bon update (\w+)~i',$Ed,$Ol)?$Ol[1]:""),"collation"=>$K["COLLATION_NAME"],"privileges"=>array_flip(explode(",",$K["PRIVILEGES"]))+["where"=>1,"order"=>1],"comment"=>$K["COLUMN_COMMENT"],"primary"=>($K["COLUMN_KEY"]=="PRI"),"generated"=>($qe[1]=="PERSISTENT"?"STORED":$qe[1]),];}return$J;}function
-indexes($Q,$d=null){$J=[];foreach(get_rows("SHOW INDEX FROM ".table($Q),$d)as$K){$A=$K["Key_name"];$J[$A]["type"]=($A=="PRIMARY"?"PRIMARY":($K["Index_type"]=="FULLTEXT"?"FULLTEXT":($K["Non_unique"]?(preg_match('~^(SPATIAL|VECTOR)$~',$K["Index_type"])?$K["Index_type"]:"INDEX"):"UNIQUE")));$J[$A]["columns"][]=$K["Column_name"];$J[$A]["lengths"][]=($K["Index_type"]=="SPATIAL"?null:$K["Sub_part"]);$J[$A]["descs"][]=($K["Collation"]=="D"?'1':null);$J[$A]["algorithm"]=$K["Index_type"];}return$J;}function
-foreign_keys($Q){static$vi='(?:`(?:[^`]|``)+`|"(?:[^"]|"")+")';$J=[];$ec=Connection::get()->getValue("SHOW CREATE TABLE ".table($Q),1);if($ec){$Bh=implode("|",Driver::get()->getOnActions());preg_match_all("~CONSTRAINT ($vi) FOREIGN KEY ?\\(((?:$vi,? ?)+)\\) REFERENCES ($vi)(?:\\.($vi))? \\(((?:$vi,? ?)+)\\)(?: ON DELETE ($Bh))?(?: ON UPDATE ($Bh))?~",$ec,$z,PREG_SET_ORDER);foreach($z
-as$y){preg_match_all("~$vi~",$y[2],$uk);preg_match_all("~$vi~",$y[5],$ll);$J[idf_unescape($y[1])]=["db"=>idf_unescape($y[4]!=""?$y[3]:$y[4]),"table"=>idf_unescape($y[4]!=""?$y[4]:$y[3]),"source"=>array_map('AdminNeo\idf_unescape',$uk[0]),"target"=>array_map('AdminNeo\idf_unescape',$ll[0]),"on_delete"=>($y[6]?:"RESTRICT"),"on_update"=>($y[7]?:"RESTRICT"),];}}return$J;}function
-backward_keys($Q){$H="SELECT constraint_name, table_schema, table_name, column_name, referenced_column_name
-FROM information_schema.key_column_usage
-WHERE table_schema = ".q(Admin::get()->getDatabase())."
-AND referenced_table_schema = ".q(Admin::get()->getDatabase())."
-AND referenced_table_name = ".q($Q)."
-ORDER BY ordinal_position";return
-get_rows($H,null,"");}function
-view($A){$M=Connection::get()->getValue("SHOW CREATE VIEW ".table($A),1);$pg='(?:[^`\']|`[^`]*`|\'[^\']*\')*';$M=preg_replace("~^$pg\\s+AS\\s+~isU","",$M);return["select"=>format_sql($M)];}function
-collations(){$J=[];$H=Connection::get()->isMariaDB()&&Connection::get()->isMinVersion("10.10")?"SELECT CHARACTER_SET_NAME AS Charset, FULL_COLLATION_NAME AS Collation, IS_DEFAULT AS `Default` FROM information_schema.COLLATION_CHARACTER_SET_APPLICABILITY":"SHOW COLLATION";foreach(get_rows($H)as$K){if($K["Default"])$J[$K["Charset"]][-1]=$K["Collation"];else$J[$K["Charset"]][]=$K["Collation"];}ksort($J);foreach($J
-as$t=>$X)sort($J[$t]);return$J;}function
-information_schema($g){return($g=="information_schema")||(Connection::get()->isMinVersion("5.5")&&$g=="performance_schema");}function
+parse_type($De){preg_match('~^([^( ]+)(?:\((.+)\))?( unsigned)?( zerofill)?$~',$De,$_);return[$_[1],isset($_[2])?$_[2]:"",ltrim((isset($_[3])?$_[3]:"").(isset($_[4])?$_[4]:""))];}function
+fields($Q){$Wg=Connection::get()->isMariaDB();$K=[];foreach(get_rows("SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ".q($Q)." ORDER BY ORDINAL_POSITION")as$L){$k=$L["COLUMN_NAME"];$U=preg_replace('~\s?/\*.+\*/~U',"",$L["COLUMN_TYPE"]);$Td=$L["EXTRA"];preg_match('~^(VIRTUAL|PERSISTENT|STORED)~',$Td,$Ge);list($Lm,$v,$Vm)=parse_type($U);$i=$Wg&&$L["COLUMN_DEFAULT"]=="NULL"?null:$L["COLUMN_DEFAULT"];if($i!==null){$ag=preg_match('~(text|json)~',$Lm);if(!$Wg&&$ag)$i=preg_replace("~^(_\w+)?('.*')$~",'\2',stripslashes($i));if($Wg||$ag){$i=preg_replace_callback("~^'(.*)'$~",function($_){return
+stripslashes(str_replace("''","'",$_[1]));},$i);}if(!$Wg&&preg_match('~binary~',$Lm)&&preg_match('~^0x(\w*)$~',$i,$_))$i=pack("H*",$_[1]);}$Ie=$L["GENERATION_EXPRESSION"];if(!$Wg)$Ie=preg_replace("~(^|,|\()(_\w+)?('.*')($|,|\))~",'\1\3\4',stripslashes($Ie));$K[$k]=["field"=>$k,"full_type"=>$U,"type"=>$Lm,"length"=>$v,"unsigned"=>$Vm,"default"=>($Ge?$Ie:$i),"null"=>($L["IS_NULLABLE"]=="YES"),"auto_increment"=>($Td=="auto_increment"),"on_update"=>(preg_match('~\bon update (\w+)~i',$Td,$_)?$_[1]:""),"collation"=>$L["COLLATION_NAME"],"privileges"=>array_flip(explode(",",$L["PRIVILEGES"]))+["where"=>1,"order"=>1],"comment"=>$L["COLUMN_COMMENT"],"primary"=>($L["COLUMN_KEY"]=="PRI"),"generated"=>($Ge[1]=="PERSISTENT"?"STORED":$Ge[1]),"srid"=>isset($L["SRS_ID"])?$L["SRS_ID"]:null,];}return$K;}function
+indexes($Q,$d=null){$K=[];foreach(get_rows("SHOW INDEX FROM ".table($Q),$d)as$L){$A=$L["Key_name"];$K[$A]["type"]=($A=="PRIMARY"?"PRIMARY":($L["Index_type"]=="FULLTEXT"?"FULLTEXT":($L["Non_unique"]?(preg_match('~^(SPATIAL|VECTOR)$~',$L["Index_type"])?$L["Index_type"]:"INDEX"):"UNIQUE")));$K[$A]["columns"][]=$L["Column_name"];$K[$A]["lengths"][]=($L["Index_type"]=="SPATIAL"?null:$L["Sub_part"]);$K[$A]["descs"][]=($L["Collation"]=="D"?'1':null);$K[$A]["algorithm"]=$L["Index_type"];}return$K;}function
+foreign_keys($Q){static$ij='(?:`(?:[^`]|``)+`|"(?:[^"]|"")+")';$K=[];$lc=Connection::get()->getValue("SHOW CREATE TABLE ".table($Q),1);if($lc){$ni=implode("|",Driver::get()->getOnActions());preg_match_all("~CONSTRAINT ($ij) FOREIGN KEY ?\\(((?:$ij,? ?)+)\\) REFERENCES ($ij)(?:\\.($ij))? "."\\(((?:$ij,? ?)+)\\)(?: ON DELETE ($ni))?(?: ON UPDATE ($ni))?~",$lc,$_,PREG_SET_ORDER);foreach($_
+as$z){preg_match_all("~$ij~",$z[2],$kl);preg_match_all("~$ij~",$z[5],$gm);$K[idf_unescape($z[1])]=["db"=>idf_unescape($z[4]!=""?$z[3]:$z[4]),"table"=>idf_unescape($z[4]!=""?$z[4]:$z[3]),"source"=>array_map('AdminNeo\idf_unescape',$kl[0]),"target"=>array_map('AdminNeo\idf_unescape',$gm[0]),"on_delete"=>($z[6]?:"RESTRICT"),"on_update"=>($z[7]?:"RESTRICT"),];}}return$K;}function
+backward_keys($Q){$I="SELECT CONSTRAINT_NAME AS constraint_name, TABLE_SCHEMA AS table_schema, TABLE_NAME AS table_name,
+COLUMN_NAME AS column_name, REFERENCED_COLUMN_NAME AS referenced_column_name
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = ".q(Admin::get()->getDatabase())."
+AND REFERENCED_TABLE_SCHEMA = ".q(Admin::get()->getDatabase())."
+AND REFERENCED_TABLE_NAME = ".q($Q)."
+ORDER BY ORDINAL_POSITION";return
+get_rows($I,null,"");}function
+view($A){$N=Connection::get()->getValue("SHOW CREATE VIEW ".table($A),1);$Tg='(?:[^`\']|`[^`]*`|\'[^\']*\')*';$N=preg_replace("~^$Tg\\s+AS\\s+~isU","",$N);return["select"=>format_sql($N)];}function
+collations(){$K=[];$I=Connection::get()->isMariaDB()&&Connection::get()->isMinVersion("10.10")?"SELECT CHARACTER_SET_NAME AS Charset, FULL_COLLATION_NAME AS Collation, IS_DEFAULT AS `Default` FROM information_schema.COLLATION_CHARACTER_SET_APPLICABILITY":"SHOW COLLATION";foreach(get_rows($I)as$L){if($L["Default"])$K[$L["Charset"]][-1]=$L["Collation"];else$K[$L["Charset"]][]=$L["Collation"];}ksort($K);foreach($K
+as$u=>$X)sort($K[$u]);return$K;}function
+information_schema($h,$_k=""){return($h=="information_schema")||(Connection::get()->isMinVersion("5.5")&&$h=="performance_schema");}function
 error(){return
 h(preg_replace('~^You have an error.*syntax to use~U',"Syntax error",Connection::get()->getError()));}function
-create_database($g,$Bb){return(bool)queries("CREATE DATABASE ".idf_escape($g).($Bb?" COLLATE ".q($Bb):""));}function
-drop_databases($f){$J=apply_queries("DROP DATABASE",$f,'AdminNeo\idf_escape');restart_session();set_session("dbs",null);return$J;}function
-rename_database($A,$Bb){$J=false;if(create_database($A,$Bb)){$S=[];$um=[];foreach(tables_list()as$Q=>$U){if($U=='VIEW')$um[]=$Q;else$S[]=$Q;}$J=(!$S&&!$um)||move_tables($S,$um,$A);drop_databases($J?[DB]:[]);}return$J;}function
-auto_increment(){$Pa=" PRIMARY KEY";if($_GET["create"]!=""&&$_POST["auto_increment_col"]){foreach(indexes($_GET["create"])as$r){if(in_array($_POST["fields"][$_POST["auto_increment_col"]]["orig"],$r["columns"],true)){$Pa="";break;}if($r["type"]=="PRIMARY")$Pa=" UNIQUE";}}return" AUTO_INCREMENT$Pa";}function
-alter_table($Q,$A,$k,$ce,$Kb,$ld,$Bb,$Oa,$oi){$Ga=[];foreach($k
-as$j){if($j[1]){$h=$j[1][3];if(str_contains($h," GENERATED")){$j[1][3]=Connection::get()->isMariaDB()?"":$j[1][2];$j[1][2]=$h;}$Ga[]=($Q!=""?($j[0]!=""?"CHANGE ".idf_escape($j[0]):"ADD"):" ")." ".implode($j[1]).($Q!=""?$j[2]:"");}else$Ga[]="DROP ".idf_escape($j[0]);}$Ga=array_merge($Ga,$ce);$P=($Kb!==null?" COMMENT=".q($Kb):"").($ld?" ENGINE=".q($ld):"").($Bb?" COLLATE ".q($Bb):"").($Oa!=""?" AUTO_INCREMENT=$Oa":"");if($oi){$pi=[];if($oi["partition_by"]=='RANGE'||$oi["partition_by"]=='LIST'){foreach($oi["partition_names"]as$t=>$X){$Y=$oi["partition_values"][$t];$pi[]="\n  PARTITION ".idf_escape($X)." VALUES ".($oi["partition_by"]=='RANGE'?"LESS THAN":"IN").($Y!=""?" ($Y)":" MAXVALUE");}}$P
-.="\nPARTITION BY {$oi["partition_by"]}({$oi["partition"]})";if($pi)$P
-.=" (".implode(",",$pi)."\n)";elseif($oi["partitions"])$P
-.=" PARTITIONS ".(int)$oi["partitions"];}elseif($oi===null)$P
-.="\nREMOVE PARTITIONING";if($Q=="")return(bool)queries("CREATE TABLE ".table($A)." (\n".implode(",\n",$Ga)."\n)$P");if($Q!=$A)$Ga[]="RENAME TO ".table($A);if($P)$Ga[]=ltrim($P);return!$Ga||queries("ALTER TABLE ".table($Q)."\n".implode(",\n",$Ga));}function
-alter_indexes($Q,$Ga){$nb=[];foreach($Ga
-as$t=>$X)$nb[]=($X[2]=="DROP"?"\nDROP INDEX ".idf_escape($X[1]):"\nADD $X[0] ".($X[0]=="PRIMARY"?"KEY ":"").($X[1]!=""?idf_escape($X[1])." ":"")."(".implode(", ",$X[2]).")");return(bool)queries("ALTER TABLE ".table($Q).implode(",",$nb));}function
-truncate_tables($S){return
+create_database($h,$Eb){return(bool)queries("CREATE DATABASE ".idf_escape($h).($Eb?" COLLATE ".q($Eb):""));}function
+drop_databases(array$g){$K=apply_queries("DROP DATABASE",$g,'AdminNeo\idf_escape');restart_session();set_session("dbs",null);return$K;}function
+rename_database($A,$Eb){$K=false;if(create_database($A,$Eb)){$S=[];$un=[];foreach(tables_list()as$Q=>$U){if($U=='VIEW')$un[]=$Q;else$S[]=$Q;}$K=(!$S&&!$un)||move_tables($S,$un,$A);drop_databases($K?[DB]:[]);}return$K;}function
+auto_increment(){$Ra=" PRIMARY KEY";if($_GET["create"]!=""&&$_POST["auto_increment_col"]){foreach(indexes($_GET["create"])as$s){if(in_array($_POST["fields"][$_POST["auto_increment_col"]]["orig"],$s["columns"],true)){$Ra="";break;}if($s["type"]=="PRIMARY")$Ra=" UNIQUE";}}return" AUTO_INCREMENT$Ra";}function
+alter_table($Q,$A,array$l,array$re,$Ob,$yd,$Eb,$Qa,$bj){$Ha=[];foreach($l
+as$k){if($k[1]){$i=$k[1][3];if(str_contains($i," GENERATED")){$k[1][3]=Connection::get()->isMariaDB()?"":$k[1][2];$k[1][2]=$i;}$Ha[]=($Q!=""?($k[0]!=""?"CHANGE ".idf_escape($k[0]):"ADD"):" ")." ".implode($k[1]).($Q!=""?$k[2]:"");}else$Ha[]="DROP ".idf_escape($k[0]);}$Ha=array_merge($Ha,$re);$vl=($Ob!==null?" COMMENT=".q($Ob):"").($yd?" ENGINE=".q($yd):"").($Eb?" COLLATE ".q($Eb):"").($Qa!=""?" AUTO_INCREMENT=$Qa":"");if($bj){$cj=[];if($bj["partition_by"]=='RANGE'||$bj["partition_by"]=='LIST'){foreach($bj["partition_names"]as$u=>$X){$Y=$bj["partition_values"][$u];$cj[]="\n  PARTITION ".idf_escape($X)." VALUES ".($bj["partition_by"]=='RANGE'?"LESS THAN":"IN").($Y!=""?" ($Y)":" MAXVALUE");}}$vl
+.="\nPARTITION BY {$bj["partition_by"]}({$bj["partition"]})";if($cj)$vl
+.=" (".implode(",",$cj)."\n)";elseif($bj["partitions"])$vl
+.=" PARTITIONS ".(int)$bj["partitions"];}elseif($bj===null)$vl
+.="\nREMOVE PARTITIONING";if($Q=="")return(bool)queries("CREATE TABLE ".table($A)." (\n".implode(",\n",$Ha)."\n)$vl");if($Q!=$A)$Ha[]="RENAME TO ".table($A);if($vl)$Ha[]=ltrim($vl);return!$Ha||queries("ALTER TABLE ".table($Q)."\n".implode(",\n",$Ha));}function
+alter_indexes($Q,array$Ha){$pb=[];foreach($Ha
+as$u=>$X)$pb[]=($X[2]=="DROP"?"\nDROP INDEX ".idf_escape($X[1]):"\nADD $X[0] ".($X[0]=="PRIMARY"?"KEY ":"").($X[1]!=""?idf_escape($X[1])." ":"")."(".implode(", ",$X[2]).")");return(bool)queries("ALTER TABLE ".table($Q).implode(",",$pb));}function
+truncate_tables(array$S){return
 apply_queries("TRUNCATE TABLE",$S);}function
-drop_views($um){return(bool)queries("DROP VIEW ".implode(", ",array_map('AdminNeo\table',$um)));}function
-drop_tables($S){return(bool)queries("DROP TABLE ".implode(", ",array_map('AdminNeo\table',$S)));}function
-move_tables($S,$um,$ll){$qj=[];foreach($S
-as$Q)$qj[]=table($Q)." TO ".idf_escape($ll).".".table($Q);if(!$qj||queries("RENAME TABLE ".implode(", ",$qj))){$yc=[];foreach($um
-as$Q)$yc[table($Q)]=view($Q);Connection::get()->selectDatabase($ll);$g=idf_escape(DB);foreach($yc
-as$A=>$sm){if(!queries("CREATE VIEW $A AS ".str_replace(" $g."," ",$sm["select"]))||!queries("DROP VIEW $g.$A"))return
+drop_views(array$un){return(bool)queries("DROP VIEW ".implode(", ",array_map('AdminNeo\table',$un)));}function
+drop_tables(array$S){return(bool)queries("DROP TABLE ".implode(", ",array_map('AdminNeo\table',$S)));}function
+move_tables(array$S,array$un,$gm){$ek=[];foreach($S
+as$Q)$ek[]=table($Q)." TO ".idf_escape($gm).".".table($Q);if(!$ek||queries("RENAME TABLE ".implode(", ",$ek))){$Gc=[];foreach($un
+as$Q)$Gc[table($Q)]=view($Q);Connection::get()->selectDatabase($gm);$h=idf_escape(DB);foreach($Gc
+as$A=>$sn){if(!queries("CREATE VIEW $A AS ".str_replace(" $h."," ",$sn["select"]))||!queries("DROP VIEW $h.$A"))return
 false;}return
 true;}return
 false;}function
-copy_tables($S,$um,$ll){queries("SET sql_mode = 'NO_AUTO_VALUE_ON_ZERO'");foreach($S
-as$Q){$A=($ll==DB?table("copy_$Q"):idf_escape($ll).".".table($Q));if(($_POST["overwrite"]&&!queries("\nDROP TABLE IF EXISTS $A"))||!queries("CREATE TABLE $A LIKE ".table($Q))||!queries("INSERT INTO $A SELECT * FROM ".table($Q)))return
-false;foreach(get_rows("SHOW TRIGGERS LIKE ".q(addcslashes($Q,"%_\\")))as$K){$Il=$K["Trigger"];if(!queries("CREATE TRIGGER ".($ll==DB?idf_escape("copy_$Il"):idf_escape($ll).".".idf_escape($Il))." $K[Timing] $K[Event] ON $A FOR EACH ROW\n$K[Statement];"))return
-false;}}foreach($um
-as$Q){$A=($ll==DB?table("copy_$Q"):idf_escape($ll).".".table($Q));$sm=view($Q);if(($_POST["overwrite"]&&!queries("DROP VIEW IF EXISTS $A"))||!queries("CREATE VIEW $A AS $sm[select]"))return
+copy_tables(array$S,array$un,$gm){queries("SET sql_mode = 'NO_AUTO_VALUE_ON_ZERO'");foreach($S
+as$Q){$A=($gm==DB?table("copy_$Q"):idf_escape($gm).".".table($Q));if(($_POST["overwrite"]&&!queries("\nDROP TABLE IF EXISTS $A"))||!queries("CREATE TABLE $A LIKE ".table($Q))||!queries("INSERT INTO $A SELECT * FROM ".table($Q)))return
+false;foreach(get_rows("SHOW TRIGGERS LIKE ".q(addcslashes($Q,"%_\\")))as$L){$Em=$L["Trigger"];if(!queries("CREATE TRIGGER ".($gm==DB?idf_escape("copy_$Em"):idf_escape($gm).".".idf_escape($Em))." $L[Timing] $L[Event] ON $A FOR EACH ROW\n$L[Statement];"))return
+false;}}foreach($un
+as$Q){$A=($gm==DB?table("copy_$Q"):idf_escape($gm).".".table($Q));$sn=view($Q);if(($_POST["overwrite"]&&!queries("DROP VIEW IF EXISTS $A"))||!queries("CREATE VIEW $A AS $sn[select]"))return
 false;}return
 true;}function
-trigger($A,$Q){if($A=="")return[];$L=get_rows("SHOW TRIGGERS WHERE `Trigger` = ".q($A));return
-reset($L);}function
-triggers($Q){$J=[];foreach(get_rows("SHOW TRIGGERS LIKE ".q(addcslashes($Q,"%_\\")))as$K)$J[$K["Trigger"]]=[$K["Timing"],$K["Event"]];return$J;}function
+trigger($A,$Q){if($A=="")return[];$M=get_rows("SHOW TRIGGERS WHERE `Trigger` = ".q($A));return
+reset($M);}function
+triggers($Q){$K=[];foreach(get_rows("SHOW TRIGGERS LIKE ".q(addcslashes($Q,"%_\\")))as$L)$K[$L["Trigger"]]=[$L["Timing"],$L["Event"]];return$K;}function
 trigger_options(){return["Timing"=>["BEFORE","AFTER"],"Event"=>["INSERT","UPDATE","DELETE"],"Type"=>["FOR EACH ROW"],];}function
-routine($A,$U){if($A=="")return[];$k=get_rows("SELECT
-	PARAMETER_NAME field,
-	DATA_TYPE type,
-	REGEXP_REPLACE(DTD_IDENTIFIER, '^[^(]+\\\\(?|\\\\)$', '') length,
-	REGEXP_REPLACE(DTD_IDENTIFIER, '^[^ ]+ ', '') `unsigned`,
-	1 `null`,
-	DTD_IDENTIFIER full_type,
-	".($U=="FUNCTION"?"''":"PARAMETER_MODE")." `inout`,
-	CHARACTER_SET_NAME collation
+routine($A,$U){if($A=="")return[];$M=get_rows("SELECT PARAMETER_NAME, DTD_IDENTIFIER, PARAMETER_MODE, CHARACTER_SET_NAME
 FROM information_schema.PARAMETERS
 WHERE SPECIFIC_SCHEMA = DATABASE() AND ROUTINE_TYPE = '$U' AND SPECIFIC_NAME = ".q($A)."
-ORDER BY ORDINAL_POSITION");$J=Connection::get()->query("SELECT
+ORDER BY ORDINAL_POSITION");$l=[];foreach($M
+as$L){$De=$L["DTD_IDENTIFIER"];list($Lm,$v,$Vm)=parse_type($De);$l[]=["field"=>$L["PARAMETER_NAME"],"type"=>$Lm,"length"=>$v,"unsigned"=>$Vm,"null"=>true,"full_type"=>$De,"inout"=>($U=="FUNCTION"?"":$L["PARAMETER_MODE"]),"collation"=>$L["CHARACTER_SET_NAME"],];}$K=Connection::get()->query("SELECT
 	ROUTINE_COMMENT comment,
-	CONCAT(IF(IS_DETERMINISTIC = 'YES', 'DETERMINISTIC\\n', ''), IF(SQL_DATA_ACCESS != 'CONTAINS SQL', CONCAT(SQL_DATA_ACCESS, '\\n'), ''), ROUTINE_DEFINITION) definition,
+	CONCAT(IF(IS_DETERMINISTIC = 'YES', 'DETERMINISTIC\\n', ''), IF(SQL_DATA_ACCESS != 'CONTAINS SQL', CONCAT(SQL_DATA_ACCESS, '\\n'), '')) characteristics,
+	ROUTINE_DEFINITION definition,
 	'SQL' language
 FROM information_schema.ROUTINES
-WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_TYPE = '$U' AND ROUTINE_NAME = ".q($A))->fetchAssoc();if($k&&$k[0]['field']=='')$J['returns']=array_shift($k);$J['fields']=$k;return$J;}function
+WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_TYPE = '$U' AND ROUTINE_NAME = ".q($A))->fetchAssoc();$e=Connection::get()->getValue("SHOW CREATE $U ".idf_escape($A),2);$yl="'(?:[^'\\\\]|\\\\.)*'";$ym='`[^`]*`|"(?:[^"\\\]|\\\.)*"|$string|/\*.*?\*/|/';$qb="    (?:[A-Z ]+|COMMENT (?:$yl)+)\\n";if($e&&preg_match("~^(?:[^(`\"'/]++|$ym)*?(\\((?:[^()`\"'/]++|$ym|(?1))*+\\))(?: RETURNS [^\\n]*)?\\n(?:$qb)*~s",$e,$z))$K['definition']=substr($e,strlen($z[0]));$K['definition']=$K['characteristics'].$K['definition'];unset($K['characteristics']);if($l&&$l[0]['field']=='')$K['returns']=array_shift($l);$K['fields']=$l;return$K;}function
 routines(){return
 get_rows("SELECT SPECIFIC_NAME, ROUTINE_NAME, ROUTINE_TYPE, DTD_IDENTIFIER, ROUTINE_COMMENT FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE()");}function
 routine_languages(){return[];}function
-routine_id($A,$K){return
+routine_id($A,array$L){return
 idf_escape($A);}function
-last_id($I){return
+last_id($J){return
 Connection::get()->getValue("SELECT LAST_INSERT_ID()");}function
-explain(Connection$d,$H){return$d->query("EXPLAIN ".(Connection::get()->isMinVersion("5.7")?"":"PARTITIONS ").$H);}function
+explain(Connection$d,$I){return$d->query("EXPLAIN ".(Connection::get()->isMinVersion("5.7")?"":"PARTITIONS ").$I);}function
 found_rows(array$R,array$Z){return$R["Engine"]=="InnoDB"&&!$Z?(int)$R["Rows"]:null;}function
-format_sql($H){$pg='(?:[^`\']|`[^`]*`|\'[^\']*\')*';$Kf='FROM|WHERE|HAVING|GROUP\s+BY|ORDER\s+BY|(NATURAL\s+)?((LEFT|RIGHT)\s+)?((INNER|OUTER|CROSS)\s+)?JOIN';$H=preg_replace("~($pg)\\s+(AS\\s+SELECT)~isU","$1 AS\nSELECT",$H);$H=preg_replace("~($pg)\\s+($Kf)~isU","$1\n$2",$H);$H=preg_replace("~($pg),~isU","$1,\n  ",$H);return$H;}function
-create_sql($Q,$Oa,$Hk){$H=Connection::get()->getValue("SHOW CREATE TABLE ".table($Q),1);if(!$Oa)$H=preg_replace('~ AUTO_INCREMENT=\d+~','',$H);return!str_contains($H,"\n")?format_sql($H):$H;}function
+format_sql($I){$Tg='(?:[^`\']|`[^`]*`|\'[^\']*\')*';$ng='FROM|WHERE|HAVING|GROUP\s+BY|ORDER\s+BY|(NATURAL\s+)?((LEFT|RIGHT)\s+)?((INNER|OUTER|CROSS)\s+)?JOIN';$I=preg_replace("~($Tg)\\s+(AS\\s+SELECT)~isU","$1 AS\nSELECT",$I);$I=preg_replace("~($Tg)\\s+($ng)~isU","$1\n$2",$I);$I=preg_replace("~($Tg),~isU","$1,\n  ",$I);return$I;}function
+create_sql($Q,$Qa,$Cl){$I=Connection::get()->getValue("SHOW CREATE TABLE ".table($Q),1);if(!$Qa)$I=preg_replace('~ AUTO_INCREMENT=\d+~','',$I);return!str_contains($I,"\n")?format_sql($I):$I;}function
 truncate_sql($Q){return"TRUNCATE ".table($Q);}function
-create_database_sql($oc,$Hk=""){$A=idf_escape($oc);$Ib="";if(str_contains($Hk,"CREATE")&&($cc=Connection::get()->getValue("SHOW CREATE DATABASE $A",1))){set_utf8mb4($cc);if($Hk=="DROP+CREATE")$Ib="DROP DATABASE IF EXISTS $A;\n";$Ib
-.="$cc;\n";}return$Ib;}function
-use_sql($oc,$Hk=""){return"USE ".idf_escape($oc).";\n";}function
-trigger_sql($Q){$xk="";foreach(get_rows("SHOW TRIGGERS LIKE ".q(addcslashes($Q,"%_\\")),null,"-- ")as$K)$xk
-.="\nCREATE TRIGGER ".idf_escape($K["Trigger"])." $K[Timing] $K[Event] ON ".table($K["Table"])." FOR EACH ROW\n$K[Statement];;\n";return$xk;}function
+create_database_sql($wc,$Cl=""){$A=idf_escape($wc);$Mb="";if(str_contains($Cl,"CREATE")&&($e=Connection::get()->getValue("SHOW CREATE DATABASE $A",1))){set_utf8mb4($e);if($Cl=="DROP+CREATE")$Mb="DROP DATABASE IF EXISTS $A;\n";$Mb
+.="$e;\n";}return$Mb;}function
+use_sql($wc,$Cl=""){return"USE ".idf_escape($wc).";\n";}function
+trigger_sql($Q){$nl="";foreach(get_rows("SHOW TRIGGERS LIKE ".q(addcslashes($Q,"%_\\")),null,"-- ")as$L)$nl
+.="\nCREATE TRIGGER ".idf_escape($L["Trigger"])." $L[Timing] $L[Event] ON ".table($L["Table"])." FOR EACH ROW\n$L[Statement];;\n";return$nl;}function
 show_variables(){return
 get_rows("SHOW VARIABLES");}function
 show_status(){return
 get_rows("SHOW STATUS");}function
 process_list(){return
 get_rows("SHOW FULL PROCESSLIST");}function
-convert_field(array$j){if(preg_match("~binary~",$j["type"]))return"HEX(".idf_escape($j["field"]).")";if($j["type"]=="bit")return"BIN(".idf_escape($j["field"])." + 0)";if($j["type"]=="vector")return(Connection::get()->isMariaDB()?"VEC_ToText":"VECTOR_TO_STRING")."(".idf_escape($j["field"]).")";if(preg_match("~geometry|point|linestring|polygon~",$j["type"]))return(Connection::get()->isMinVersion("8")?"ST_":"")."AsWKT(".idf_escape($j["field"]).")";return
+convert_field(array$k){if(preg_match("~binary~",$k["type"]))return"HEX(".idf_escape($k["field"]).")";if($k["type"]=="bit")return"BIN(".idf_escape($k["field"])." + 0)";if($k["type"]=="vector")return(Connection::get()->isMariaDB()?"VEC_ToText":"VECTOR_TO_STRING")."(".idf_escape($k["field"]).")";if(preg_match("~geometry|point|linestring|polygon~",$k["type"])){$yj=(Connection::get()->isMinVersion("8")?"ST_":"");$b=idf_escape($k["field"]);return"CONCAT(IF($yj"."SRID($b), CONCAT('SRID=', $yj"."SRID($b), ';'), ''), $yj"."AsWKT($b))";}return
 null;}function
-unconvert_field(array$j,$J){if(preg_match("~binary~",$j["type"]))$J="UNHEX($J)";if($j["type"]=="bit")$J="CONVERT(b$J, UNSIGNED)";if($j["type"]=="vector")$J=(Connection::get()->isMariaDB()?"VEC_FromText":"STRING_TO_VECTOR")."($J)";if(preg_match("~geometry|point|linestring|polygon~",$j["type"])){$Ki=(Connection::get()->isMinVersion("8")?"ST_":"");$J=$Ki."GeomFromText($J, $Ki"."SRID($j[field]))";}return$J;}function
-support($Jd){return
-preg_match('~^(comment|columns|copy|database|drop_col|dump|event|indexes|kill|privileges|move_col|procedure|processlist|routine|sql|status|table|trigger|variables|view'.(Connection::get()->isMinVersion(Connection::get()->isMariaDB()?"10.8.1":"8")?'|descidx':'').(Connection::get()->isMinVersion(Connection::get()->isMariaDB()?"10.2.1":"8.0.16")?'|check':'').(!Connection::get()->isMariaDB()&&Connection::get()->isMinVersion("8")?'|fast_status':'').')$~',$Jd);}function
+unconvert_field(array$k,$K){if(preg_match("~binary~",$k["type"]))$K="UNHEX($K)";if($k["type"]=="bit")$K="CONVERT(b$K, UNSIGNED)";if($k["type"]=="vector")$K=(Connection::get()->isMariaDB()?"VEC_FromText":"STRING_TO_VECTOR")."($K)";if(preg_match("~geometry|point|linestring|polygon~",$k["type"])){$rl=isset($k["srid"])?$k["srid"]:0;if(preg_match("~^'SRID=(\\d+);~i",$K,$z)){$rl=$z[1];$K="'".substr($K,strlen($z[0]));}$K=(Connection::get()->isMinVersion("8")?"ST_":"")."GeomFromText($K, $rl)";}return$K;}function
+support($Yd){return
+preg_match('~^(comment|columns|copy|database|drop_col|dump|event|indexes|kill|privileges|move_col|procedure|processlist|routine|sql|status|table|trigger|variables|view'.(Connection::get()->isMinVersion(Connection::get()->isMariaDB()?"10.8.1":"8")?'|descidx':'').(Connection::get()->isMinVersion(Connection::get()->isMariaDB()?"10.2.1":"8.0.16")?'|check':'').(!Connection::get()->isMariaDB()&&Connection::get()->isMinVersion("8")?'|fast_status':'').')$~',$Yd);}function
 kill_process($X){return
 queries("KILL ".number($X));}function
 connection_id(){return"SELECT CONNECTION_ID()";}function
-max_connections(){return(int)Connection::get()->getValue("SELECT @@max_connections");}}$Ci="adminneo-plugins";if(is_dir($Ci)){foreach(glob("$Ci/*.php")as$m)include_once$m;}function
-get_translations($Sf){switch($Sf){case'en':$Pb=',X/&cbomt,|?z"**gW&<fbys3$
-!Bh1]$S2`kS_.$dGqzQ<S3/!r4aqH.yeE7wd=x0q!;-+g"e!I^/$5YuTL%eu4iwg(}c3%4Riolj-5j=0i{eE3N59v%?}c)J`i%b-5XRg@2/NLz:/cb=D/>r5+9xN++bwA<*U@Q<[(ZNd/n>WFjIF=yjJTFrlw-HEHFx)>(2}?v8QFdAFFa>Tx!5XXM5yjw>[33=Kv-U`2)fOu:bqtRy2k?F;1Nu]9CBIvjc}Psy>mWt@6Vyfs2r8J.vFWpF%l@u/H-
-{CW1b:9w/&7/<HN7-)1,fpub39QyaeqJ[U|#lv<xDaU6HEvI`o
-Ir[I_TlVcm&Y>Pmvr-f@^xu?B:Up3BA#WI^7Ri8K!|_A;yG[x4$"umG"7~F>[:*$C@QH>[&`X3HGlgT1ko%1kS4^Y`61;am/wSR}_B_cjiD6$Mw,YOFvPx:PaX6vk*0/m~3W0s*b7LfbRo]51hC@Q(hL4_>k]ww&P3jwH=r`iMjfK#UbpZR`x"!]uyZ0,d:(L&4k(u^~KEj1Vfxrdqs&U)ZZm
-jl&pF,Vt8Mu%J<o#`M9nia"Onhd,O-]f@0UuhgqF(isR51k0%jx3#50"@kjM`QBt15pT`3_t.=3rVxfvuRp@IbvUQ5j!5!A%=6YLt}M/ji5_3=R9InHeq#g:-ac4X"9U6h.9-Rtu/wg#[UCB`CvhFUDlGYl#)t01!(*)3BR,q(r=gi?51Ql@_>X3L/r
-tsTl
-=-&`7vX?[vq5;qkj~gm+2n6AmkOQKm{@7*-_6
-N=;B@rJPw-eE=4:qM^KXr2a:_kp$7#qj&IGDkK%/$_jQvf.@)Zfr`o!G=jF!%iHQ^1@C5LXc;nX
-bQSRyiFOHjuH.u1UhL{xxCh;2V=V"Xb9_Gvdy],ECj0[gA-18&Z8dkuEwuvCK(%]Eg+;l%0#Pv:Z,`c<b"cyW)`+dj[h1#AN&(bBF&5`}?*LguQp7*&vffeIEi3hQ;lB5uxi$YKAyT=Ix$S/a7/QusssE]AZ~IU/9%mDrW_?DJwLI]/Kan?Yz-a5UY{SCbZn.FNVIKCF5y4AL$pji,W"&D1Bjyg.O,:Ruw%jt+>8-E5aZ(Ub0w`yf)4d!MLL_yBJwxKH^"G[OsU+AdD?=O)MK+[j(S~S@NfOGeJ?zeI9DN"G);]OXB-Gr#l:EujOyOod0y.(JcW!61/2VYWU~Lt($O)(?+OOVOu02;&>GszOL$.xJ#2NhF4P{Xurc*`]NW!SiRrxVj<#^8>Y!k*<TfI9jp^N[&^PD^A6AeZpNDRA5nA465xYpF*t}H1rJ**r.]|NFwy-B0-9`0~g5@Mv7ZO&B6;d;MZqwXDcT6}f2MEoe_*-$73QH`B^Qvf</yHvCK5RS4,ps-=u;&BKcOf]+Ikq63?)Qne;R!#;V@>G?S%@Q?s3F=X@D<KQ?:(,tdw$chC;t@r
-^vcXC*hu1>Cxpr
-U0oV0F[,?>#$c!;Iu@K6&Y,{(R$1dX>`[RG9a5&,bVxvscZDFCD
-wC"W+|ey>Mbs4zpvS0&^c!#2o:nSFntv%-NDGBiB.a8Wq<xYauyd^?DbaJPX6;&:C+v?0D3j4H`$$--{Wt#17WI_z&v!3@Wl&23B[<-0w4Q{_dX_)<6WK+HjhHK1QL:I,xmTdHvGAHX4,WuohQJhXmxdOXQq+aYM)/;oC@GryvYMP"sV+W#3`H&HQ#tGeU:w@Jl}DvqP
-`kx323J`R)]ePWAma]sS)2W<Zu12^<hXU1_Xa[xK+[SJSqxb8vrM!ZQ"0K<xziiPL[W1
-A.
-27"QY^+
-hA/,HfXb@tdFS?%7dR~U!:TwWYg,:i7w_[.K0Y:)EwO:L/vaQQ/401x4KG~%^,@NhZ5Ye-?r3]SGoBg^2I}8$>pg=D8y,MPm~)@[%nP[m-i)US]hONI2.RQ8i^.e{Q3*E3RF*1NphbZO^P=j%jTQUvi$O-%[#bPJoosM/<iRuyt=B9?
-%$+N}/$7e65G-AY03=%?"NVgOk7Oh7i]dEoI44$Tf^)C>G9"B&E,&8C8$JG3Dh~j`9/<kX&lgS2w6<NmC;](LND.-2`)%UD`!
-]xs%Dk]!Y[9mD"SyE@/.0!&DI$J1O4tc(Xq#0I*kFqGsswZleCi*@IuYAa;rgPNG,owVy>D#|Y#dLXCx]Mu^zYPPW8juCTN=Pdv0#[S/+9=sSlPTTNFk?tDIW?S9z+zt]I
-;2Ts:Q_2iFQ*4a[#WRA=4KD,/!H$e^EaIo%4YRrP-_T|fO0
-bt0(m
-PKSZBd5[sAdhIZkqQ_UlW,3dm_`v[J(q!zCfg>gQH8_^A,;0g9i#2jMfmDVips+TwgqI"BvAM.4;h"vH9z"]
-;1zRIVsAeSVjtL-%Och<(`#i5Qm1,+>HE!mXB?NdzI9V5jLjGvo"zV9
-Qa^uzhoT!yo"p,AN)uM2l,rT65N_{;8,<8z<wl)U>h*h^)&UUN8qaS-u?BD#[Nr"t/sM5vpv-?~gIF./1[eINNW98C/I8jXqHf^g<`X>N8%Coc@K?H$M"L*f.g}@")`(WCjdN2beDJJ/L77p_RLjTF~
-w-,-@rdrf8{1fh%daE-C3,,.A-/O9f<Zkj|VfMGi@H
-kv;Jv{fIl-usLh9/*V)5%yKg@y6$Hr*cqWBa!H0#()<H,:sN5SEEUZT>feYPpXE:E5f<4tcBll0y_^hp.&CIjXLYJ]R/<7U6"x30HE@TG``CR{4,^B.}Eg)}B?lt0^+6LVAsre&;*5Lrrl;kpLkC=TL6R`yk?^w"a(!"6X5f*Bk)sW_If"_g-A
-sVE;CPh^3?Jt[`)?~JKKfl5`OcDd`wPuZ2RDpua)~tVAJOU]ZK1wg@d:6ZyK6:r0,a&<bUBu7Hfud3W8H*X=zk%&-!<6`J<8g/E)ImQ?}%2uJ<ywtjJ%~s,u?!}
-qffRI,ODPtJQdQ`ii2jZZ2YCzhJ>LLSPP_Lc{1#Bxg/h#Sq2.wV`/Ncg!pUD
-arKq6rWJoY=74y4$1+Z
-`KNv.X^9Z#K?-TNn[^MRQ_B.>"dz:i]HK:c~]h5rSs(s${[`Kma@R[g~65`f`>[TL2fWm5NB[iD}7S3DdSv0a8
-_M{lq!1qB@]r-YDmwJ6?)>RP?P]J8yHC%';break;}return
-json_decode(decompress_string($Pb),true);}function
-get_plural_translation_id($t){$Di=array('Too many unsuccessful logins, try again in %d minute(s).'=>134,'%d process(es) have been killed.'=>273,'%d query(s) executed OK.'=>190,'Query executed OK, %d row(s) affected.'=>188,'%d row(s) have been imported.'=>280,'Routine has been called, %d row(s) affected.'=>224,'%d row(s)'=>187,'%d byte(s)'=>42,'%d item(s) have been affected.'=>277,);return
-isset($Di[$t])?$Di[$t]:null;}$Hl=$_SESSION["translations"];$Tf=Locale::get()->getLanguage();if($_SESSION["translations_version"]!=641180328){$Hl=[];$_SESSION["translations_version"]=641180328;}if($_SESSION["translations_language"]!=$Tf){$Hl=[];$_SESSION["translations_language"]=$Tf;}if(!$Hl){$Hl=get_translations($Tf);$_SESSION["translations"]=$Hl;}Locale::get()->setTranslations($Hl);$ya=null;$jc=false;$pf=null;if(function_exists('\adminneo_instance')){$ya=\adminneo_instance();$jc=true;}elseif(file_exists("adminneo-instance.php")){$ya=include_once"adminneo-instance.php";$jc=true;}if($jc&&!$ya
+max_connections(){return(int)Connection::get()->getValue("SELECT @@max_connections");}}$qj="adminneo-plugins";if(is_dir($qj)){foreach(glob("$qj/*.php")as$n)include_once$n;}function
+get_compressed_translations($vg){switch($vg){case'en':return'%X/&cbomt,|?z"**gW&<fbys!&IOEIP1geigv6#(#C3vCp^f]TGDYB[K"59W@k`x-Xw.Kn1lh0Q&t#Qb%IGnUgw$3u36/vM_*
+<%SMQF=N<O$lz5jRynoNp6._7`CFqasK1jGxLF(Rg5%/KKgvic"&W=+qRf>jgB`bX]l_OiwUq/N#B=][3f!EYYl[MZwvPr,z)O*JDT
+H+1A
+mj*m^)jg/eK5i2L]]`GC!iUsR]]B+Qdn?MrBOfHG}jd5voufj_p2KMkscL$mYt@JUanvACnXk5a22(8S3r,&5ygUG2y$:GcQEWCKRDDFa43M
+rvYZ6DYfHoAMk}fLwokHQ*E#CCsc(ID~u,3r;|Y8FqUe_lEX+TVU[;kcRwR?%mi;]pf0^H0N6*-$Uoe,Ag`I.[=}ZId,ohW|*gkRe1>ycXK3eUE$cTZJ
+&5CD#?zG><P&Hkif:wWk!/2_c6MD&"0ED97ko%JS"KmLQqy>=@S$.@*,iR#p_F{$Fdp*jY
+aAn04MhRt(vn[B4~w$#$v4cQdpyrs/9`s~7PK_^Ij.eg:UGjH|E/=Mol>V?Ap5[fE4iJq.L#Bg4}?48OaF<6H!3w?c/;`Zk7RqGp%tjX`2w`h(,Chm#*hCnxO^HL2tT46Ua5+DMs/>C@_WSF]Vku/PDz7rr%j1L;TDybG9kqt%do8zWi?X6O%nYn;V!KK:nJ<cfQA/sK0EP-u+y``to=:0R`3"jk?6I%r~lW>AXVbwO2jU1_;uB}+7Mql0A"Zrr2B@kigg*5W9Oa_7?yk3sGX:]G>dhVMTL<=8=FK_tK;Qe9!:41
+/7tLlmUOC7$;YVZ-28LmD[<A?l6f321KLbN/OIkyyo/O+K#L,9?E2.Kxoler?uCRfr~x
+d!77sd+BEBhsgXdYgjK~I?KA:py#0Vbxv++GM(ZLe]q31`FTVM4^#eROD^P@Bu@L-~q94CD>l`-`pL9/db[{LD$ZQ^e<KMZxn-?jHn%c="n1Zs7l_sIeiC^GmbHmhCeVQe*W6_83;LC@vcWKs&f9lsn$LJA60lKet~kEcJJ)FEeZ?(x=)q/cPt)y*)N-I@sZBO=_(<E`=>f@(za;XDisuq_2XsU
+;py@7H>~QFhbuR"4^l?{)CeW:
+K,E:aTR:D#kfrF57O4hf3//<v[t6z)o
+EjxXqfyzs`f=x98wR{^VLf#J;6VCvaa,5(($Jr2]NR!npClH,_xgr|nG`j*5]6SF@,k:su]W*D!-aoY*v1Ha<81hiu
+,Ceh|)Z3E3vX+("z)qZnsT+*RFp!0NVy7
+]A0)G#Y+O7DOd!QY16k@|koQL8&-;VJb_!UvS`,FSryKQfd;49G.sol[^iHPq]jePWhl%+`up(@$ovd=L;W5|"l;/feif-KE6,l%JrPP!2ZD|MA4[Vm23ZS;-E5cQ0Bt!0oo(dOQ:``i_5b3*$.YDAx[=]fOW_}r)$p)^Q`vzR:5rlb(5r^./E"KbVBH0^6:WX@uiHo2A&;;21!/MJnN}1*%DL40T:SA{6e7puA@hx>=%J|a420h%)-y+F2e*/qU<gC86kgCF@Q:yYrG0dOd;X"c9BB=cpCLT:$5gA:@*bq#Y+G`RA+.S/yx6#AYa=DTk
+FA2-ODk)@">#,XXdN
+S]mNFp%/;&KF@b]aryauYB*ZdGAV~,XK~:uW]wbK)HVm3H{+31WBGqOn<U5PrIdT+#+yZ^EZXp<UA%vuljxw"[
+$UpMozyD:Mx12&bAFiCW)cSBDbA}i4vWN.fbGTHhG4#-TF(|BDo^F(]*4b@fWJDlQZC8MX=cAk"^*1W"@db7SMe{G!](k
+TRiL/6j+JEt|)s`KiUOof~8yd9+^it0a;&^prp[rrW0$vEJdR&Qd+&,&/.u`s";18!d)oHBVdVurDB,!O-^XH:Kw@Enf2b,/?<-C9Xg5MK^3-xtgcOkRjk#Mco8g]/.qqNV^b8v0dG0
+NwgX/y#QemuW.yPpaf1F"mtZ)M`AqNOyyzPPotw/g{^.^80wbHaS;tOQjI_aC0#;-C.xpVvT[78iX"vVlgg=xUI#^ucaw56f3FC^-ylWR:_BR(4:O-gkWQI)J>?WF4x/Or$sYO^"]MmwZ7#Jv.s
+(r`;2H3qf<`G3LM0==9HF<a8BZYB"&2tZ:p8&/bghHS)>/iL7=8,/{
+k0DcBL51xrXacQ
+?4".1-5z><A@DrBTUvk>q->>%)tnG7q^kr?G4c_H8WF|!87`Wg@xo$=R)*2u<G*~6P=?["yRX)aHX5D(/:t*v>(Rs%$82*yINID+h},g$zHqaMy~(dt[
+fnT7%bqg(GM]Lf}]
+3DFeY<*=G{7#3}Tr*I$K($q1+pr4i7/U!eeKG5op(>V+DMWzisS8J!qvT$XW,TWs!p03/;koZ,QG8eb_45UE=R6Qt96eiwR>V|<JPPydv/Cv-Wgh1]Y@c;5{$ys83~!|=6Id!L6bv-:MY<oiX_cIrJ!oIIa9>><qfn0bcoO8z"xOw8ST;O&yhdOGS{(wv77U(L>6:3Se]6R}1&3f41_?/
+]S(>vn+y?$T5vn8+TmA.^4>$S>q$VW/;gKu|[uS2iaRRJ!#r70@j$<G|7kTMBB-DWht?r@CY?rJ{-du-3Qd;%G70*:KooP5YDV?rI`kgA(VeIH5M[kWTt^dL-S.q
+P9nP_+kV_24A?Ip={S^X^#bhSL[w:u@yP9)V[.mFyKy#jD~1x4g<RmX-.:l@*IhPX
+tS;I-
+>q"3&sqwd%TmWrG#{=BKVPRAZM!3
+@umT6MHwLw2n/B1{5JYufP_Ue7U(:2%~?|Jf+;]V5s^(s$&:faGDTr0/Jzr-1p7?frc$iL(JNI%@uy^V<$kzg5Q]T]CflA6v`7:thavI+>0S#aA:f4pqw|:$mO,KdN04-#9fGvtSsKX,<E[MvYDt-gfT]Af&wF)?e,,uMb=sOpixV;Txla+x*lh|K$K/TA7g-WwHaQTa.-:)TmZ^/v[SPinyacQK6%O6EO;9eLug]:aP%Zu;?qv8:f0Y#9J`<P>[E[=b>[A^EBf}GXt}5lltvhNq7DK_v2:31*cw?2V|o{WMf<-<Oa?/k2=n+rphh:<th0!b?5BYg{)*OgWvx;4gb?BnmBd#AR<cqzqQJ0MxE[>35g:5xA?UN>/cLYEZ9"pti<IIDqr&#u5o6hvMWOs@,dUp(UuI;8fm^N';}}function
+get_translations($vg){$Nc=$vg!="en"?decompress_string(get_compressed_translations("en")):"";return
+json_decode(decompress_string(get_compressed_translations($vg),$Nc),true);}function
+get_plural_translation_id($u){$rj=array('Too many unsuccessful logins, try again in %d minute(s).'=>142,'%d process(es) have been killed.'=>281,'%d query(s) executed OK.'=>199,'Query executed OK, %d row(s) affected.'=>197,'%d row(s) have been imported.'=>288,'Routine has been called, %d row(s) affected.'=>233,'%d row(s)'=>196,'%d byte(s)'=>43,'%d item(s) have been affected.'=>285,);return
+isset($rj[$u])?$rj[$u]:null;}$Dm=$_SESSION["translations"];$wg=Locale::get()->getLanguage();if($_SESSION["translations_version"]!=1904488331){$Dm=[];$_SESSION["translations_version"]=1904488331;}if($_SESSION["translations_language"]!=$wg){$Dm=[];$_SESSION["translations_language"]=$wg;}if(!$Dm){$Dm=get_translations($wg);$_SESSION["translations"]=$Dm;}Locale::get()->setTranslations($Dm);$ya=null;$qc=false;$Jf=null;if(function_exists('\adminneo_instance')){$ya=\adminneo_instance();$qc=true;}elseif(file_exists("adminneo-instance.php")){$ya=include_once"adminneo-instance.php";$qc=true;}if($qc&&!$ya
 instanceof
 Admin&&!$ya
 instanceof
-Pluginer){$ya=null;$ig="href=https://github.com/adminneo-org/adminneo#advanced-customizations ".target_blank();$pf=lang(128,"<b>adminneo-instance.php</b>","<b>adminneo_instance()</b>","Admin::create()")." <a $ig>".lang(1)."</a>";}if(!$ya)$ya=Admin::create();if($pf)$ya->addError($pf);if($Ji!==null&&!isset($_GET["settings"])){$ya->getSettings()->updateParameter("lang",$Ji);redirect(remove_from_uri());}if(!defined("AdminNeo\DRIVER")){define("AdminNeo\DRIVER",null);define("AdminNeo\DIALECT",null);}define("AdminNeo\SERVER",DRIVER?$_GET[DRIVER]:null);define("AdminNeo\DB",isset($_GET["db"])?$_GET["db"]:"");define("AdminNeo\BASE_URL",preg_replace('~\?.*~','',relative_uri()));define("AdminNeo\ME",BASE_URL.'?'.(sid()?session_name()."=".urlencode(session_id()).'&':'').(SERVER!==null?DRIVER."=".urlencode(SERVER).'&':'').($_GET["ext"]?"ext=".urlencode($_GET["ext"]).'&':'').(isset($_GET["username"])?"username=".urlencode($_GET["username"]).'&':'').(DB!=""?'db='.urlencode(DB).'&'.(isset($_GET["ns"])?"ns=".urlencode($_GET["ns"])."&":""):''));define("AdminNeo\HOME_URL",BASE_URL?:".");define("AdminNeo\SERVER_HOME_URL",substr(preg_replace('~\b(username|db|ns)=[^&]*&~','',ME),0,-1)?:".");if(isset($_GET["set"])){header("Content-Type: text/javascript; charset=utf-8");if(!verify_token()){header("HTTP/1.1 403 Forbidden");exit;}if($_GET["set"]=="navigation-width"){$Fm=isset($_POST["width"])?$_POST["width"]:"";if($Fm!=""){$Fm=min(max((float)$Fm,Settings::$NavigationWidthMin),Settings::$NavigationWidthMax);Admin::get()->getSettings()->updateParameter("navigationWidth",sprintf("%.2F",$Fm));}else
+Pluginer){$ya=null;$Lg="href=https://github.com/adminneo-org/adminneo#advanced-customizations ".target_blank();$Jf=lang(131,"<b>adminneo-instance.php</b>","<b>adminneo_instance()</b>","Admin::create()")." <a $Lg>".lang(1)."</a>";}if(!$ya)$ya=Admin::create();if($Jf)$ya->addError($Jf);if($xj!==null&&!isset($_GET["settings"])){$ya->getSettings()->updateParameter("lang",$xj);redirect(remove_from_uri());}if(!defined("AdminNeo\DRIVER")){define("AdminNeo\DRIVER",null);define("AdminNeo\DIALECT",null);}if(DRIVER&&!is_string($_GET[DRIVER])){http_response_code(400);exit;}define("AdminNeo\SERVER",DRIVER?$_GET[DRIVER]:null);define("AdminNeo\DB",isset($_GET["db"])?$_GET["db"]:"");define("AdminNeo\BASE_URL",preg_replace('~\?.*~','',relative_uri()));define("AdminNeo\ME",BASE_URL.'?'.(sid()?session_name()."=".urlencode(session_id()).'&':'').($_GET["ext"]?"ext=".urlencode($_GET["ext"]).'&':'').(SERVER!==null?DRIVER."=".urlencode(SERVER).'&':'').(isset($_GET["username"])?"username=".urlencode($_GET["username"]).'&':'').(DB!=""?'db='.urlencode(DB).'&'.(isset($_GET["ns"])?"ns=".urlencode($_GET["ns"])."&":""):''));define("AdminNeo\HOME_URL",BASE_URL?:".");define("AdminNeo\SERVER_HOME_URL",substr(preg_replace('~\b(username|db|ns)=[^&]*&~','',ME),0,-1)?:".");if(isset($_GET["set"])){header("Content-Type: text/javascript; charset=utf-8");if(!verify_token()){header("HTTP/1.1 403 Forbidden");exit;}if($_GET["set"]=="navigation-width"){$Hn=isset($_POST["width"])?$_POST["width"]:"";if($Hn!=""){$Hn=min(max((float)$Hn,Settings::$NavigationWidthMin),Settings::$NavigationWidthMax);Admin::get()->getSettings()->updateParameter("navigationWidth",sprintf("%.2F",$Hn));}else
 Admin::get()->getSettings()->updateParameter("navigationWidth",null);}if($_GET["set"]=="export-settings")Admin::get()->getSettings()->updateParameters(["exportFormat"=>isset($_POST["format"])?$_POST["format"]:"","exportOutput"=>isset($_POST["output"])?$_POST["output"]:"",]);exit;}const
-VERSION="5.7.1";function
-page_header($T,$db=[]){if(!headers_sent()&&!array_sum(array_column(ob_get_status(true),"buffer_used")))ini_set("zlib.output_compression","1");page_headers();if(is_ajax()&&Admin::get()->getErrors()){page_messages();exit;}if(!ob_get_level())ob_start(null,4096);$T=strip_tags($T);$gk=$db!==false&&$db!==null&&SERVER!=""?" - ".h(Admin::get()->getServerName(SERVER)):"";$ik=strip_tags(Admin::get()->getServiceTitle());$zl=$T.$gk." - ".($ik!=""?$ik:"AdminNeo");echo'<!DOCTYPE html>
-<html lang=\'',Locale::get()->getLanguage(),'\' dir=\'',lang(129),'\'>
-<head>
-	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-	<meta name="robots" content="noindex, nofollow">
-	<meta name="viewport" content="width=device-width, initial-scale=1"/>
-
-	<title>',$zl,'</title>
-
-	';$Eb=validate_color_variant(Admin::get()->getConfig()->getColorVariant());echo"<link rel='stylesheet' href='",link_files("default-$Eb.css",[]),"'>\n";if(!Admin::get()->isLightModeForced())echo"<link rel='stylesheet' ".(!Admin::get()->isDarkModeForced()?"media='(prefers-color-scheme: dark)' ":"")."href='",link_files("default-$Eb-dark.css",[]),"'>\n";$sl=Admin::get()->getConfig()->getTheme();list($sl,$Eb)=validate_theme($sl,$Eb);if($sl!="default"){echo"<link rel='stylesheet' href='",link_files("$sl-$Eb.css",[]),"'>\n";if(!Admin::get()->isLightModeForced())echo"<link rel='stylesheet' ".(!Admin::get()->isDarkModeForced()?"media='(prefers-color-scheme: dark)' ":"")."href='",link_files("$sl-$Eb-dark.css",[]),"'>\n";}foreach(Admin::get()->getCssUrls()as$bm){if(strpos($bm,"adminneo-dark.css")===0&&!Admin::get()->isDarkModeForced())echo"<link rel='stylesheet' media='(prefers-color-scheme: dark)' href='",h($bm),"'>\n";else
-echo"<link rel='stylesheet' href='",h($bm),"'>\n";}$dh=Admin::get()->getSettings()->getNavigationWidth();echo"<style id='navigation-width'>";if($dh)echo"@media screen and (min-width: 1024px) { :root { --menu-width: ",sprintf("%.2F",$dh),"rem } }";echo"</style>\n",script_src(link_files("main.js",[]));foreach(Admin::get()->getJsUrls()as$bm)echo
-script_src($bm);Admin::get()->printFavicons();Admin::get()->printToHead();echo'</head>
-<body class=\'',lang(129),' nojs\'>
-<script',nonce(),'>
-	const body = document.body;
-
-	body.onkeydown = bodyKeydown;
-	body.onclick = bodyClick;
-	body.classList.replace("nojs", "js");
-
-	const offlineMessage = \'',js_escape(lang(130)),'\';
-	const thousandsSeparator = \'',js_escape(lang(105)),'\';
-</script>
-
-
-',"<div id='help' class='jush-".DIALECT." jsonly hidden'></div>",script("initHelpPopup();"),"<div id='content'>\n","<div class='header'>\n";if($db!==null){echo'<nav class="breadcrumbs"><ul>',"<li><a href='".h(HOME_URL)."' title='",lang(131),"'>",icon_solo("home"),"</a></li>";$ek=h(Admin::get()->getServerName(SERVER??""));if($db===false)echo"<li>$ek</li>";else{$w=substr(preg_replace('~\b(db|ns)=[^&]*&~','',ME),0,-1);echo"<li><a href='".h($w)."' accesskey='1' title='Alt+Shift+1'>$ek</a></li>";if($_GET["ns"]!=""||(DB!=""&&is_array($db)))echo'<li><a href="'.h($w."&db=".urlencode(DB).(support("scheme")?"&ns=":"")).'">'.h(DB).'</a></li>';if($db===true){if($_GET["ns"]!="")echo'<li>'.h($_GET["ns"]).'</li>';else
-echo"<li>",h(DB),"</li>";}else{if($_GET["ns"]!="")echo'<li><a href="'.h(substr(ME,0,-1)).'">'.h($_GET["ns"]).'</a></li>';foreach($db
-as$t=>$X){if(is_string($t)){$Ac=(is_array($X)?$X[1]:h($X));if($Ac!="")echo"<li><a href='".h(ME."$t=").urlencode(is_array($X)?$X[0]:$X)."'>$Ac</a></li>";}else
-echo"<li>$X</li>\n";}}}echo"</ul></nav>";}echo"</div>\n","<h1>$T</h1>\n","<div id='ajaxstatus' class='jsonly hidden'></div>\n";restart_session();page_messages();$f=&get_session("dbs");if(DB!=""&&$f&&!in_array(DB,$f,true))$f=null;stop_session();define("AdminNeo\PAGE_HEADER",1);}function
-validate_color_variant($Eb){list(,$Eb)=validate_theme("default",$Eb);return$Eb;}function
-validate_theme($sl,$Eb){$tl=get_available_themes();if(!isset($tl[$sl]))$sl="default";if(!isset($tl[$sl][$Eb])){reset($tl[$sl]);$Eb=key($tl[$sl]);}return[$sl,$Eb];}function
+VERSION="5.9.1";function
+page_header($T,$fb=[]){if(!headers_sent()&&!array_sum(array_column(ob_get_status(true),"buffer_used")))ini_set("zlib.output_compression","1");page_headers();if(is_ajax()&&Admin::get()->getErrors()){page_messages();exit;}if(!ob_get_level())ob_start(null,4096);$T=strip_tags($T);$Uk=$fb!==false&&$fb!==null&&SERVER!=""?" - ".h(Admin::get()->getServerName(SERVER)):"";$Wk=strip_tags(Admin::get()->getServiceTitle());$um=$T.$Uk." - ".($Wk!=""?$Wk:"AdminNeo");echo"<!DOCTYPE html>\n","<html lang='",Locale::get()->getLanguage(),"' dir='",lang(132),"' class='",lang(132)," nojs'>\n","<head>\n","<meta http-equiv='Content-Type' content='text/html; charset=utf-8'>\n","<meta name='robots' content='noindex, nofollow'>\n","<meta name='viewport' content='width=device-width, initial-scale=1'>\n","<title>$um</title>\n";$Hb=validate_color_variant(Admin::get()->getConfig()->getColorVariant());echo"<link rel='stylesheet' href='",h(link_files("default-$Hb.css",[])),"'>\n";if(!Admin::get()->isLightModeForced())echo"<link rel='stylesheet' ".(!Admin::get()->isDarkModeForced()?"media='(prefers-color-scheme: dark)' ":"")."href='",h(link_files("default-$Hb-dark.css",[])),"'>\n";$nm=Admin::get()->getSettings()->getTheme();list($nm,$Hb)=validate_theme($nm,$Hb);if($nm!="default"){echo"<link rel='stylesheet' href='",h(link_files("$nm-$Hb.css",[])),"'>\n";if(!Admin::get()->isLightModeForced())echo"<link rel='stylesheet' ".(!Admin::get()->isDarkModeForced()?"media='(prefers-color-scheme: dark)' ":"")."href='",h(link_files("$nm-$Hb-dark.css",[])),"'>\n";}foreach(Admin::get()->getCssUrls()as$an){if(strpos($an,"adminneo-dark.css")===0&&!Admin::get()->isDarkModeForced())echo"<link rel='stylesheet' media='(prefers-color-scheme: dark)' href='",h($an),"'>\n";else
+echo"<link rel='stylesheet' href='",h($an),"'>\n";}$Mh=Admin::get()->getSettings()->getNavigationWidth();echo"<style id='navigation-width'>";if($Mh)echo"@media screen and (min-width: 1024px) { :root { --menu-width: ",sprintf("%.2F",$Mh),"rem } }";echo"</style>\n",script_src(link_files("main.js",[]));foreach(Admin::get()->getJsUrls()as$an)echo
+script_src($an);Admin::get()->printFavicons();Admin::get()->printToHead();echo"</head>\n","<body>\n",script("const offlineMessage = '".js_escape(lang(133))."';\n"."const thousandsSeparator = '".js_escape(lang(108))."';"),"<div id='help' class='jush-".DIALECT." jsonly hidden'></div>",script("initHelpPopup();"),'<menu class="access-menu">','<li><a href="#main-content">'.lang(134).'</a></li>','<li><a class="panel-link" href="#navigation-panel">'.lang(135).'</a></li>';if($fb!==null&&DB!=""&&$_GET["ns"]!=="")echo'<li><a class="panel-link" href="#tables">'.lang(136).'</a></li>';echo'</menu>',"<div id='content'>\n","<div class='header'>\n","<button id='open-navigation-button' type='button' class='button light navigation-button' title='",lang(137),"' aria-controls='navigation-panel' aria-expanded='false'>",icon_solo("menu"),"</button>";if($fb!==null){echo'<nav class="breadcrumbs"><ul>',"<li><a href='".h(HOME_URL)."' title='",lang(138),"'>",icon_solo("home"),"</a></li>";$Sk=h(Admin::get()->getServerName((string)SERVER));if($fb===false)echo"<li>$Sk</li>";else{$x=substr(preg_replace('~\b(db|ns)=[^&]*&~','',ME),0,-1);echo"<li><a href='".h($x)."' accesskey='1' title='Alt+Shift+1'>$Sk</a></li>";if($_GET["ns"]!=""||(DB!=""&&is_array($fb)))echo'<li><a href="'.h($x."&db=".urlencode(DB).(support("scheme")?"&ns=":"")).'">'.h(DB).'</a></li>';if($fb===true){if($_GET["ns"]!="")echo'<li>'.h($_GET["ns"]).'</li>';else
+echo"<li>",h(DB),"</li>";}else{if($_GET["ns"]!="")echo'<li><a href="'.h(substr(ME,0,-1)).'">'.h($_GET["ns"]).'</a></li>';foreach($fb
+as$u=>$X){if(is_string($u)){$Kc=(is_array($X)?$X[1]:h($X));if($Kc!="")echo"<li><a href='".h(ME."$u=").urlencode(is_array($X)?$X[0]:$X)."'>$Kc</a></li>";}else
+echo"<li>$X</li>\n";}}}echo"</ul></nav>";}echo"</div>\n","<div id='main-content'>\n","<h1>$T</h1>\n","<div id='ajaxstatus' role='status' class='jsonly'></div>\n";restart_session();page_messages();$g=&get_session("dbs");if(DB!=""&&$g&&!in_array(DB,$g,true))$g=null;stop_session();define("AdminNeo\PAGE_HEADER",1);ob_flush();flush();}function
+validate_color_variant($Hb){list(,$Hb)=validate_theme("default",$Hb);return$Hb;}function
+validate_theme($nm,$Hb){$om=get_available_themes();if(isset($om[$nm][$Hb]))return[$nm,$Hb];if(isset($om["default"][$Hb]))return["default",$Hb];reset($om["default"]);return["default",key($om["default"])];}function
 get_available_themes(){return
 array('default'=>array('blue'=>true,),);}function
-page_headers(){header("Content-Type: text/html; charset=utf-8");header("Cache-Control: no-cache");header("X-XSS-Protection: 0");header("X-Content-Type-Options: nosniff");header("Referrer-Policy: origin-when-cross-origin");header("X-Frame-Options: DENY");$gc=["script-src"=>"'self' 'unsafe-inline' 'nonce-".get_nonce()."' 'strict-dynamic'","connect-src"=>"'self' https://api.github.com/repos/adminneo-org/adminneo/releases/latest","frame-src"=>"'self'","object-src"=>"'none'","base-uri"=>"'none'","form-action"=>"'self'",];Admin::get()->updateCspHeader($gc);$Fc=[];foreach($gc
-as$Ec=>$vk)$Fc[]="$Ec $vk";header("Content-Security-Policy: ".implode("; ",$Fc));Admin::get()->sendHeaders();}function
-get_nonce(){static$mh;if(!$mh)$mh=Random::strongKey();return$mh;}function
-page_messages(){$am=preg_replace('~^[^?]*~','',$_SERVER["REQUEST_URI"]);$Jg=isset($_SESSION["messages"][$am])?$_SESSION["messages"][$am]:null;if($Jg){foreach($Jg
-as$_)echo"<div class='message'>$_</div>\n",script("initToggles(qsl('.message'));");unset($_SESSION["messages"][$am]);}foreach(Admin::get()->getErrors()as$i)echo"<div class='error'>$i</div>\n";}function
-page_footer($Pg=null){echo"</div>\n","<button id='navigation-button' class='button light navigation-button'>",icon_solo("menu"),icon_solo("close"),"</button>","<div id='navigation-panel' class='navigation-panel'>\n";Admin::get()->printNavigation($Pg);echo"<div class='footer'>\n","<div class='toolbox'>";if($Pg=="auth")language_select();else{$w=h(preg_replace('~\b(db|ns)=[^&]*&~',"",ME)."settings=");echo"<a class='button light' title='",lang(132),"' href='$w'>",icon_solo("settings"),"</a>";}echo"</div>";if($Pg!="auth")Admin::get()->printLogout();echo"</div>\n","<div id='navigation-resizer' class='navigation-resizer'></div>\n","</div>\n",script("initNavigation(); initNavigationResizer('".js_escape(ME)."set=navigation-width', '".get_token()."', ".Settings::$NavigationWidthMin.", ".Settings::$NavigationWidthMax.");");}function
-int32($Zg){while($Zg>=2147483648)$Zg-=4294967296;while($Zg<=-2147483649)$Zg+=4294967296;return(int)$Zg;}function
-long2str(array$W,$zm){$Dj='';foreach($W
-as$X)$Dj
-.=pack('V',$X);return$zm?substr($Dj,0,end($W)):$Dj;}function
-str2long($Dj,$zm){$W=array_values(unpack('V*',str_pad($Dj,4*ceil(strlen($Dj)/4),"\0")));if($zm)$W[]=strlen($Dj);return$W;}function
-xxtea_mx($Jm,$Im,$Lk,$Ef){return
-int32((($Jm>>5&0x7FFFFFF)^$Im<<2)+(($Im>>3&0x1FFFFFFF)^$Jm<<4))^int32(($Lk^$Im)+($Ef^$Jm));}function
-xxtea_encrypt_string($_i,$t){$t=array_values(unpack("V*",pack("H*",md5($t))));$W=str2long($_i,true);$Zg=count($W)-1;$Jm=$W[$Zg];$Im=$W[0];$Wi=floor(6+52/($Zg+1));$Lk=0;while($Wi-->0){$Lk=int32($Lk+0x9E3779B9);$Zc=$Lk>>2&3;for($di=0;$di<$Zg;$di++){$Im=$W[$di+1];$Xg=xxtea_mx($Jm,$Im,$Lk,$t[$di&3^$Zc]);$Jm=int32($W[$di]+$Xg);$W[$di]=$Jm;}$Im=$W[0];$Xg=xxtea_mx($Jm,$Im,$Lk,$t[$di&3^$Zc]);$Jm=int32($W[$Zg]+$Xg);$W[$Zg]=$Jm;}return
+get_theme_titles($Hb){$om=get_available_themes();$vm=[];foreach($om
+as$nm=>$Ib){if(isset($Ib[$Hb])?$Ib[$Hb]:false)$vm[$nm]=($nm=="default"?"Neo":ucwords(str_replace("-"," ",$nm)));}return$vm;}function
+page_headers(){header("Content-Type: text/html; charset=utf-8");header("Cache-Control: no-cache");header("X-XSS-Protection: 0");header("X-Content-Type-Options: nosniff");header("Referrer-Policy: origin-when-cross-origin");header("X-Frame-Options: DENY");$nc=["script-src"=>"'self' 'unsafe-inline' 'nonce-".get_nonce()."' 'strict-dynamic'","connect-src"=>"'self' https://api.github.com/repos/adminneo-org/adminneo/releases/latest","frame-src"=>"'self'","object-src"=>"'none'","base-uri"=>"'none'","form-action"=>"'self'",];Admin::get()->updateCspHeader($nc);$Qc=[];foreach($nc
+as$Pc=>$ll)$Qc[]="$Pc $ll";header("Content-Security-Policy: ".implode("; ",$Qc));Admin::get()->sendHeaders();}function
+get_nonce(){static$Wh;if(!$Wh)$Wh=Random::strongKey();return$Wh;}function
+page_messages(){$Zm=preg_replace('~^[^?]*~','',$_SERVER["REQUEST_URI"]);$rh=isset($_SESSION["messages"][$Zm])?$_SESSION["messages"][$Zm]:null;if($rh){foreach($rh
+as$nh)echo"<div class='message'>$nh</div>\n",script("initToggles(qsl('.message'));");unset($_SESSION["messages"][$Zm]);}foreach(Admin::get()->getErrors()as$j)echo"<div class='error'>$j</div>\n";}function
+page_footer($xh=null){echo"</div>\n","</div>\n","<div id='navigation-panel' class='navigation-panel'>\n","<div class='focus-trap-begin'></div>\n";$zg=isset($_COOKIE["neo_version"])?$_COOKIE["neo_version"]:null;echo"<div class='header'>\n","<button id='close-navigation-button' type='button' class='button light navigation-button' title='",lang(139),"' aria-controls='navigation-panel'>",icon_solo("close"),"</button>",Admin::get()->getServiceTitle()."\n";if($xh!="auth"){echo"<span class='version'>",h(preg_replace('~\\.0(-|$)~','$1',VERSION));if(Admin::get()->getConfig()->isVersionVerificationEnabled()&&$zg&&version_compare(VERSION,$zg)<0)echo"<a id='version' class='version-badge' href='https://www.adminneo.org/download' ".target_blank()." title='".h($zg)."'>",icon_solo("asterisk"),"</a>";echo"</span>\n";if(Admin::get()->getConfig()->isVersionVerificationEnabled()&&!$zg)echo
+script("verifyVersion();");}echo"</div>\n";Admin::get()->printNavigation($xh);echo"<div class='footer'>\n","<div class='toolbox'>";if($xh=="auth")language_select();else{$x=h(preg_replace('~\b(db|ns)=[^&]*&~',"",ME)."settings=");echo"<a class='button light' title='",lang(140),"' href='$x'>",icon_solo("settings"),"</a>";}echo"</div>";if($xh!="auth")Admin::get()->printLogout();echo"</div>\n","<div id='navigation-resizer' class='navigation-resizer'></div>\n","<div class='focus-trap-end'></div>\n","</div>\n",script("initNavigation(); initNavigationResizer('".js_escape(ME)."set=navigation-width', '".get_token()."', ".Settings::$NavigationWidthMin.", ".Settings::$NavigationWidthMax.");");}function
+int32($Hh){while($Hh>=2147483648)$Hh-=4294967296;while($Hh<=-2147483649)$Hh+=4294967296;return(int)$Hh;}function
+long2str(array$W,$zn){$sk='';foreach($W
+as$X)$sk
+.=pack('V',$X);return$zn?substr($sk,0,end($W)):$sk;}function
+str2long($sk,$zn){$W=array_values(unpack('V*',str_pad($sk,4*ceil(strlen($sk)/4),"\0")));if($zn)$W[]=strlen($sk);return$W;}function
+xxtea_mx($Ln,$Kn,$Gl,$hg){return
+int32((($Ln>>5&0x7FFFFFF)^$Kn<<2)+(($Kn>>3&0x1FFFFFFF)^$Ln<<4))^int32(($Gl^$Kn)+($hg^$Ln));}function
+xxtea_encrypt_string($nj,$u){$u=array_values(unpack("V*",pack("H*",md5($u))));$W=str2long($nj,true);$Hh=count($W)-1;$Ln=$W[$Hh];$Kn=$W[0];$Jj=floor(6+52/($Hh+1));$Gl=0;while($Jj-->0){$Gl=int32($Gl+0x9E3779B9);$md=$Gl>>2&3;for($Qi=0;$Qi<$Hh;$Qi++){$Kn=$W[$Qi+1];$Fh=xxtea_mx($Ln,$Kn,$Gl,$u[$Qi&3^$md]);$Ln=int32($W[$Qi]+$Fh);$W[$Qi]=$Ln;}$Kn=$W[0];$Fh=xxtea_mx($Ln,$Kn,$Gl,$u[$Qi&3^$md]);$Ln=int32($W[$Hh]+$Fh);$W[$Hh]=$Ln;}return
 long2str($W,false);}function
-xxtea_decrypt_string($e,$t){$t=array_values(unpack("V*",pack("H*",md5($t))));$W=str2long($e,false);$Zg=count($W)-1;$Jm=$W[$Zg];$Im=$W[0];$Wi=floor(6+52/($Zg+1));$Lk=int32($Wi*0x9E3779B9);while($Lk){$Zc=$Lk>>2&3;for($di=$Zg;$di>0;$di--){$Jm=$W[$di-1];$Xg=xxtea_mx($Jm,$Im,$Lk,$t[$di&3^$Zc]);$Im=int32($W[$di]-$Xg);$W[$di]=$Im;}$Jm=$W[$Zg];$Xg=xxtea_mx($Jm,$Im,$Lk,$t[$di&3^$Zc]);$Im=int32($W[0]-$Xg);$W[0]=$Im;$Lk=int32($Lk-0x9E3779B9);}return
+xxtea_decrypt_string($f,$u){$u=array_values(unpack("V*",pack("H*",md5($u))));$W=str2long($f,false);$Hh=count($W)-1;$Ln=$W[$Hh];$Kn=$W[0];$Jj=floor(6+52/($Hh+1));$Gl=int32($Jj*0x9E3779B9);while($Gl){$md=$Gl>>2&3;for($Qi=$Hh;$Qi>0;$Qi--){$Ln=$W[$Qi-1];$Fh=xxtea_mx($Ln,$Kn,$Gl,$u[$Qi&3^$md]);$Kn=int32($W[$Qi]-$Fh);$W[$Qi]=$Kn;}$Ln=$W[$Hh];$Fh=xxtea_mx($Ln,$Kn,$Gl,$u[$Qi&3^$md]);$Kn=int32($W[0]-$Fh);$W[0]=$Kn;$Gl=int32($Gl-0x9E3779B9);}return
 long2str($W,true);}const
 ENCRYPTION_GCM='aes-256-gcm';const
 ENCRYPTION_CBC='aes-256-cbc';const
 ENCRYPTION_TAG_LENGTH=16;const
 ENCRYPTION_HMAC_LENGTH=64;function
-generate_iv($u){if(function_exists('random_bytes')){try{return
-random_bytes($u);}catch(Exception$Zc){}}return
-openssl_random_pseudo_bytes($u);}function
-hash_key($t){return
-substr(hash('sha512',$t,true),0,32);}function
-aes_encrypt_string($_i,$t){$Ng=PHP_VERSION_ID>=70100&&in_array(ENCRYPTION_GCM,openssl_get_cipher_methods())?ENCRYPTION_GCM:ENCRYPTION_CBC;$t=hash_key($t);$Af=generate_iv(openssl_cipher_iv_length($Ng)?:16);if($Ng==ENCRYPTION_GCM)$xb=openssl_encrypt($_i,$Ng,$t,OPENSSL_RAW_DATA,$Af,$jl,"",ENCRYPTION_TAG_LENGTH);else{$xb=openssl_encrypt($_i,$Ng,$t,OPENSSL_RAW_DATA,$Af);$jl=hash_hmac("sha512",$Af.$xb,$t,true);}if($xb===false)return
-false;return$Af.$jl.$xb;}function
-aes_decrypt_string($e,$t){$Ng=PHP_VERSION_ID>=70100&&in_array(ENCRYPTION_GCM,openssl_get_cipher_methods())?ENCRYPTION_GCM:ENCRYPTION_CBC;$Bf=openssl_cipher_iv_length($Ng)?:16;$kl=$Ng==ENCRYPTION_GCM?ENCRYPTION_TAG_LENGTH:ENCRYPTION_HMAC_LENGTH;if(strlen($e)<$Bf+$kl)return
-false;$t=hash_key($t);$Af=substr($e,0,$Bf);$jl=substr($e,$Bf,$kl);$xb=substr($e,$Bf+$kl);if($Af===false||$jl===false||$xb===false)return
-false;if($Ng==ENCRYPTION_GCM)return
-openssl_decrypt($xb,$Ng,$t,OPENSSL_RAW_DATA,$Af,$jl);else{$Ne=hash_hmac('sha512',$Af.$xb,$t,true);if(!hash_equals($jl,$Ne))return
+generate_iv($v){if(function_exists('random_bytes')){try{return
+random_bytes($v);}catch(Exception$md){}}return
+openssl_random_pseudo_bytes($v);}function
+hash_key($u){return
+substr(hash('sha512',$u,true),0,32);}function
+aes_encrypt_string($nj,$u){$vh=PHP_VERSION_ID>=70100&&in_array(ENCRYPTION_GCM,openssl_get_cipher_methods())?ENCRYPTION_GCM:ENCRYPTION_CBC;$u=hash_key($u);$cg=generate_iv(openssl_cipher_iv_length($vh)?:16);if($vh==ENCRYPTION_GCM)$_b=openssl_encrypt($nj,$vh,$u,OPENSSL_RAW_DATA,$cg,$em,"",ENCRYPTION_TAG_LENGTH);else{$_b=openssl_encrypt($nj,$vh,$u,OPENSSL_RAW_DATA,$cg);$em=hash_hmac("sha512",$cg.$_b,$u,true);}if($_b===false)return
+false;return$cg.$em.$_b;}function
+aes_decrypt_string($f,$u){$vh=PHP_VERSION_ID>=70100&&in_array(ENCRYPTION_GCM,openssl_get_cipher_methods())?ENCRYPTION_GCM:ENCRYPTION_CBC;$dg=openssl_cipher_iv_length($vh)?:16;$fm=$vh==ENCRYPTION_GCM?ENCRYPTION_TAG_LENGTH:ENCRYPTION_HMAC_LENGTH;if(strlen($f)<$dg+$fm)return
+false;$u=hash_key($u);$cg=substr($f,0,$dg);$em=substr($f,$dg,$fm);$_b=substr($f,$dg+$fm);if($cg===false||$em===false||$_b===false)return
+false;if($vh==ENCRYPTION_GCM)return
+openssl_decrypt($_b,$vh,$u,OPENSSL_RAW_DATA,$cg,$em);else{$hf=hash_hmac('sha512',$cg.$_b,$u,true);if(!hash_equals($em,$hf))return
 false;return
-openssl_decrypt($xb,$Ng,$t,OPENSSL_RAW_DATA,$Af);}}function
-encrypt_string($_i,$t){if($_i=="")return"";if(extension_loaded('openssl'))return
-aes_encrypt_string($_i,$t);else
+openssl_decrypt($_b,$vh,$u,OPENSSL_RAW_DATA,$cg);}}function
+encrypt_string($nj,$u){if($nj=="")return"";if(extension_loaded('openssl'))return
+aes_encrypt_string($nj,$u);else
 return
-xxtea_encrypt_string($_i,$t);}function
-decrypt_string($e,$t){if($e=="")return"";if(extension_loaded('openssl'))return
-aes_decrypt_string($e,$t);else
+xxtea_encrypt_string($nj,$u);}function
+decrypt_string($f,$u){if($f=="")return"";if(extension_loaded('openssl'))return
+aes_decrypt_string($f,$u);else
 return
-xxtea_decrypt_string($e,$t);}$xi=[];if($_COOKIE["neo_permanent"]){foreach(explode(" ",$_COOKIE["neo_permanent"])as$X){list($t)=explode(":",$X);$xi[$t]=$X;}}function
-validate_server_input(array&$xi){$N=preg_replace('~:/[-\w.][-\w.:/]*$~D',"",SERVER);if($N=="")return;if(!preg_match('~^[^:]+://~',$N))$N="https://$N";$ri=parse_url($N);if(!$ri)auth_error($xi);if(isset($ri['user'])||isset($ri['pass'])||isset($ri['query'])||isset($ri['fragment']))auth_error($xi);if(isset($ri['scheme'])&&!preg_match('~^(https?)$~i',$ri['scheme']))auth_error($xi);$Qe=$ri['host'].(isset($ri['path'])?$ri['path']:'');if(!is_server_host_valid($Qe))auth_error($xi);if(isset($ri['port'])&&($ri['port']<1024||$ri['port']>65535))auth_error($xi,lang(133));}if(!function_exists('AdminNeo\is_server_host_valid')){function
-is_server_host_valid($Qe){return
-strpos($Qe,'/')===false;}}function
-build_http_url($N,$V,$F,$vc,$uc=null){if(!preg_match('~^(https?://)?([^:]*)(:\d+)?$~',rtrim($N,'/'),$z))return
-null;return($z[1]?:"http://").($V!==""||$F!==""?urlencode($V).":".urlencode($F)."@":"").($z[2]!==""?$z[2]:$vc).(isset($z[3])?$z[3]:($uc?":$uc":""));}function
-add_invalid_login(){$Xa=get_temp_dir()."/adminneo-invalid";$l=null;foreach(glob("$Xa*")?:[$Xa]as$m){$l=open_file_with_lock($m);if($l)break;}if(!$l){$l=open_file_with_lock("$Xa-".Random::strongKey());if(!$l)return;}$sf=json_decode(stream_get_contents($l),true);$vl=time();if($sf){foreach($sf
-as$tf=>$X){if($X[0]<$vl)unset($sf[$tf]);}}$rf=&$sf[Admin::get()->getBruteForceKey()];if(!$rf)$rf=[$vl+30*60,0];$rf[1]++;write_and_unlock_file($l,json_encode($sf));}function
-check_invalid_login(array&$xi){$Xa=get_temp_dir()."/adminneo-invalid";$sf=[];foreach(glob("$Xa*")as$m){$l=open_file_with_lock($m);if($l){$sf=json_decode(stream_get_contents($l),true);unlock_file($l);break;}}$rf=($sf?$sf[Admin::get()->getBruteForceKey()]:[]);$kh=($rf&&$rf[1]>29?$rf[0]-time():0);if($kh>0)auth_error($xi,lang(134,ceil($kh/60)));}function
-connect_to_db(array&$xi){if(Admin::get()->getConfig()->hasServers()&&!Admin::get()->getConfig()->getServer(SERVER))auth_error($xi);$d=connect(true,$i);if(!$d)connection_error(nl2br(h($i)),$xi);return$d;}function
-authenticate(array&$xi){$I=Admin::get()->authenticate($_GET["username"],get_password());if($I!==true)connection_error($I,$xi);}function
-connection_error($i,array&$xi){$i=$i?:lang(3);if(preg_match('~^ +| +$~',get_password()))$i
-.="<br>".lang(135);auth_error($xi,$i);}Admin::get()->init();$Na=isset($_POST["auth"])?$_POST["auth"]:null;if($Na){session_regenerate_id();$N=isset($Na["server"])?$Na["server"]:"";$fk=Admin::get()->getConfig()->getServer($N);$Qc=$fk?$fk->getDriver():(isset($Na["driver"])?$Na["driver"]:"");$N=$fk?$N:trim($N);$V=isset($Na["username"])?$Na["username"]:"";$F=isset($Na["password"])?$Na["password"]:"";if($fk&&$fk->hasCredentials()&&$V==""&&$F==""){$V=$fk->getUsername();$F=$fk->getPassword();}$g=$fk?$fk->getDatabase():(isset($Na["db"])?$Na["db"]:"");save_login($Qc,$N,$V,$F,$g);if($Na["permanent"]){$t=implode("-",array_map("base64_encode",[$Qc,$N,$V,$g]));$Pi=Admin::get()->getPrivateKey(true);$kd=$Pi?encrypt_string($F,$Pi):false;$xi[$t]="$t:".base64_encode($kd?:"");cookie("neo_permanent",implode(" ",$xi));}if(count($_POST)==1||DRIVER!=$Qc||SERVER!=$N||$_GET["username"]!==$V||DB!=$g)redirect(auth_url($Qc,$N,$V,$g));}elseif($_POST["logout"]&&(!$_SESSION["token"]||verify_token())){foreach(["pwds","db","dbs","queries"]as$t)set_session($t,null);unset_permanent($xi);redirect(SERVER_HOME_URL,lang(136));}elseif($xi&&!$_SESSION["pwds"]){session_regenerate_id();$Pi=Admin::get()->getPrivateKey();foreach($xi
-as$t=>$X){list(,$wb)=explode(":",$X);list($Qc,$N,$V,$g)=array_map("base64_decode",explode("-",$t));$F=$Pi?decrypt_string(base64_decode($wb),$Pi):false;save_login($Qc,$N,$V,$F,$g);}}function
-unset_permanent(array&$xi){foreach($xi
-as$t=>$X){list($Qc,$N,$V,$g)=array_map("base64_decode",explode("-",$t));if($Qc==DRIVER&&$N==SERVER&&$V==$_GET["username"]&&$g==DB)unset($xi[$t]);}cookie("neo_permanent",implode(" ",$xi));}function
-auth_error(array&$xi,$i=null){$jk=session_name();if(isset($_GET["username"])){header("HTTP/1.1 403 Forbidden");if(($_COOKIE[$jk]||$_GET[$jk])&&!$_SESSION["token"])$i=lang(137);else{restart_session();add_invalid_login();$F=get_password();if($F!==null){if($F===false)$i=lang(138);delete_login(DRIVER,SERVER,$_GET["username"]);}unset_permanent($xi);}}if(!$_COOKIE[$jk]&&$_GET[$jk]&&ini_bool("session.use_only_cookies"))$i=lang(139);if(!$i)$i=lang(3);Admin::get()->addError($i);print_login_page();}function
-print_login_page(){$gi=session_get_cookie_params();cookie("neo_key",($_COOKIE["neo_key"]?:Random::strongKey()),$gi["lifetime"]);if(!$_SESSION["token"])$_SESSION["token"]=rand(1,1e6);page_header(lang(31),null);echo"<form action='' method='post'>\n","<div>";if(print_hidden_fields($_POST,["auth"]))echo"<p class='message'>".lang(140)."\n";echo"</div>\n";Admin::get()->printLoginForm();echo"</form>\n";page_footer("auth");exit;}if(isset($_GET["username"])&&!DRIVER)print_login_page();if(isset($_GET["username"])&&!defined('AdminNeo\DRIVER_EXTENSION')){Admin::get()->addError(lang(141,implode(", ",Drivers::getExtensions(DRIVER))));unset($_SESSION["pwds"][DRIVER]);unset_permanent($xi);page_header(lang(142),false);page_footer("auth");exit;}if(!isset($_GET["username"])||get_password()===null)print_login_page();validate_server_input($xi);check_invalid_login($xi);Admin::get()->getConfig()->applyServer(SERVER);$d=connect_to_db($xi);authenticate($xi);create_driver($d);if($_POST["logout"]&&$_SESSION["token"]&&!verify_token()){Admin::get()->addError(lang(143));page_header(lang(6));page_footer("db");exit;}if(!$_SESSION["token"])$_SESSION["token"]=rand(1,1e6);stop_session(true);if($Na&&$_POST["token"])$_POST["token"]=get_token();if($_POST){if(!verify_token()){$hf="max_input_vars";$Bg=ini_get($hf);if(extension_loaded("suhosin")){foreach(["suhosin.request.max_vars","suhosin.post.max_vars"]as$t){$X=ini_get($t);if($X&&(!$Bg||$X<$Bg)){$hf=$t;$Bg=$X;}}}if(!$_POST["token"]&&$Bg)Admin::get()->addError(lang(144,"'$hf'"));else
-Admin::get()->addError(lang(143).' '.lang(145));$_POST=[];}}elseif($_SERVER["REQUEST_METHOD"]=="POST"){$i=lang(146,"'post_max_size'");if(isset($_GET["sql"]))$i
-.=' '.lang(147);Admin::get()->addError($i);}if(isset($_GET["settings"])){$O=Admin::get()->getSettings();$mk=array_merge(Admin::get()->getSettingsRows(1),Admin::get()->getSettingsRows(2),Admin::get()->getSettingsRows(3));if($_POST){$gi=[];foreach($mk
-as$t=>$K){if(isset($_POST[$t])){$dm=$_POST[$t]===""||(is_array($_POST[$t])&&in_array("",$_POST[$t]));$gi[$t]=(!$dm?$_POST[$t]:null);}}$O->updateParameters($gi);redirect(remove_from_uri());}$T=lang(132);page_header($T,[$T]);echo"<form id='settings' action='' method='post'>\n","<table class='box'>\n";foreach($mk
-as$K)echo$K;echo"</table>\n","<p>","<input type='submit' value='".lang(113),"' class='button default hidden'>",input_token(),"</p>\n","</form>\n",script("initSettingsForm();");page_footer();exit;}if(isset($_GET["status"]))$_GET["variables"]=$_GET["status"];if(isset($_GET["import"]))$_GET["sql"]=$_GET["import"];if(!(DB!=""?Connection::get()->selectDatabase(DB):isset($_GET["sql"])||isset($_GET["dump"])||isset($_GET["database"])||isset($_GET["processlist"])||isset($_GET["privileges"])||isset($_GET["user"])||isset($_GET["variables"])||$_GET["script"]=="connect"||$_GET["script"]=="kill")){if(DB!=""||$_GET["refresh"]){restart_session();set_session("dbs",null);}if(DB!=""){Admin::get()->addError(lang(148));header("HTTP/1.1 404 Not Found");page_header(lang(30).": ".h(DB),true);}else{if($_POST["db"])queries_redirect(substr(ME,0,-1),lang(149),drop_databases($_POST["db"]));$T=h(Drivers::get(DRIVER).": ".Admin::get()->getServerName(SERVER));page_header($T,false);$jg=['privileges'=>[lang(72),"users"],'processlist'=>[lang(150),"list"],'variables'=>[lang(151),"variable"],'status'=>[lang(152),"status"],];$kg="";foreach($jg
-as$t=>$X){if(support($t))$kg
-.="<a href='".h(ME)."$t='>".icon($X[1])."$X[0]</a>";}if($kg)echo"<p class='links top-links'>$kg</p>\n";echo"<p>".lang(153,Drivers::get(DRIVER),"<b>".h(Connection::get()->getVersion())."</b>","<b>".DRIVER_EXTENSION."</b>")."\n","<p>".lang(154,"<b>".h(logged_user())."</b>")."\n";$f=Admin::get()->getDatabases();if($f){$Nj=support("scheme");$Da=collations();echo"<form action='' method='post'>\n","<div class='table-footer-parent'>\n","<div class='scrollable'>\n","<table class='checkable'>\n","<thead><tr>".(support("database")?"<td>":"")."<th>".lang(30).(get_session("dbs")!==null?" - <a href='".h(ME)."refresh=1'>".lang(155)."</a>":"")."<td>".lang(45)."<td>".lang(156)."<td>".lang(157)." - <a href='".h(ME)."dbsize=1'>".lang(158)."</a>".script("qsl('a').onclick = partial(ajaxSetHtml, '".js_escape(ME)."script=connect');","")."</thead>\n","<tbody>\n";$f=($_GET["dbsize"]?count_tables($f):array_flip($f));foreach($f
-as$g=>$S){$zj=h(ME)."db=".urlencode($g);$q=h("Db-".$g);echo"<tr>".(support("database")?"<td class='actions'>".checkbox("db[]",$g,in_array($g,(array)$_POST["db"]),"","","",$q):""),"<th><a href='$zj' id='$q'>".h($g)."</a>";$Bb=h(db_collation($g,$Da));echo"<td>".(support("database")?"<a href='$zj".($Nj?"&amp;ns=":"")."&amp;database=' title='".lang(69)."'>$Bb</a>":$Bb),"<td align='right'><a href='$zj&amp;schema=' id='tables-".h($g)."' title='".lang(71)."'>".($_GET["dbsize"]?$S:"?")."</a>","<td align='right' id='size-".h($g)."'>".($_GET["dbsize"]?db_size($g):"?"),"\n";}echo"</tbody>\n",script("mixin(qsl('tbody'), {onclick: tableClick, ondblclick: partialArg(tableClick, true)});"),"</table>\n","</div>\n";if(support("database"))echo"<div class='table-footer'><div class='field-sets'>\n","<fieldset><legend>",lang(159)," <span id='selected'></span></legend><div class='fieldset-content'>\n",input_hidden("all"),script("qsl('input').onclick = function () { selectCount('selected', formChecked(this, /^db/)); };"),"<input type='submit' class='button' name='drop' value='",lang(160),"'>",confirm(),"\n","</div></fieldset>\n","</div></div>\n",script("initTableFooter()");echo"</div>\n",input_token(),"</form>\n",script("tableCheck();");}}echo'<p class="links"><a href="'.h(ME).'database=">'.icon("database-add").lang(75)."</a>\n";page_footer("db");exit;}if(isset($_GET["select"])&&($_POST["edit"]||$_POST["clone"])&&!$_POST["save"])$_GET["edit"]=$_GET["select"];if(isset($_GET["callf"]))$_GET["call"]=$_GET["callf"];if(isset($_GET["function"]))$_GET["procedure"]=$_GET["function"];if(isset($_GET["download"])){$a=$_GET["download"];$k=fields($a);header("Content-Type: application/octet-stream");header("Content-Disposition: attachment; filename=".friendly_url("$a-".implode("_",$_GET["where"])).".".friendly_url($_GET["field"]));$M=[idf_escape($_GET["field"])];$I=Driver::get()->select($a,$M,[where($_GET,$k)],$M);$K=($I?$I->fetchRow():[]);echo
-Connection::get()->formatValue($K[0],$k[$_GET["field"]]);exit;}elseif(isset($_GET["table"])){$a=$_GET["table"];$k=fields($a);if(!$k)Admin::get()->addError(error()?:lang(78));$R=table_status1($a,true);$A=Admin::get()->getTableName($R);$yj=[];foreach($k
-as$t=>$j)$yj+=$j["privileges"];$T=$k&&is_view($R)?$R['Engine']=='materialized view'?lang(161):lang(162):lang(8);$Zk=$A!=""?$A:h($a);page_header("$T: $Zk",[$Zk]);$nf=null;if(isset($yj["insert"])||!support("table"))$nf=[];Admin::get()->printTableMenu($R,$nf);$ff=[];if(!preg_match("~sqlite|mssql|pgsql~",DIALECT)&&isset($R["Engine"]))$ff[]=lang(163).": ".h($R["Engine"]);if(isset($R["Collation"]))$ff[]=lang(45).": ".h($R["Collation"]);if($ff)echo"<p>",implode(", ",$ff),"</p>";if($k)Admin::get()->printTableStructure($k);$Kb=$R["Comment"];if($Kb!="")echo"<p class='keep-lines'>",lang(46),": ",Admin::get()->formatComment($Kb),"</p>\n";if(!is_view($R))$bd='<p class="links"><a href="'.h(ME).'create='.urlencode($a).'">'.icon("edit").lang(35)."</a>\n";elseif(support("view"))$bd='<p class="links"><a href="'.h(ME).'view='.urlencode($a).'">'.icon("edit").lang(36)."</a>\n";else$bd="";if($ff||$k||$Kb!="")echo$bd;$hi=Driver::get()->getParentTables($a);if($hi){echo"<h2>".lang(164)."</h2>\n";Admin::get()->printRelatedTables($hi);}if(Driver::get()->getPartitionBy()&&str_contains(isset($R["Create_options"])?$R["Create_options"]:"","partitioned")){$qi=Driver::get()->getPartitionsInfo($a);if($qi){echo"<h2 id='partitions'>".lang(49)."</h2>\n";Admin::get()->printTablePartitions($qi);if(DIALECT!="pgsql")echo$bd;}}$gf=Driver::get()->getInheritedTables($a);if($gf){echo"<h2 id='inherited-by'>".lang(165)."</h2>\n";Admin::get()->printRelatedTables($gf);}if(support("indexes")&&Driver::get()->supportsIndex($R)){echo"<h2 id='indexes'>".lang(166)."</h2>\n";$s=indexes($a);if($s)Admin::get()->printTableIndexes($s,$R);echo'<p class="links"><a href="'.h(ME).'indexes='.urlencode($a).'">'.icon("edit").lang(167)."</a>\n";}if(!is_view($R)){if(fk_support($R)){echo"<h2 id='foreign-keys'>".lang(90)."</h2>\n";$ee=foreign_keys($a);if($ee){echo"<table>\n","<thead><tr><th>".lang(168)."<td>".lang(169)."<td>".lang(93)."<td>".lang(92)."<td></thead>\n";foreach($ee
-as$A=>$n)echo"<tr title='".h($A)."'>","<th><i>".implode("</i>, <i>",array_map('AdminNeo\h',$n["source"]))."</i>","<td><a href='".h($n["db"]!=""?preg_replace('~db=[^&]*~',"db=".urlencode($n["db"]),ME):($n["ns"]!=""?preg_replace('~ns=[^&]*~',"ns=".urlencode($n["ns"]),ME):ME))."table=".urlencode($n["table"])."'>".($n["db"]!=""&&$n["db"]!=DB?"<b>".h($n["db"])."</b>.":"").($n["ns"]!=""&&$n["ns"]!=$_GET["ns"]?"<b>".h($n["ns"])."</b>.":"").h($n["table"])."</a>","(<i>".implode("</i>, <i>",array_map('AdminNeo\h',$n["target"]))."</i>)","<td>".h($n["on_delete"]),"<td>".h($n["on_update"]),'<td><a href="'.h(ME.'foreign='.urlencode($a).'&name='.urlencode($A)).'">'.lang(170).'</a>',"\n";echo"</table>\n";}echo'<p class="links"><a href="'.h(ME).'foreign='.urlencode($a).'">'.icon("add").lang(171)."</a>\n";}if(support("check")){echo"<h2 id='checks'>".lang(172)."</h2>\n";$rb=Driver::get()->checkConstraints($a);if($rb){echo"<table cellspacing='0'>\n";foreach($rb
-as$t=>$X)echo"<tr title='".h($t)."'>","<td><code class='jush-".DIALECT."'>".h($X),"<td><a href='".h(ME.'check='.urlencode($a).'&name='.urlencode($t))."'>".lang(170)."</a>","\n";echo"</table>\n";}echo'<p class="links"><a href="'.h(ME).'check='.urlencode($a).'">'.icon("add").lang(173)."</a>\n";}}if(support(is_view($R)?"view_trigger":"trigger")){echo"<h2 id='triggers'>".lang(174)."</h2>\n";$Kl=triggers($a);if($Kl){echo"<table>\n";foreach($Kl
-as$t=>$X)echo"<tr><td>".h($X[0])."<td>".h($X[1])."<th>".h($t)."<td><a href='".h(ME.'trigger='.urlencode($a).'&name='.urlencode($t))."'>".lang(170)."</a>\n";echo"</table>\n";}echo'<p class="links"><a href="'.h(ME).'trigger='.urlencode($a).'">'.icon("add").lang(175)."</a>\n";}}elseif(isset($_GET["schema"])){$yl=h(": ".DB.($_GET["ns"]?".$_GET[ns]":""));page_header(lang(71).$yl,[lang(71)]);$bl=[];$cl=[];$Nd=[];$pa=($_GET["schema"]?:$_COOKIE["neo_schema-".str_replace(".","_",DB)]);preg_match_all('~([^:]+):([-0-9.]+)x([-0-9.]+)(_|$)~',$pa,$z,PREG_SET_ORDER);foreach($z
-as$p=>$y){$bl[$y[1]]=[(float)$y[2],(float)$y[3]];$cl[]="\n\t'".js_escape($y[1])."': [ $y[2], $y[3] ]";}$Cl=0;$Wa=-1;$Lj=[];$lj=[];$Zf=[];$Ea=Driver::get()->getAllFields();foreach(table_status('',true)as$Q=>$R){if(is_view($R))continue;$G=0;$Lj[$Q]["fields"]=[];foreach(isset($Ea[$Q])?$Ea[$Q]:[]as$j){$G+=1.25;$Nd[$Q][$j["field"]]=$G;$Lj[$Q]["fields"][$j["field"]]=$j;}$Lj[$Q]["pos"]=(isset($bl[$Q])?$bl[$Q]:[$Cl,0]);foreach(Admin::get()->getForeignKeys($Q)as$X){if(!$X["db"]){$Xf=$Wa;if((isset($bl[$Q][1])?$bl[$Q][1]:0)||(isset($bl[$X["table"]][1])?$bl[$X["table"]][1]:0))$Xf=min(floatval(isset($bl[$Q][1])?$bl[$Q][1]:0),floatval(isset($bl[$X["table"]][1])?$bl[$X["table"]][1]:0))-1;else$Wa-=.1;while($Zf[(string)$Xf])$Xf-=.0001;$Lj[$Q]["references"][$X["table"]][(string)$Xf]=[$X["source"],$X["target"]];$lj[$X["table"]][$Q][(string)$Xf]=$X["target"];$Zf[(string)$Xf]=true;}}$Cl=max($Cl,$Lj[$Q]["pos"][0]+2.5+$G);}echo"<div id='schema' style='height: {$Cl}em;'>\n","<script",nonce(),">\n","gid('schema').onselectstart = () => false;\n","const tablePos = {",implode(",",$cl),"\n};\n","const em = gid('schema').offsetHeight / $Cl;\n","document.onmousemove = schemaMousemove;\n","document.onmouseup = partialArg(schemaMouseup, '",js_escape(DB),"');\n","</script>\n";foreach($Lj
-as$A=>$Q){echo"<div class='table' style='top: ".$Q["pos"][0]."em; left: ".$Q["pos"][1]."em;'>",'<a href="'.h(ME).'table='.urlencode($A).'"><b>'.h($A)."</b></a>",script("qsl('div').onmousedown = schemaMousedown;");foreach($Q["fields"]as$j){$X='<span '.type_class($j["type"]).' title="'.h($j["type"].($j["length"]?"($j[length])":"").($j["null"]?" NULL":'')).'">'.h($j["field"]).'</span>';echo"<br>".($j["primary"]?"<i>$X</i>":$X);}foreach((array)$Q["references"]as$ml=>$nj){foreach($nj
-as$Xf=>$hj){$Yf=$Xf-(isset($bl[$A][1])?$bl[$A][1]:0);$p=0;foreach($hj[0]as$uk){echo"\n<div class='references' title='",h($ml),"' id='refs$Xf-$p' style='left: {$Yf}em; top: ",$Nd[$A][$uk],"em; padding-top: .5em;'>","<div style='border-top: 1px solid Gray; width: ".(-$Yf)."em;'></div>","</div>";$p++;}}}foreach((array)$lj[$A]as$ml=>$nj){foreach($nj
-as$Xf=>$c){$Yf=$Xf-(isset($bl[$A][1])?$bl[$A][1]:0);$p=0;foreach($c
-as$ll){echo"\n<div class='references' title='",h($ml),"' id='refd$Xf-$p' style='left: {$Yf}em; top: ".$Nd[$A][$ll]."em; height: 1.25em;'>","<svg style='width: 1em; height: 1em; float: right;' viewBox='0 0 22 22' fill='currentColor'><path d='M11,19l10,-8l-10,-8l0,16Z'/></svg>","<div style='height: .5em; border-bottom: 1px solid Gray; width: ".(-$Yf)."em;'></div>","</div>";$p++;}}}echo"\n</div>\n";}foreach($Lj
-as$A=>$Q){foreach((array)$Q["references"]as$ml=>$nj){if($Lj[$ml]){foreach($nj
-as$Xf=>$hj){$Og=$Cl;$zg=-10;foreach($hj[0]as$t=>$uk){$Fi=$Q["pos"][0]+$Nd[$A][$uk];$Gi=$Lj[$ml]["pos"][0]+$Nd[$ml][$hj[1][$t]];$Og=min($Og,$Fi,$Gi);$zg=max($zg,$Fi,$Gi);}echo"<div class='references' id='refl$Xf' style='left: $Xf"."em; top: $Og"."em; padding: .5em 0;'><div style='border-right: 1px solid Gray; margin-top: 1px; height: ".($zg-$Og)."em;'></div></div>\n";}}}}echo"</div>\n","<p class='links'>","<a href='",(ME."schema=".urlencode($pa)),"' id='schema-link'>",lang(176),"</a>","</p>\n";}elseif(isset($_GET["dump"])){$a=$_GET["dump"];$O=Admin::get()->getSettings();if($_POST){$O->updateParameters(["dumpFormat"=>$_POST["format"],"dumpDbStyle"=>$_POST["db_style"],"dumpTypes"=>isset($_POST["types"])?$_POST["types"]:(support("type")?"":null),"dumpRoutines"=>isset($_POST["routines"])?$_POST["routines"]:(support("routine")?"":null),"dumpEvents"=>isset($_POST["events"])?$_POST["events"]:(support("event")?"":null),"dumpTableStyle"=>$_POST["table_style"],"dumpAutoIncrement"=>isset($_POST["auto_increment"])?$_POST["auto_increment"]:"","dumpTriggers"=>isset($_POST["triggers"])?$_POST["triggers"]:(support("trigger")?"":null),"dumpDataStyle"=>$_POST["data_style"],"dumpOutput"=>$_POST["output"],]);if(DB!="")$f=[DB];else{$f=isset($_POST["databases"])?$_POST["databases"]:[];if(is_string($f))$f=explode("\n",rtrim(str_replace("\r","",$f),"\n"));}$Mj=isset($_POST["schemas"])?$_POST["schemas"]:[];$S=array_flip(isset($_POST["tables"])?$_POST["tables"]:[])+array_flip(isset($_POST["data"])?$_POST["data"]:[]);if(count($S)==1)$Ue=key($S);elseif(count($Mj)==1)$Ue=$Mj[0];elseif(count($f)==1)$Ue=$f[0];else$Ue=Admin::get()->getServerName(SERVER,true,"server");$Bd=dump_headers($Ue,DB==""||$_GET["ns"]===""||count($S)>1);$yf=preg_match('~sql~',$_POST["format"]);$mc=$yf&&$_POST["data_style"]&&!$_POST["table_style"]&&DIALECT!="sql";if($yf){echo"-- AdminNeo ".VERSION." ".Drivers::get(DRIVER)." ".Connection::get()->getVersion()." dump\n\n";if(DIALECT=="sql"){echo"SET NAMES utf8;
+xxtea_decrypt_string($f,$u);}$G=[];if($_COOKIE["neo_permanent"]){foreach(explode(" ",$_COOKIE["neo_permanent"])as$X){list($u)=explode(":",$X);$G[$u]=$X;}}function
+validate_server_input(array&$G){if(Admin::get()->getConfig()->getServer(SERVER))return;$O=preg_replace('~:/[-\w.][-\w.:/]*$~D',"",SERVER);if($O=="")return;if(preg_match('~[[:cntrl:][:space:]]~',$O))auth_error($G);if(!preg_match('~^[^:]+://~',$O))$O="https://$O";$ej=parse_url($O);if(!$ej)auth_error($G);if(isset($ej['user'])||isset($ej['pass'])||isset($ej['query'])||isset($ej['fragment']))auth_error($G);if(isset($ej['scheme'])&&!preg_match('~^(https?)$~i',$ej['scheme']))auth_error($G);$kf=$ej['host'].(isset($ej['path'])?$ej['path']:'');if(!is_server_host_valid($kf))auth_error($G);if(isset($ej['port'])&&($ej['port']<1024||$ej['port']>65535))auth_error($G,lang(141));}function
+validate_credentials_input(array&$G){$F=get_password();if(strpos($_GET["username"],"\0")!==false||(is_string($F)&&strpos($F,"\0")!==false))auth_error($G);}if(!function_exists('AdminNeo\is_server_host_valid')){function
+is_server_host_valid($kf){return
+is_host_valid($kf);}}function
+build_http_url($O,$V,$F,$Dc,$Cc=null){if(!preg_match('~^(https?://)?([^:]*)(:\d+)?$~',rtrim($O,'/'),$_))return
+null;return($_[1]?:"http://").($V!==""||$F!==""?urlencode($V).":".urlencode($F)."@":"").($_[2]!==""?$_[2]:$Dc).(isset($_[3])?$_[3]:($Cc?":$Cc":""));}function
+add_invalid_login(){$Za=get_temp_dir()."/adminneo-invalid";$m=null;foreach(glob("$Za*")?:[$Za]as$n){$m=open_file_with_lock($n);if($m)break;}if(!$m){$m=open_file_with_lock("$Za-".Random::strongKey());if(!$m)return;}$Of=json_decode(stream_get_contents($m),true);$qm=time();if($Of){foreach($Of
+as$Pf=>$X){if($X[0]<$qm)unset($Of[$Pf]);}}$Nf=&$Of[Admin::get()->getBruteForceKey()];if(!$Nf)$Nf=[$qm+30*60,0];$Nf[1]++;write_and_unlock_file($m,json_encode($Of));}function
+check_invalid_login(array&$G){$Za=get_temp_dir()."/adminneo-invalid";$Of=[];foreach(glob("$Za*")as$n){$m=open_file_with_lock($n);if($m){$Of=json_decode(stream_get_contents($m),true);unlock_file($m);break;}}$Nf=($Of?$Of[Admin::get()->getBruteForceKey()]:[]);$Uh=($Nf&&$Nf[1]>29?$Nf[0]-time():0);if($Uh>0)auth_error($G,lang(142,ceil($Uh/60)));}function
+connect_to_db(array&$G){if(Admin::get()->getConfig()->hasServers()&&!Admin::get()->getConfig()->getServer(SERVER))auth_error($G);$d=connect(true,$j);if(!$d)connection_error(nl2br(h($j)),$G);return$d;}function
+authenticate(array&$G){$J=Admin::get()->authenticate($_GET["username"],get_password());if($J!==true)connection_error($J,$G);}function
+connection_error($j,array&$G){$j=$j?:lang(3);if(preg_match('~^ +| +$~',get_password()))$j
+.="<br>".lang(143);auth_error($G,$j);}Admin::get()->init();$Oa=isset($_POST["auth"])?$_POST["auth"]:null;if($Oa){session_regenerate_id();$O=isset($Oa["server"])?$Oa["server"]:"";$Tk=Admin::get()->getConfig()->getServer($O);$cd=$Tk?$Tk->getDriver():(isset($Oa["driver"])?$Oa["driver"]:"");$O=$Tk?$O:trim($O);$V=isset($Oa["username"])?$Oa["username"]:"";$F=isset($Oa["password"])?$Oa["password"]:"";if($Tk&&$Tk->hasCredentials()&&$V==""&&$F==""){$V=$Tk->getUsername();$F=$Tk->getPassword();}$h=$Tk?$Tk->getDatabase():(isset($Oa["db"])?$Oa["db"]:"");save_login($cd,$O,$V,$F,$h);unset($_SESSION["permanent"][$cd][$O][$V]);$_SESSION["permanent_request"]=$Oa["permanent"]?permanent_key($cd,$O,$V,$h):null;if(count($_POST)==1||DRIVER!=$cd||SERVER!=$O||$_GET["username"]!==$V||DB!=$h)redirect(auth_url($cd,$O,$V,$h));}elseif($_POST["logout"]&&(!$_SESSION["token"]||verify_token())){foreach(["pwds","db","dbs","queries","permanent"]as$u)set_session($u,null);unset_permanent($G);redirect(SERVER_HOME_URL,lang(144));}elseif($G&&!$_SESSION["pwds"]){session_regenerate_id();$Cj=Admin::get()->getPrivateKey();foreach($G
+as$u=>$X){list(,$zb)=explode(":",$X);list($cd,$O,$V,$h)=array_map("base64_decode",explode("-",$u));$F=$Cj?decrypt_permanent(base64_decode($zb),$Cj):false;save_login($cd,$O,$V,$F,$h);if($F!==false)$_SESSION["permanent"][$cd][$O][$V]=true;}}function
+permanent_key($cd,$O,$V,$h){return
+implode("-",array_map("base64_encode",[$cd,$O,$V,$h]));}function
+encrypt_permanent($F,$Cj){return
+encrypt_string((time()+2592000).":$F",$Cj);}function
+decrypt_permanent($f,$Cj){$nj=decrypt_string($f,$Cj);if($nj===false||!preg_match('~^(\d+):(.*)$~Ds',$nj,$_)||$_[1]<time())return
+false;return$_[2];}function
+issue_permanent(array&$G){$u=isset($_SESSION["permanent_request"])?$_SESSION["permanent_request"]:"";if(!$u||strpos($u,permanent_key(DRIVER,SERVER,$_GET["username"],""))!==0)return;unset($_SESSION["permanent_request"]);$Cj=Admin::get()->getPrivateKey(true);$xd=$Cj?encrypt_permanent(get_password(),$Cj):false;$G[$u]="$u:".base64_encode($xd?:"");cookie("neo_permanent",implode(" ",$G));}function
+unset_permanent(array&$G){foreach($G
+as$u=>$X){list($cd,$O,$V,$h)=array_map("base64_decode",explode("-",$u));if($cd==DRIVER&&$O==SERVER&&$V==$_GET["username"]&&$h==DB)unset($G[$u]);}cookie("neo_permanent",implode(" ",$G));}function
+auth_error(array&$G,$j=null){$Xk=session_name();if(isset($_GET["username"])){header("HTTP/1.1 403 Forbidden");if(($_COOKIE[$Xk]||$_GET[$Xk])&&!$_SESSION["token"])$j=lang(145);else{restart_session();add_invalid_login();$F=get_password();if($F!==null){if($F===false)$j=lang(146);delete_login(DRIVER,SERVER,$_GET["username"]);}unset_permanent($G);}}if(!$_COOKIE[$Xk]&&$_GET[$Xk]&&ini_bool("session.use_only_cookies"))$j=lang(147);if(!$j)$j=lang(3);Admin::get()->addError($j);print_login_page();}function
+print_login_page(){$Ti=session_get_cookie_params();cookie("neo_key",($_COOKIE["neo_key"]?:Random::strongKey()),$Ti["lifetime"]);if(!$_SESSION["token"])$_SESSION["token"]=rand(1,1e6);page_header(lang(32),null);echo"<form action='' method='post'>\n","<div>";if(print_hidden_fields($_POST,["auth"]))echo"<p class='message'>".lang(148)."\n";echo"</div>\n";Admin::get()->printLoginForm();echo"</form>\n";page_footer("auth");exit;}if(isset($_GET["username"])&&!DRIVER)print_login_page();if(isset($_GET["username"])&&!defined('AdminNeo\DRIVER_EXTENSION')){Admin::get()->addError(lang(149,implode(", ",Drivers::getExtensions(DRIVER))));unset($_SESSION["pwds"][DRIVER]);unset_permanent($G);page_header(lang(150),false);page_footer("auth");exit;}if(!isset($_GET["username"])||get_password()===null)print_login_page();validate_server_input($G);validate_credentials_input($G);check_invalid_login($G);Admin::get()->getConfig()->applyServer(SERVER);$d=connect_to_db($G);authenticate($G);issue_permanent($G);create_driver($d);if($_POST["logout"]&&$_SESSION["token"]&&!verify_token()){Admin::get()->addError(lang(151));page_header(lang(7));page_footer("db");exit;}if(!$_SESSION["token"])$_SESSION["token"]=rand(1,1e6);stop_session(true);if($Oa&&$_POST["token"])$_POST["token"]=get_token();if($_POST){if(!verify_token()){Admin::get()->addError(lang(151).' '.lang(152));$_POST=[];}}elseif($_SERVER["REQUEST_METHOD"]=="POST"){$j=lang(153,"'post_max_size'");if(isset($_GET["sql"]))$j
+.=' '.lang(154);Admin::get()->addError($j);}is_authenticated(true);if(isset($_GET["settings"])){$P=Admin::get()->getSettings();$al=array_merge(Admin::get()->getSettingsRows(1),Admin::get()->getSettingsRows(2),Admin::get()->getSettingsRows(3));if($_POST){$Ti=[];foreach($al
+as$u=>$L){if(isset($_POST[$u])){$cn=$_POST[$u]===""||(is_array($_POST[$u])&&in_array("",$_POST[$u]));$Ti[$u]=(!$cn?$_POST[$u]:null);}}$P->updateParameters($Ti);redirect(remove_from_uri());}$T=lang(140);page_header($T,[$T]);echo"<form id='settings' action='' method='post'>\n","<table class='box'>\n";foreach($al
+as$L)echo$L;echo"</table>\n","<p>","<input type='submit' value='".lang(116),"' class='button default hidden'>",input_token(),"</p>\n","</form>\n",script("initSettingsForm();");page_footer();exit;}if(isset($_GET["status"]))$_GET["variables"]=$_GET["status"];if(isset($_GET["import"]))$_GET["sql"]=$_GET["import"];if(DB==""&&isset($_GET["ns"]))redirect(remove_from_uri('ns'));if(!(DB!=""?Connection::get()->selectDatabase(DB):(isset($_GET["sql"])||isset($_GET["dump"])||isset($_GET["database"])||isset($_GET["processlist"])||isset($_GET["privileges"])||isset($_GET["user"])||isset($_GET["variables"])||$_GET["script"]=="connect"||$_GET["script"]=="kill"))){if(DB!=""||$_GET["refresh"]){restart_session();set_session("dbs",null);}if(DB!=""){Admin::get()->addError(lang(155));header("HTTP/1.1 404 Not Found");page_header(lang(31).": ".h(DB),true);}else{if($_POST["db"])queries_redirect(substr(ME,0,-1),lang(156),drop_databases($_POST["db"]));$T=h(Drivers::get(DRIVER).": ".Admin::get()->getServerName(SERVER));page_header($T,false);$Mg=['privileges'=>[lang(73),"users"],'processlist'=>[lang(157),"list"],'variables'=>[lang(158),"variable"],'status'=>[lang(159),"status"],];$Ng="";foreach($Mg
+as$u=>$X){if(support($u))$Ng
+.="<a href='".h(ME)."$u='>".icon($X[1])."$X[0]</a>";}if($Ng)echo"<p class='links top-links'>$Ng</p>\n";echo"<p>".lang(160,Drivers::get(DRIVER),"<b>".h(Connection::get()->getVersion())."</b>","<b>".DRIVER_EXTENSION."</b>")."\n","<p>".lang(161,"<b>".h(logged_user())."</b>")."\n";$g=Admin::get()->getDatabases();if($g){$Bk=support("scheme");$Ea=collations();echo"<form action='' method='post'>\n","<div class='table-footer-parent'>\n","<div class='scrollable'>\n","<table class='checkable'>\n","<thead><tr>".(support("database")?"<th>":"")."<th aria-sort='ascending'>".lang(31).(get_session("dbs")!==null?" - <a href='".h(ME)."refresh=1'>".lang(162)."</a>":"")."<td>".lang(47)."<td>".lang(163)."<td>".lang(164)." - <a href='".h(ME)."dbsize=1'>".lang(165)."</a>".script("qsl('a').onclick = partial(ajaxSetHtml, '".js_escape(ME)."script=connect');","")."</thead>\n","<tbody>\n";$g=($_GET["dbsize"]?count_tables($g):array_flip($g));foreach($g
+as$h=>$S){$nk=h(ME)."db=".urlencode($h);$r=h("Db-".$h);echo"<tr>".(support("database")?"<th class='actions'>".checkbox("db[]",$h,in_array($h,(array)$_POST["db"]),"","","",$r):""),"<th><a href='$nk' id='$r'>".h($h)."</a>";$Eb=h(db_collation($h,$Ea));echo"<td>".(support("database")?"<a href='$nk".($Bk?"&amp;ns=":"")."&amp;database=' title='".lang(70)."'>$Eb</a>":$Eb),"<td align='right'><a href='$nk&amp;schema=' id='tables-".h($h)."' title='".lang(72)."'>".($_GET["dbsize"]?$S:"?")."</a>","<td align='right' id='size-".h($h)."'>".($_GET["dbsize"]?db_size($h):"?"),"\n";}echo"</tbody>\n",script("mixin(qsl('tbody'), {onclick: tableClick, ondblclick: event => tableClick(event, true)});"),"</table>\n","</div>\n";if(support("database"))echo"<div class='table-footer'><div class='field-sets'>\n","<fieldset><legend>",lang(166)," <span id='selected'></span></legend><div class='fieldset-content'>\n",input_hidden("all"),script("qsl('input').onclick = countDbs;"),"<input type='submit' class='button' name='drop' value='",lang(167),"'>",confirm(),"\n","</div></fieldset>\n","</div></div>\n",script("initTableFooter()");echo"</div>\n",input_token(),"</form>\n",script("tableCheck();");}}echo'<p class="links"><a href="'.h(ME).'database=">'.icon("database-add").lang(76)."</a>\n";page_footer("db");exit;}if(isset($_GET["select"])&&($_POST["edit"]||$_POST["clone"])&&!$_POST["save"])$_GET["edit"]=$_GET["select"];if(isset($_GET["callf"]))$_GET["call"]=$_GET["callf"];if(isset($_GET["function"]))$_GET["procedure"]=$_GET["function"];if(isset($_GET["download"])){$a=$_GET["download"];$l=fields($a);header("Content-Type: application/octet-stream");header("Content-Disposition: attachment; filename=".friendly_url("$a-".implode("_",$_GET["where"])).".".friendly_url($_GET["field"]));$N=[idf_escape($_GET["field"])];$J=Driver::get()->select($a,$N,[where($_GET,$l)],$N);$L=($J?$J->fetchRow():[]);echo
+Connection::get()->formatValue($L[0],$l[$_GET["field"]]);exit;}elseif(isset($_GET["table"])){$a=$_GET["table"];$l=fields($a);if(!$l)Admin::get()->addError(error()?:lang(79));$R=table_status1($a,true);$A=Admin::get()->getTableName($R);$mk=[];foreach($l
+as$u=>$k)$mk+=$k["privileges"];$T=$l&&is_view($R)?$R['Engine']=='materialized view'?lang(168):lang(169):lang(9);$Ul=$A!=""?$A:h($a);page_header("$T: $Ul",[$Ul]);$Hf=null;if(isset($mk["insert"])||!support("table"))$Hf=[];Admin::get()->printTableMenu($R,$Hf);$_f=[];if(!preg_match("~sqlite|mssql|pgsql~",DIALECT)&&isset($R["Engine"]))$_f[]=lang(170).": ".h($R["Engine"]);if(isset($R["Collation"]))$_f[]=lang(47).": ".h($R["Collation"]);if($_f)echo"<p>",implode(", ",$_f),"</p>";if($l)Admin::get()->printTableStructure($l);$Ob=$R["Comment"];if($Ob!="")echo"<p class='keep-lines'>",lang(48),": ",Admin::get()->formatComment($Ob),"</p>\n";if(!is_view($R))$od='<a href="'.h(ME).'create='.urlencode($a).'">'.icon("edit").lang(36)."</a>";elseif(support("view"))$od='<a href="'.h(ME).'view='.urlencode($a).'">'.icon("edit").lang(37)."</a>";else$od="";if($od&&($_f||$l||$Ob!="")){echo"<p id='table-links' class='links'>",$od;$Al=Admin::get()->getStructureDumpFormats();if($Al){$hc=Admin::get()->getSettings()->getParameter("copyFormat");if(!isset($Al[$hc]))$hc=key($Al);echo"<span>","<a id='copy-table-structure' href='".h(ME)."dump=".urlencode($a)."&format=".urlencode($hc)."' class='jsonly'>".icon("copy").lang(171,h($Al[$hc]))."</a>";$Gk=count($Al)>1;if($Gk)echo"<a href='#format-list' class='toggle jsonly' title='".lang(172)."'>".icon_chevron_down()."</a>";echo"</span></p>\n";if($Gk){echo"<ul id='format-list' class='select-menu hidden'>";foreach($Al
+as$ve=>$A)echo"<li><a href='".h(ME)."dump=".urlencode($a)."&format=".urlencode($ve)."'>".h($A)."</a></li>";echo"</ul>",script("initToggles(gid('table-links'));");}echo
+script("initCopyTableStructure();");}else
+echo"</p>\n";}$Ui=Driver::get()->getParentTables($a);if($Ui){echo"<h2>".lang(173)."</h2>\n";Admin::get()->printRelatedTables($Ui);}if(Driver::get()->getPartitionBy()&&str_contains(isset($R["Create_options"])?$R["Create_options"]:"","partitioned")){$dj=Driver::get()->getPartitionsInfo($a);if($dj){echo"<h2 id='partitions'>".lang(50)."</h2>\n";Admin::get()->printTablePartitions($dj);if(DIALECT!="pgsql"&&$od)echo"<p class='links'>$od</p>\n";}}$Af=Driver::get()->getInheritedTables($a);if($Af){echo"<h2 id='inherited-by'>".lang(174)."</h2>\n";Admin::get()->printRelatedTables($Af);}if(support("indexes")&&Driver::get()->supportsIndex($R)){echo"<h2 id='indexes'>".lang(175)."</h2>\n";$t=indexes($a);if($t)Admin::get()->printTableIndexes($t,$R);if(Driver::get()->supportsAlterIndex($R))echo'<p class="links"><a href="'.h(ME).'indexes='.urlencode($a).'">'.icon("edit").lang(176)."</a>\n";}if(!is_view($R)){if(fk_support($R)){echo"<h2 id='foreign-keys'>".lang(91)."</h2>\n";$te=foreign_keys($a);if($te){echo"<table>\n","<thead><tr><th>".lang(177)."<td>".lang(178)."<td>".lang(94)."<td>".lang(93)."<td></thead>\n";foreach($te
+as$A=>$o)echo"<tr title='".h($A)."'>","<th><i>".implode("</i>, <i>",array_map('AdminNeo\h',$o["source"]))."</i>","<td><a href='".h($o["db"]!=""?preg_replace('~db=[^&]*~',"db=".urlencode($o["db"]),ME):($o["ns"]!=""?preg_replace('~ns=[^&]*~',"ns=".urlencode($o["ns"]),ME):ME))."table=".urlencode($o["table"])."'>".($o["db"]!=""&&$o["db"]!=DB?"<b>".h($o["db"])."</b>.":"").($o["ns"]!=""&&$o["ns"]!=$_GET["ns"]?"<b>".h($o["ns"])."</b>.":"").h($o["table"])."</a>","(<i>".implode("</i>, <i>",array_map('AdminNeo\h',$o["target"]))."</i>)","<td>".h($o["on_delete"]),"<td>".h($o["on_update"]),'<td><a href="'.h(ME.'foreign='.urlencode($a).'&name='.urlencode($A)).'">'.lang(179).'</a>',"\n";echo"</table>\n";}echo'<p class="links"><a href="'.h(ME).'foreign='.urlencode($a).'">'.icon("add").lang(180)."</a>\n";}if(support("check")){echo"<h2 id='checks'>".lang(181)."</h2>\n";$ub=Driver::get()->checkConstraints($a);if($ub){echo"<table cellspacing='0'>\n";foreach($ub
+as$u=>$X)echo"<tr title='".h($u)."'>","<td><code class='jush-".DIALECT."'>".truncate_utf8(preg_replace('~\s+~',' ',ltrim($X))),"<td><a href='".h(ME.'check='.urlencode($a).'&name='.urlencode($u))."'>".lang(179)."</a>","\n";echo"</table>\n";}echo'<p class="links"><a href="'.h(ME).'check='.urlencode($a).'">'.icon("add").lang(182)."</a>\n";}}if(support(is_view($R)?"view_trigger":"trigger")){echo"<h2 id='triggers'>".lang(183)."</h2>\n";$Gm=triggers($a);if($Gm){echo"<table>\n";foreach($Gm
+as$u=>$X)echo"<tr><td>".h($X[0])."<td>".h($X[1])."<th>".h($u)."<td><a href='".h(ME.'trigger='.urlencode($a).'&name='.urlencode($u))."'>".lang(179)."</a>\n";echo"</table>\n";}echo'<p class="links"><a href="'.h(ME).'trigger='.urlencode($a).'">'.icon("add").lang(184)."</a>\n";}}elseif(isset($_GET["schema"])){$tm=h(": ".DB.($_GET["ns"]?".$_GET[ns]":""));page_header(lang(72).$tm,[lang(72)]);$Wl=[];$Xl=[];$ce=[];$pa=($_GET["schema"]?:$_COOKIE["neo_schema-".str_replace(".","_",DB)]);preg_match_all('~([^:]+):([-0-9.]+)x([-0-9.]+)(_|$)~',$pa,$_,PREG_SET_ORDER);foreach($_
+as$z){$Wl[$z[1]]=[(float)$z[2],(float)$z[3]];$Xl[]="\n'".js_escape($z[1])."': [ $z[2], $z[3] ]";}$Jg=1.4;$zm=0;$Ya=-1;$_k=[];$Zj=[];$Bg=[];$Fa=Driver::get()->getAllFields();foreach(table_status('',true)as$Q=>$R){if(is_view($R))continue;$H=0;$_k[$Q]["fields"]=[];foreach(isset($Fa[$Q])?$Fa[$Q]:[]as$k){$H=round($H+$Jg,2);$ce[$Q][$k["field"]]=$H;$_k[$Q]["fields"][$k["field"]]=$k;}$_k[$Q]["pos"]=(isset($Wl[$Q])?$Wl[$Q]:[$zm,0]);foreach(Admin::get()->getForeignKeys($Q)as$X){if(!$X["db"]){$_g=$Ya;if((isset($Wl[$Q][1])?$Wl[$Q][1]:0)||(isset($Wl[$X["table"]][1])?$Wl[$X["table"]][1]:0))$_g=min(floatval(isset($Wl[$Q][1])?$Wl[$Q][1]:0),floatval(isset($Wl[$X["table"]][1])?$Wl[$X["table"]][1]:0))-1;else$Ya-=.1;while($Bg[(string)$_g])$_g-=.0001;$_k[$Q]["references"][$X["table"]][(string)$_g]=[$X["source"],$X["target"]];$Zj[$X["table"]][$Q][(string)$_g]=$X["target"];$Bg[(string)$_g]=true;}}$zm=max($zm,round($_k[$Q]["pos"][0]+$Jg+$H+1,2));}echo"<div id='schema' style='height: {$zm}em;'>\n";foreach($_k
+as$A=>$Q){$bf=round($Jg+count($Q["fields"])*$Jg+0.4,2);echo"<div class='table' style='top: ".$Q["pos"][0]."em; left: ".$Q["pos"][1]."em; height: {$bf}em;'>","<div class='content'>",'<h4><a href="'.h(ME).'table='.urlencode($A).'">'.h($A)."</a></h4>","<ul>";foreach($Q["fields"]as$k){$X='<span '.type_class($k["type"]).' title="'.h($k["type"].($k["length"]?"($k[length])":"").($k["null"]?" NULL":'')).'">'.h($k["field"]).'</span>';echo"<li>".($k["primary"]?"<i>$X</i>":$X)."</li>";}echo"</ul>","</div>";foreach((array)$Q["references"]as$hm=>$bk){foreach($bk
+as$_g=>$Vj){$Ag=$_g-(isset($Wl[$A][1])?$Wl[$A][1]:0);$q=0;foreach($Vj[0]as$kl){echo"\n<div class='references outgoing' title='",h($hm),"' id='refs$_g-$q' style='left: {$Ag}em; top: ",$ce[$A][$kl],"em;'>","<div style='width: ".(-$Ag)."em;'></div>","</div>";$q++;}}}foreach((array)$Zj[$A]as$hm=>$bk){foreach($bk
+as$_g=>$c){$Ag=$_g-(isset($Wl[$A][1])?$Wl[$A][1]:0);$q=0;foreach($c
+as$gm){echo"\n<div class='references incoming' title='",h($hm),"' id='refd$_g-$q' style='left: {$Ag}em; top: ".$ce[$A][$gm]."em;'>","<svg viewBox='0 0 22 22' fill='currentColor'><path d='M11,19l10,-8l-10,-8l0,16Z'/></svg>","<div style='width: ".(-$Ag)."em;'></div>","</div>";$q++;}}}echo"\n</div>\n";}foreach($_k
+as$A=>$Q){foreach((array)$Q["references"]as$hm=>$bk){if($_k[$hm]){foreach($bk
+as$_g=>$Vj){$wh=$zm;$fh=-10;foreach($Vj[0]as$u=>$kl){$tj=$Q["pos"][0]+$ce[$A][$kl];$uj=$_k[$hm]["pos"][0]+$ce[$hm][$Vj[1][$u]];$wh=round(min($wh,$tj,$uj),2);$fh=round(max($fh,$tj,$uj),2);}echo"<div class='references vertical' id='refl$_g' style='left: $_g"."em; top: $wh"."em;'>"."<div style='height: ".round($fh-$wh,2)."em;'></div></div>\n";}}}}echo"</div>\n",script("initSchema('".js_escape(DB)."', $zm, {".implode(",",$Xl)."})"),"<p class='links'>","<a href='",h(ME."schema=".urlencode($pa)),"' id='schema-link'>",lang(185),"</a>","</p>\n";}elseif(isset($_GET["dump"])){$a=$_GET["dump"];$P=Admin::get()->getSettings();$Al=Admin::get()->getStructureDumpFormats();$tc=Admin::get()->getDataDumpFormats();$ic=is_ajax()&&$a!="";if($ic){$hc=isset($_GET["format"])?$_GET["format"]:null;if(!isset($Al[$hc])){reset($Al);$hc=key($Al);}$P->updateParameter("copyFormat",$hc);$_POST=["format"=>$hc,"output"=>"text","db_style"=>"","table_style"=>"CREATE","tables"=>[$a],"triggers"=>(support("trigger")?"1":""),"data_style"=>"",];}if($_POST){$ld=isset($Al[$_POST["format"]]);$kd=isset($tc[$_POST["format"]]);if(!$ic)$P->updateParameters(["dumpFormat"=>$_POST["format"],"dumpOutput"=>$_POST["output"],]+($ld?["dumpDbStyle"=>$_POST["db_style"],"dumpTypes"=>isset($_POST["types"])?$_POST["types"]:(support("type")?"":null),"dumpRoutines"=>isset($_POST["routines"])?$_POST["routines"]:(support("routine")?"":null),"dumpEvents"=>isset($_POST["events"])?$_POST["events"]:(support("event")?"":null),"dumpTableStyle"=>$_POST["table_style"],"dumpAutoIncrement"=>isset($_POST["auto_increment"])?$_POST["auto_increment"]:"","dumpTriggers"=>isset($_POST["triggers"])?$_POST["triggers"]:(support("trigger")?"":null),]:[])+($kd?["dumpDataStyle"=>$_POST["data_style"],]:[]));$Zl=($ld?$_POST["table_style"]:"CREATE");$vc=($kd?$_POST["data_style"]:"");if(DB!="")$g=[DB];else{$g=isset($_POST["databases"])?$_POST["databases"]:[];if(is_string($g))$g=explode("\n",rtrim(str_replace("\r","",$g),"\n"));}$Ak=isset($_POST["schemas"])?$_POST["schemas"]:[];$S=array_flip(isset($_POST["tables"])?$_POST["tables"]:[])+array_flip(isset($_POST["data"])?$_POST["data"]:[]);if(count($S)==1)$of=key($S);elseif(count($Ak)==1)$of=$Ak[0];elseif(count($g)==1)$of=$g[0];else$of=Admin::get()->getServerName(SERVER,true,"server");$Qd=dump_headers($of,DB==""||$_GET["ns"]===""||count($S)>1);$Zf=preg_match('~sql~',$_POST["format"]);$uc=$Zf&&$vc&&!$Zl&&DIALECT!="sql";if($Zf){if(!$ic)echo"-- AdminNeo ".VERSION." ".Drivers::get(DRIVER)." ".Connection::get()->getVersion()." dump\n\n";if(DIALECT=="sql"){if(!$ic)echo"SET NAMES utf8;
 SET time_zone = '+00:00';
 SET foreign_key_checks = 0;
-".($_POST["data_style"]?"SET sql_mode = 'NO_AUTO_VALUE_ON_ZERO';
+".($vc?"SET sql_mode = 'NO_AUTO_VALUE_ON_ZERO';
 ":"")."
-";Connection::get()->query("SET time_zone = '+00:00'");Connection::get()->query("SET sql_mode = ''");}}$Hk=$_POST["db_style"];foreach($f
-as$g){Admin::get()->dumpDatabase($g);if(Connection::get()->selectDatabase($g)){if($yf){if($Hk)echo
-create_database_sql($g,$Hk),use_sql($g,$Hk)."\n";$ai="";if($_POST["types"]){foreach(types()as$q=>$U){$od=type_values($q);if($od)$ai
-.=($Hk!='DROP+CREATE'?"DROP TYPE IF EXISTS ".idf_escape($U).";;\n":"")."CREATE TYPE ".idf_escape($U)." AS ENUM ($od);\n\n";else$ai
-.="-- Could not export type $U\n\n";}}if($_POST["routines"]){foreach(routines()as$K){$A=$K["ROUTINE_NAME"];$_j=$K["ROUTINE_TYPE"];$cc=create_routine($_j,["name"=>$A]+routine($K["SPECIFIC_NAME"],$_j));set_utf8mb4($cc);$ai
-.=($Hk!='DROP+CREATE'?"DROP $_j IF EXISTS ".idf_escape($A).";;\n":"")."$cc;\n\n";}}if($_POST["events"]){foreach(get_rows("SHOW EVENTS",null,"-- ")as$K){$cc=remove_definer(Connection::get()->getValue("SHOW CREATE EVENT ".idf_escape($K["Name"]),3));set_utf8mb4($cc);$ai
-.=($Hk!='DROP+CREATE'?"DROP EVENT IF EXISTS ".idf_escape($K["Name"]).";;\n":"")."$cc;;\n\n";}}echo($ai&&DIALECT=='sql'?"DELIMITER ;;\n\n$ai"."DELIMITER ;\n\n":$ai);}if($_POST["table_style"]||$_POST["data_style"]){foreach(($_GET["ns"]===""?(array)$_POST["schemas"]:(DB!=""||!support("scheme")?[""]:Admin::get()->getSchemas(true)))as$Lj){if($Lj!="")set_schema($Lj);$hl=table_status('',true);$al=array_keys($hl);$Gc=false;if($mc&&$al){$mj=[];foreach($al
-as$A){if(!is_view($hl[$A])&&(DB==""||$_GET["ns"]===""||in_array($A,(array)$_POST["data"]))){foreach(foreign_keys($A)as$n)$mj[$A][]=$n["table"];}}$Qh=dump_table_order($al,$mj);if($Qh)$al=$Qh;else$Gc=function_exists('AdminNeo\foreign_key_checks_sql');}if($Gc)echo
-foreign_key_checks_sql(false)."\n";$um=[];foreach($al
-as$A){$R=$hl[$A];$Q=(DB==""||$_GET["ns"]===""||in_array($A,(array)$_POST["tables"]));$e=(DB==""||$_GET["ns"]===""||in_array($A,(array)$_POST["data"]));if($Q||$e){$_l=null;if($Bd=="tar"){$_l=new
-TmpFile();ob_start([$_l,'write'],1e5);}$dc=($Q?$_POST["table_style"]:"");Admin::get()->dumpTable($A,$dc,(is_view($R)?2:0));if(is_view($R)&&$Bd!="tar")$um[]=$A;elseif($e){$k=fields($A);Admin::get()->dumpData($A,$_POST["data_style"],"SELECT *".convert_fields($k,$k)." FROM ".table($A));if($yf&&!$dc&&$_POST["auto_increment"]&&function_exists('AdminNeo\restart_sequences_sql'))echo"\n".restart_sequences_sql($A);}if($yf&&$_POST["triggers"]&&$Q&&($Kl=trigger_sql($A)))echo"\nDELIMITER ;;\n$Kl\nDELIMITER ;\n";if($Bd=="tar"){ob_end_flush();tar_file((DB!=""?"":"$g/")."$A.csv",$_l);}elseif($yf)echo"\n";}}if($Gc)echo
-foreign_key_checks_sql(true)."\n";if($_POST["table_style"]&&function_exists('AdminNeo\foreign_keys_sql')){foreach($hl
+";Connection::get()->query("SET time_zone = '+00:00'");Connection::get()->query("SET sql_mode = ''");}}$Cl=($ld?$_POST["db_style"]:"");foreach($g
+as$h){if(Connection::get()->selectDatabase($h)){Admin::get()->dumpDatabase($h);if($Zf){if($Cl)echo
+create_database_sql($h,$Cl),use_sql($h,$Cl)."\n";$Ni="";if($_POST["types"]){foreach(types()as$r=>$U){$Fc=type_definition($r);$ci=($Fc["kind"]=='d'?"DOMAIN":"TYPE");if($Fc["definition"])$Ni
+.=($Cl!='DROP+CREATE'?"DROP $ci IF EXISTS ".idf_escape($U).";;\n":"")."CREATE $ci ".idf_escape($U)." $Fc[definition];\n\n";else$Ni
+.="-- Could not export type $U\n\n";}}if($_POST["routines"]){foreach(routines()as$L){$A=$L["ROUTINE_NAME"];$ok=$L["ROUTINE_TYPE"];$e=create_routine($ok,["name"=>$A]+routine($L["SPECIFIC_NAME"],$ok));set_utf8mb4($e);$Ni
+.=($Cl!='DROP+CREATE'?"DROP $ok IF EXISTS ".idf_escape($A).";;\n":"")."$e;\n\n";}}if($_POST["events"]){foreach(get_rows("SHOW EVENTS",null,"-- ")as$L){$e=remove_definer(Connection::get()->getValue("SHOW CREATE EVENT ".idf_escape($L["Name"]),3));set_utf8mb4($e);$Ni
+.=($Cl!='DROP+CREATE'?"DROP EVENT IF EXISTS ".idf_escape($L["Name"]).";;\n":"")."$e;;\n\n";}}echo($Ni&&DIALECT=='sql'?"DELIMITER ;;\n\n$Ni"."DELIMITER ;\n\n":$Ni);}if($Zl||$vc){foreach(($_GET["ns"]===""?(array)$_POST["schemas"]:(DB!=""||!support("scheme")?[""]:Admin::get()->getSchemas(true)))as$_k){if($_k!="")set_schema($_k);$cm=table_status('',true);$Vl=array_keys($cm);$Rc=false;if($uc&&$Vl){$ak=[];foreach($Vl
+as$A){if(!is_view($cm[$A])&&(DB==""||$_GET["ns"]===""||in_array($A,(array)$_POST["data"]))){foreach(foreign_keys($A)as$o)$ak[$A][]=$o["table"];}}$Ci=dump_table_order($Vl,$ak);if($Ci)$Vl=$Ci;else$Rc=function_exists('AdminNeo\foreign_key_checks_sql');}if($Rc)echo
+foreign_key_checks_sql(false)."\n";$un=[];foreach($Vl
+as$A){$R=$cm[$A];$Q=(DB==""||$_GET["ns"]===""||in_array($A,(array)$_POST["tables"]));$f=(DB==""||$_GET["ns"]===""||in_array($A,(array)$_POST["data"]));if($Q||$f){$wm=null;if($Qd=="tar"){$wm=new
+TmpFile();ob_start([$wm,'write'],1e5);}$kc=($Q||!$ld?$Zl:"");Admin::get()->dumpTable($A,$kc,(is_view($R)?2:0));if(is_view($R)&&$Qd!="tar")$un[]=$A;elseif($f){$l=fields($A);Admin::get()->dumpData($A,$vc,"SELECT *".convert_fields($l,$l)." FROM ".table($A));if($Zf&&!$kc&&$_POST["auto_increment"]&&function_exists('AdminNeo\restart_sequences_sql'))echo"\n".restart_sequences_sql($A);}if($Zf&&$_POST["triggers"]&&$Q&&($Gm=trigger_sql($A)))echo"\nDELIMITER ;;\n$Gm\nDELIMITER ;\n";if($Qd=="tar"){ob_end_flush();tar_file((DB!=""?"":"$h/")."$A.csv",$wm);}elseif($Zf)echo"\n";}}if($Rc)echo
+foreign_key_checks_sql(true)."\n";if($Zf&&$Zl&&function_exists('AdminNeo\foreign_keys_sql')){foreach($cm
 as$A=>$R){$Q=(DB==""||$_GET["ns"]===""||in_array($A,(array)$_POST["tables"]));if($Q&&!is_view($R))echo
-foreign_keys_sql($A);}}foreach($um
-as$sm)Admin::get()->dumpTable($sm,$_POST["table_style"],1);if($Bd=="tar")echo
-pack("x512");}}}}if($yf)echo"-- ".gmdate("Y-m-d H:i:s e")."\n";exit;}$A=DB!=""?h(DB):h(Admin::get()->getServerName(SERVER));page_header(lang(74).": $A",($_GET["export"]!=""?["table"=>$_GET["export"]]:[lang(74)]));echo"<form action='' method='post'>\n","<table class='box'>\n";$qc=['','USE','DROP+CREATE','CREATE'];$el=['','DROP+CREATE','CREATE'];$nc=['','TRUNCATE+INSERT','INSERT'];if(DIALECT=="sql")$nc[]='INSERT+UPDATE';echo"<tr><th>",lang(177),"</th><td>",html_radios("format",Admin::get()->getDumpFormats(),$O->getParameter("dumpFormat","sql")),"</td></tr>\n";if(DIALECT!="sqlite"){echo"<tr><th id='label-db'>",lang(30),"</th>","<td>",html_select('db_style',$qc,$O->getParameter("dumpDbStyle",DB==""?"CREATE":""),"","label-db"),"<span class='labels'>";if(support("routine"))echo
-checkbox("routines",1,$O->getParameter("dumpRoutines",$_GET["dump"]==""?"1":""),lang(178));if(support("event"))echo
-checkbox("events",1,$O->getParameter("dumpEvents",$_GET["dump"]==""?"1":""),lang(179));echo"</span></td></tr>";}echo"<tr><th id='label-tables'>",lang(156),"</th><td>",html_select('table_style',$el,$O->getParameter("dumpTableStyle","DROP+CREATE"),"","label-tables")," <span class='labels'>",checkbox("auto_increment",1,$O->getParameter("dumpAutoIncrement"),lang(47));if(support("trigger"))echo
-checkbox("triggers",1,$O->getParameter("dumpTriggers","1"),lang(174));echo"</span></td></tr>","<tr><th id='label-data'>",lang(180),"</th><td>",html_select("data_style",$nc,$O->getParameter("dumpDataStyle","INSERT"),"","label-data"),"</td></tr>","<tr><th>",lang(181),"</th><td>",html_radios("output",Admin::get()->getDumpOutputs(),$O->getParameter("dumpOutput","file")),"</td></tr>\n","</table>\n","<p>","<input type='submit' class='button default' value='",lang(74),"'>",input_token(),"</p>\n","<table>\n",script("qsl('table').onclick = dumpClick;");$Li=[];if(DB!=""&&$_GET["ns"]===""){echo"<thead><tr><th>","<label class='block'><input type='checkbox' id='check-schemas' checked class='jsonly'>".lang(182)."</label>".script("gid('check-schemas').onclick = partial(formCheck, /^schemas\\[/);",""),"</thead>\n";foreach(Admin::get()->getSchemas()as$Lj)echo"<tr><td>".checkbox("schemas[]",$Lj,true,$Lj,"","block")."\n";}elseif(DB!=""){$tb=($a!=""?"":" checked");echo"<thead><tr>","<th><label class='block'><input type='checkbox' id='check-tables'$tb class='jsonly'>".lang(8)."</label>".script("gid('check-tables').onclick = partial(formCheck, /^tables\\[/);",""),"<th class='right'><label class='block'>".lang(180)."<input type='checkbox' id='check-data'$tb class='jsonly'></label>".script("gid('check-data').onclick = partial(formCheck, /^data\\[/);",""),"</thead>\n";$um="";$gl=tables_list();foreach($gl
-as$A=>$U){$Ki=preg_replace('~_.*~','',$A);$tb=($a==""||$a==(substr($a,-1)=="%"?"$Ki%":$A));$Oi="<tr><td>".checkbox("tables[]",$A,$tb,$A,"","block");if($U!==null&&!preg_match('~table~i',$U))$um
-.="$Oi\n";else
-echo"$Oi<td class='right'><label class='block'><span id='Rows-".h($A)."'></span>".checkbox("data[]",$A,$tb)."</label>\n";$Li[$Ki]++;}echo$um;if($gl)echo
-script("ajaxSetHtml('".js_escape(ME)."script=db');");}else{$f=Admin::get()->getDatabases();echo"<thead><tr><th>","<label class='block'>".($f?"<input type='checkbox' id='check-databases'".($a==""?" checked":"")." class='jsonly'>".script("gid('check-databases').onclick = partial(formCheck, /^databases\\[/);",""):"").lang(30)."</label>","</thead>\n";if($f){foreach($f
-as$g){if(!information_schema($g)){$Ki=preg_replace('~_.*~','',$g);echo"<tr><td>".checkbox("databases[]",$g,$a==""||$a=="$Ki%",$g,"","block")."\n";$Li[$Ki]++;}}}else
-echo"<tr><td><textarea name='databases' rows='10' cols='20'></textarea>";}echo"</table>\n","</form>\n";$jg=[];foreach($Li
-as$t=>$X){if($t!=""&&$X>1)$jg[]="<a href='".h(ME)."dump=".urlencode("$t%")."'>".icon("check").h($t)."*</a>";}if($jg)echo"<p class='links'>",implode("",$jg),"</p>\n";}elseif(isset($_GET["privileges"])){$yl=DB!=""?h(": ".DB):"";page_header(lang(72).$yl,[lang(72)]);echo'<p class="links top-links"><a href="',h(ME),'user=">',icon("user-add"),lang(183),"</a></p>\n";$I=Connection::get()->query("SELECT User, Host FROM mysql.".(DB==""?"user":"db WHERE ".q(DB)." LIKE Db")." ORDER BY Host, User");$ue=$I;if(!$I)$I=Connection::get()->query("SELECT SUBSTRING_INDEX(CURRENT_USER, '@', 1) AS User, SUBSTRING_INDEX(CURRENT_USER, '@', -1) AS Host");echo"<form action=''>\n";hidden_fields_get();echo
-input_hidden("db",DB);if(!$ue)echo
-input_hidden("grant");echo"\n","<div class='scrollable'>\n","<table class='checkable'>\n","<thead><tr><th>".lang(28)."<th>".lang(5)."<th></thead>\n";while($K=$I->fetchAssoc())echo'<tr><td>'.h($K["User"])."<td>".h($K["Host"]).'<td><a href="'.h(ME.'user='.urlencode($K["User"]).'&host='.urlencode($K["Host"])).'">'.lang(38)."</a>\n";if(!$ue||DB!="")echo"<tr><td><input class='input' name='user' autocapitalize='off'><td><input class='input' name='host' value='localhost' autocapitalize='off'><td><input type='submit' class='button' value='".lang(38)."'>\n";echo"</table>\n","</div>\n","</form>\n";}elseif(isset($_GET["sql"])){$O=Admin::get()->getSettings();if($_POST["export"]){$O->updateParameters(["exportFormat"=>$_POST["format"],"exportOutput"=>$_POST["output"],]);dump_headers("sql");Admin::get()->dumpTable("","");Admin::get()->dumpData("","table",$_POST["query"]);exit;}restart_session();$Me=&get_session("queries");$Le=&$Me[DB];if($_POST["clear"]){$Le=[];redirect(remove_from_uri("history"));}stop_session();$T=isset($_GET["import"])?lang(73):lang(40);page_header($T,[$T]);$gg="--".(DIALECT=="sql"?" ":"");if($_POST){$le=false;if(!isset($_GET["import"]))$H=$_POST["query"];elseif($_POST["webfile"]){$Ye=Admin::get()->getImportFilePath();if($Ye){if(file_exists($Ye))$le=fopen($Ye,"rb");elseif(file_exists("$Ye.gz"))$le=fopen("compress.zlib://$Ye.gz","rb");}$H=$le?fread($le,1e6):false;}else$H=get_file("sql_file",true,";");if(is_string($H)){if(($Eg=ini_bytes("memory_limit"))!="-1")ini_set("memory_limit",max($Eg,strval(2*strlen($H)+memory_get_usage()+8e6)));if($H!=""&&strlen($H)<1e6){$Wi=$H.(preg_match("~;[ \t\r\n]*\$~",$H)?"":";");if(!$Le||first(end($Le))!=$Wi){restart_session();$Le[]=[$Wi,time()];set_session("queries",$Me);stop_session();}}$wk="(?:\\s|/\\*[\s\S]*?\\*/|(?:#|$gg)[^\n]*\n?|--\r?\n)";$zc=";";$_c=1;$sh=0;$hd=true;$Ub=connect();if($Ub&&DB!=""){$Ub->selectDatabase(DB);if($_GET["ns"]!="")set_schema($_GET["ns"],$Ub);}$Jb=0;$qd=[];$ii='[\'"'.(DIALECT=="sql"?'`#':(DIALECT=="sqlite"?'`[':(DIALECT=="mssql"?'[':''))).']|/\*|'.$gg.'|$'.(DIALECT=="pgsql"?'|\$([a-zA-Z]\w*)?\$':'');$Dl=microtime(true);$Yc=Admin::get()->getDumpFormats();unset($Yc["sql"]);while($H!=""){if(!$sh&&preg_match("~^$wk*+DELIMITER\\s+(\\S+)~i",$H,$y)){$zc=preg_quote($y[1]);$_c=strlen($y[1]);$he=Admin::get()->formatSqlCommandQuery(trim($y[0]));if($he!="")echo"<pre><code class='jush-".DIALECT."'>$he</code></pre>\n";$H=substr($H,strlen($y[0]));}elseif(!$sh&&DIALECT=="pgsql"&&preg_match("~^($wk*+COPY\\s+)[^;]+\\s+FROM\\s+stdin;~i",$H,$y)){$zc="\n\\\\\\.\r?\n";$_c=3;$sh=strlen($y[0]);}else{preg_match("($zc\\s*|$ii)",$H,$y,PREG_OFFSET_CAPTURE,$sh);list($je,$G)=$y[0];if(!$je&&$le&&!feof($le))$H
-.=fread($le,1e5);else{if(!$je&&rtrim($H)=="")break;$sh=$G+strlen($je);if($je&&!preg_match("(^$zc)",$je)){$ib=Driver::get()->hasCStyleEscapes()||(DIALECT=="pgsql"&&($G>0&&strtolower($H[$G-1])=="e"));$vi='(';if($je=='/*')$vi
-.='\*/';elseif($je=='[')$vi
-.=']';elseif(preg_match("~^$gg|^#~",$je))$vi
-.="\n";else$vi
-.=preg_quote($je).($ib?"|\\\\.":"");$vi
-.='|$)s';while(preg_match($vi,$H,$y,PREG_OFFSET_CAPTURE,$sh)){$Dj=$y[0][0];if(!$Dj&&$le&&!feof($le))$H
-.=fread($le,1e5);else{$sh=$y[0][1]+strlen($Dj);if(!isset($Dj[0])||$Dj[0]!="\\")break;}}}else{$hd=false;$Wi=substr($H,0,$G+$_c);$Jb++;$Oi="<pre id='sql-$Jb'><code class='jush-".DIALECT."'>".Admin::get()->formatSqlCommandQuery(trim($Wi))."</code></pre>\n";if(DIALECT=="sqlite"&&preg_match("~^$wk*+(ATTACH|VACUUM\\b.*\\bINTO)\\b~is",$Wi,$y)!==0){echo$Oi,"<p class='error'>".lang(184,preg_match('~ATTACH~i',$y[1])?'ATTACH':'VACUUM INTO')."\n";$qd[]=" <a href='#sql-$Jb'>$Jb</a>";if($_POST["error_stops"])break;}else{if(!$_POST["only_errors"]){echo$Oi;ob_flush();flush();}$Ak=microtime(true);if(Connection::get()->multiQuery($Wi)&&is_object($Ub)&&preg_match("~^$wk*+USE\\b~i",$Wi))$Ub->query($Wi);do{$I=Connection::get()->storeResult();if(Connection::get()->getError()){echo($_POST["only_errors"]?$Oi:""),"<p class='error'>",lang(185),(!empty(Connection::get()->getErrno())?" (".Connection::get()->getErrno().")":""),": ",error()."</p>\n";$qd[]=" <a href='#sql-$Jb'>$Jb</a>";if($_POST["error_stops"])break
-2;}else{$vl=" <span class='time'>(".format_time($Ak).")</span>";$cd=(strlen($Wi)<1000?" <a href='".h(ME)."sql=".urlencode(trim($Wi))."'>".icon("edit").lang(38)."</a>":"");$aj=Connection::get()->getQueryInfo();$za=Connection::get()->getAffectedRows();$_m=($_POST["only_errors"]?null:Driver::get()->warnings());$Bm="warnings-$Jb";$Cm=$_m?"<a href='#$Bm' class='toggle'>".lang(39).icon_chevron_down()."</a>":null;$yd=$Th=null;$zd="explain-$Jb";$_d=false;$Ad="export-$Jb";$v=0;if(is_object($I)){if(!$_POST["only_errors"])echo"<div class='table-result'>\n";$v=(int)$_POST["limit"];$Th=print_select_result($I,$Ub,[],$v);if(!$_POST["only_errors"]){echo"<p class='links'>";$ph=$I->getRowsCount();echo($ph?($v&&$ph>$v?lang(186,$v):"").lang(187,$ph):""),$vl,$cd,$Cm;if($Ub&&preg_match("~^($wk|\\()*+SELECT\\b~i",$Wi)&&($yd=explain($Ub,$Wi)))echo"<a href='#$zd' class='toggle'>Explain".icon_chevron_down()."</a>";$_d=true;echo"<a href='#$Ad' class='toggle'>".lang(74).icon_chevron_down()."</a>","</p>\n";}}else{if(preg_match("~^$wk*+(CREATE|DROP|ALTER)$wk++(DATABASE|SCHEMA)\\b~i",$Wi)){restart_session();set_session("dbs",null);stop_session();}if(!$_POST["only_errors"]){echo"<p class='message' title='".h($aj)."'>",lang(188,$za),"$vl $cd";if($Cm)echo", $Cm";echo"</p>\n";}}if(!$_POST["only_errors"])echo
-script("initToggles(qsl('p'));");if($_m)echo"<div id='$Bm' class='hidden'>\n$_m</div>\n";if($yd){echo"<div id='$zd' class='hidden explain'>\n";print_select_result($yd,$Ub,$Th);echo"</div>\n";}if($_d){echo"<form id='$Ad' action='' method='post' class='hidden'><p>\n",html_select("format",$Yc,$O->getParameter("exportFormat")),html_select("output",Admin::get()->getDumpOutputs(),$O->getParameter("exportOutput"))." ",input_hidden("query",$Wi),input_token()," <input type='submit' class='button' name='export' value='".lang(74)."'>";if(!$v)echo
-script("qsl('input').onclick = partial(sqlExport, '".js_escape(ME)."set=export-settings');","");echo"</p></form>\n";}if(is_object($I)&&!$_POST["only_errors"])echo"</div>\n";}$Ak=microtime(true);}while(Connection::get()->nextResult());}$H=substr($H,$sh);$sh=0;}}}}if($hd)echo"<p class='message'>".lang(189)."\n";elseif($_POST["only_errors"]){$vh=$Jb-count($qd);echo"<p class='".($vh?"message":"error")."'>".lang(190,$Jb-count($qd))," <span class='time'>(".format_time($Dl).")</span>\n";}elseif($qd&&$Jb>1)echo"<p class='error'>".lang(185).": ".implode("",$qd)."\n";}else
-echo"<p class='error'>".upload_error($H)."\n";}echo"<form action='' method='post' enctype='multipart/form-data' id='form'>\n";if(!isset($_GET["import"])){$Wi=$_GET["sql"];if($_POST)$Wi=$_POST["query"];elseif($_GET["history"]=="all")$Wi=$Le;elseif($_GET["history"]!="")$Wi=$Le[$_GET["history"]][0];echo"<p>";textarea("query",$Wi,20);echo
-script(($_POST?"":"qs('textarea').focus();\n")."gid('form').onsubmit = partial(sqlSubmit, gid('form'), '".js_escape(remove_from_uri("sql|limit|error_stops|only_errors|history"))."');"),"</p>","<p><input type='submit' class='button default' value='".lang(191)."' title='Ctrl+Enter'>",lang(192).": <input type='number' name='limit' class='input size' value='".h($_POST?$_POST["limit"]:$_GET["limit"])."'>\n";}else{echo"<div class='field-sets'>\n","<fieldset><legend>".lang(193)."</legend><div class='fieldset-content'>";$Be=(extension_loaded("zlib")?"[.gz]":"");if(ini_bool("file_uploads"))echo"SQL$Be (&lt; ".ini_get("upload_max_filesize")."B): <input type='file' name='sql_file[]' multiple>","<input type='submit' class='button default' value='".lang(191)."'>",file_upload_form_script("form","sql_file[]");else
+foreign_keys_sql($A);}}foreach($un
+as$sn)Admin::get()->dumpTable($sn,$Zl,1);if($Qd=="tar")echo
+pack("x512");}}}}if($Zf&&!$ic)echo"-- ".gmdate("Y-m-d H:i:s e")."\n";exit;}$A=DB!=""?h(DB):h(Admin::get()->getServerName(SERVER));page_header(lang(75).": $A",($_GET["export"]!=""?["table"=>$_GET["export"]]:[lang(75)]));echo"<form id='dump-form' action='' method='post'>\n","<table class='box'>\n";$zc=['','USE','DROP+CREATE','CREATE'];$Zl=['','DROP+CREATE','CREATE'];$vc=['','TRUNCATE+INSERT','INSERT'];if(DIALECT=="sql")$vc[]='INSERT+UPDATE';echo"<tr><th>",lang(172),"</th><td>",html_radios("format",$Al+$tc,$P->getParameter("dumpFormat","sql")),"</td></tr>\n";if(DIALECT!="sqlite"){echo"<tr><th id='label-db'>",lang(31),"</th>","<td>",html_select('db_style',$zc,$P->getParameter("dumpDbStyle",DB==""?"CREATE":""),"","label-db"),"<span class='labels'>";if(support("routine"))echo
+checkbox("routines",1,$P->getParameter("dumpRoutines",$_GET["dump"]==""?"1":""),lang(186));if(support("event"))echo
+checkbox("events",1,$P->getParameter("dumpEvents",$_GET["dump"]==""?"1":""),lang(187));echo"</span></td></tr>";}echo"<tr><th id='label-tables'>",lang(163),"</th><td>",html_select('table_style',$Zl,$P->getParameter("dumpTableStyle","DROP+CREATE"),"","label-tables")," <span class='labels'>",checkbox("auto_increment",1,$P->getParameter("dumpAutoIncrement"),lang(49));if(support("trigger"))echo
+checkbox("triggers",1,$P->getParameter("dumpTriggers","1"),lang(183));echo"</span></td></tr>","<tr><th id='label-data'>",lang(188),"</th><td>",html_select("data_style",$vc,$P->getParameter("dumpDataStyle","INSERT"),"","label-data"),"</td></tr>","<tr><th>",lang(189),"</th><td>",html_radios("output",Admin::get()->getDumpOutputs(),$P->getParameter("dumpOutput","file")),"</td></tr>\n","</table>\n",script("initDumpFormats(".json_encode(array_keys($Al)).", ".json_encode(array_keys($tc)).");"),"<p>","<input type='submit' class='button default' value='",lang(75),"'>",input_token(),"</p>\n","<table>\n",script("qsl('table').onclick = dumpClick;");$zj=[];if(DB!=""&&$_GET["ns"]===""){echo"<thead><tr><th>","<label class='block'><input type='checkbox' id='check-schemas' checked class='jsonly' title='".lang(190)."'>".lang(191)."</label>".script("gid('check-schemas').onclick = partial(formCheck, /^schemas\\[/);",""),"</thead>\n";foreach(Admin::get()->getSchemas()as$_k){if(!information_schema(DB,$_k))echo"<tr><td>".checkbox("schemas[]",$_k,true,$_k,"","block")."\n";}}elseif(DB!=""){$wb=($a!=""?"":" checked");echo"<thead><tr>","<th><label class='block'><input type='checkbox' id='check-tables'$wb class='jsonly' title='".lang(190)."'>".lang(9)."</label>".script("gid('check-tables').onclick = partial(formCheck, /^tables\\[/);",""),"<th class='right'><label class='block'>".lang(188)."<input type='checkbox' id='check-data'$wb class='jsonly' title='".lang(190)."'></label>".script("gid('check-data').onclick = partial(formCheck, /^data\\[/);",""),"</thead>\n";$un="";$bm=tables_list();foreach($bm
+as$A=>$U){$yj=preg_replace('~_.*~','',$A);$wb=($a==""||$a==(substr($a,-1)=="%"?"$yj%":$A));$Bj="<tr><td>".checkbox("tables[]",$A,$wb,$A,"","block");if($U!==null&&!preg_match('~table~i',$U))$un
+.="$Bj\n";else
+echo"$Bj<td class='right'><label class='block'><span id='Rows-".h($A)."'></span>".checkbox("data[]",$A,$wb)."</label>\n";$zj[$yj]++;}echo$un;if($bm)echo
+script("ajaxSetHtml('".js_escape(ME)."script=db');");}else{$g=Admin::get()->getDatabases();echo"<thead><tr><th>","<label class='block'>".($g?"<input type='checkbox' id='check-databases'".($a==""?" checked":"")." class='jsonly' title='".lang(190)."'>".script("gid('check-databases').onclick = partial(formCheck, /^databases\\[/);",""):"").lang(31)."</label>","</thead>\n";if($g){foreach($g
+as$h){if(!information_schema($h)){$yj=preg_replace('~_.*~','',$h);echo"<tr><td>".checkbox("databases[]",$h,$a==""||$a=="$yj%",$h,"","block")."\n";$zj[$yj]++;}}}else
+echo"<tr><td><textarea name='databases' rows='10' cols='20'></textarea>";}echo"</table>\n","</form>\n";$Mg=[];foreach($zj
+as$u=>$X){if($u!=""&&$X>1)$Mg[]="<a href='".h(ME)."dump=".urlencode("$u%")."'>".icon("check").h($u)."*</a>";}if($Mg)echo"<p class='links'>",implode("",$Mg),"</p>\n";}elseif(isset($_GET["privileges"])){$tm=DB!=""?h(": ".DB):"";page_header(lang(73).$tm,[lang(73)]);echo'<p class="links top-links"><a href="',h(ME),'user=">',icon("user-add"),lang(192),"</a></p>\n";$J=Connection::get()->query("SELECT User, Host FROM mysql.".(DB==""?"user":"db WHERE ".q(DB)." LIKE Db")." ORDER BY Host, User");$Ke=$J;if(!$J)$J=Connection::get()->query("SELECT SUBSTRING_INDEX(CURRENT_USER, '@', 1) AS User, SUBSTRING_INDEX(CURRENT_USER, '@', -1) AS Host");echo"<form action=''>\n";hidden_fields_get();echo
+input_hidden("db",DB);if(!$Ke)echo
+input_hidden("grant");echo"\n","<div class='scrollable'>\n","<table class='checkable'>\n","<thead><tr><th>".lang(6)."<th>".lang(5)."<th></thead>\n";while($L=$J->fetchAssoc())echo'<tr><td>'.h($L["User"])."<td>".h($L["Host"]).'<td><a href="'.h(ME.'user='.urlencode($L["User"]).'&host='.urlencode($L["Host"])).'">'.lang(39)."</a>\n";if(!$Ke||DB!="")echo"<tr><td><input class='input' name='user' autocapitalize='off'>"."<td><input class='input' name='host' value='localhost' autocapitalize='off'>"."<td><input type='submit' class='button' value='".lang(39)."'>\n";echo"</table>\n","</div>\n","</form>\n";}elseif(isset($_GET["sql"])){function
+get_unsupported_query($I,$ml){if(DIALECT!="sqlite"||preg_match("~^(?:$ml|;)*+(ATTACH|VACUUM\\b.*\\bINTO)\\b~is",$I,$z)===0)return
+null;return
+preg_match('~ATTACH~i',isset($z[1])?$z[1]:"")?'ATTACH':'VACUUM INTO';}$P=Admin::get()->getSettings();$Ig=Driver::get()->lineComment();$ml="(?:\\s|\xEF\xBB\xBF|/\\*[\s\S]*?\\*/|(?:$Ig)[^\n]*\n?|--\r?\n)";if($_POST["export"]&&!get_unsupported_query($_POST["query"],$ml)){$P->updateParameters(["exportFormat"=>$_POST["format"],"exportOutput"=>$_POST["output"],]);dump_headers("sql");Admin::get()->dumpTable("","");Admin::get()->dumpData("","table",$_POST["query"]);exit;}restart_session();$gf=&get_session("queries");$ff=&$gf[DB];if($_POST["clear"]){$ff=[];redirect(remove_from_uri("history"));}stop_session();$T=isset($_GET["import"])?lang(74):lang(41);page_header($T,[$T]);if($_POST){$Ae=false;if(!isset($_GET["import"]))$I=$_POST["query"];elseif($_POST["webfile"]){$sf=Admin::get()->getImportFilePath();if($sf){if(file_exists($sf))$Ae=fopen($sf,"rb");elseif(file_exists("$sf.gz"))$Ae=fopen("compress.zlib://$sf.gz","rb");}$I=$Ae?fread($Ae,1e6):false;}else$I=get_file("sql_file",true,";");if(is_string($I)){if(($lh=ini_bytes("memory_limit"))!="-1")ini_set("memory_limit",max($lh,strval(2*strlen($I)+memory_get_usage()+8e6)));if($I!=""&&strlen($I)<1e6){$Jj=$I.(preg_match("~;[ \t\r\n]*\$~",$I)?"":";");if(!$ff||first(end($ff))!=$Jj){restart_session();$ff[]=[$Jj,time()];set_session("queries",$gf);stop_session();}}$Hc=";";$Ic=1;$di=0;$ud=true;$gc=false;$Yb=connect();if($Yb&&DB!=""){$Yb->selectDatabase(DB);if($_GET["ns"]!="")set_schema($_GET["ns"],$Yb);}$Nb=0;$Dd=[];$Vi='[\'"'.(DIALECT=="sql"?'`':(DIALECT=="sqlite"?'`[':(DIALECT=="mssql"?'[':''))).']|/\*|'.$Ig.'|$'.(DIALECT=="pgsql"?'|\$([a-zA-Z]\w*)?\$':'');$_m=microtime(true);$tc=Admin::get()->getDataDumpFormats();unset($tc["sql"]);while($I!=""){if(!$di&&preg_match("~^$ml*+DELIMITER\\s+(\\S+)~i",$I,$z)){$Hc=preg_quote($z[1]);$Ic=strlen($z[1]);$xe=Admin::get()->formatSqlCommandQuery(trim($z[0]));if($xe!="")echo"<pre><code class='jush-".DIALECT."'>$xe</code></pre>\n";$I=substr($I,strlen($z[0]));}elseif(!$di&&DIALECT=="pgsql"&&preg_match("~^($ml*+COPY\\s+)[^;]+\\s+FROM\\s+stdin;~i",$I,$z)){$Hc="\n\\\\\\.\r?\n";$Ic=3;$gc=true;$di=strlen($z[0]);}else{preg_match("($Hc\\s*|$Vi)",$I,$z,PREG_OFFSET_CAPTURE,$di);list($ze,$H)=$z[0];if(!$ze&&$Ae&&!feof($Ae))$I
+.=fread($Ae,1e5);else{if(!$ze&&rtrim($I)=="")break;$di=$H+strlen($ze);if($ze&&!preg_match("(^$Hc)",$ze)){$kb=Driver::get()->hasCStyleEscapes()||(DIALECT=="pgsql"&&($H>0&&strtolower($I[$H-1])=="e"));$ij='(';if($ze=='/*')$ij
+.='\*/';elseif($ze=='[')$ij
+.=']';elseif(preg_match("~^(?:$Ig)~",$ze))$ij
+.="\n";else$ij
+.=preg_quote($ze).($kb?"|\\\\.":"");$ij
+.='|$)s';while(preg_match($ij,$I,$z,PREG_OFFSET_CAPTURE,$di)){$sk=$z[0][0];if(!$sk&&$Ae&&!feof($Ae))$I
+.=fread($Ae,1e5);else{$di=$z[0][1]+strlen($sk);if(!isset($sk[0])||$sk[0]!="\\")break;}}}elseif(DIALECT=="sqlite"&&preg_match("~^(?:$ml|;)*+\$~",substr($I,0,$H+$Ic))){$I=substr($I,$di);$di=0;}else{$ud=false;$Jj=substr($I,0,$H+$Ic);$Nb++;$Bj="<pre id='sql-$Nb'><code class='jush-".DIALECT."'>".Admin::get()->formatSqlCommandQuery(trim($Jj))."</code></pre>\n";if($Wm=get_unsupported_query($Jj,$ml)){echo$Bj,"<p class='error'>".lang(193,$Wm)."\n";$Dd[]=" <a href='#sql-$Nb'>$Nb</a>";if($_POST["error_stops"])break;}else{if(!$_POST["only_errors"]){echo$Bj;ob_flush();flush();}$tl=microtime(true);if(Connection::get()->multiQuery($Jj)&&is_object($Yb)&&preg_match("~^$ml*+USE\\b~i",$Jj))$Yb->query($Jj);do{$J=Connection::get()->storeResult();if(Connection::get()->getError()){echo($_POST["only_errors"]?$Bj:""),"<p class='error'>",lang(194),(!empty(Connection::get()->getErrno())?" (".Connection::get()->getErrno().")":""),": ",error()."</p>\n";$Dd[]=" <a href='#sql-$Nb'>$Nb</a>";if($_POST["error_stops"])break
+2;}else{$qm=" <span class='time'>(".format_time($tl).")</span>";$pd=(strlen($Jj)<1000?" <a href='".h(ME)."sql=".urlencode(trim($Jj))."'>".icon("edit").lang(39)."</a>":"");$Nj=Connection::get()->getQueryInfo();$za=Connection::get()->getAffectedRows();$Bh=Connection::get()->hasMoreResults();$_n=($_POST["only_errors"]||$Bh?null:Driver::get()->warnings());$Bn=($Bh?Connection::get()->getWarningsCount():0);$Cn="warnings-$Nb";if($_n)$Dn="<a href='#$Cn' class='toggle'>".lang(40).icon_chevron_down()."</a>";elseif($Bn)$Dn="<span>".lang(40).": $Bn</span>";else$Dn=null;$Ld=$Fi=null;$Md="explain-$Nb";$Nd=false;$Od="export-$Nb";$w=0;if(is_object($J)){if(!$_POST["only_errors"])echo"<div class='table-result'>\n";$w=(int)$_POST["limit"];$Fi=print_select_result($J,$Yb,[],$w);if(!$_POST["only_errors"]){echo"<p class='links'>";$Zh=$J->getRowsCount();echo($Zh?($w&&$Zh>$w?lang(195,$w):"").lang(196,$Zh):""),$qm,$pd,$Dn;if($Yb&&preg_match("~^($ml|\\()*+SELECT\\b~i",$Jj)&&($Ld=explain($Yb,$Jj)))echo"<a href='#$Md' class='toggle'>Explain".icon_chevron_down()."</a>";$Nd=true;echo"<a href='#$Od' class='toggle'>".lang(75).icon_chevron_down()."</a>","</p>\n";}}else{if(preg_match("~^$ml*+(CREATE|DROP|ALTER)$ml++(DATABASE|SCHEMA)\\b~i",$Jj)){restart_session();set_session("dbs",null);stop_session();}if(!$_POST["only_errors"]){echo"<p class='message' title='".h($Nj)."'>",lang(197,$za),"$qm $pd";if($Dn)echo", $Dn";echo"</p>\n";}}if(!$_POST["only_errors"])echo
+script("initToggles(qsl('p'));");if($_n)echo"<div id='$Cn' class='hidden'>\n$_n</div>\n";if($Ld){echo"<div id='$Md' class='hidden explain'>\n";print_select_result($Ld,$Yb,$Fi);echo"</div>\n";}if($Nd){echo"<form id='$Od' action='' method='post' class='hidden'><p>\n",html_select("format",$tc,$P->getParameter("exportFormat")),html_select("output",Admin::get()->getDumpOutputs(),$P->getParameter("exportOutput"))." ",input_hidden("query",$Jj),input_token()," <input type='submit' class='button' name='export' value='".lang(75)."'>";if(!$w)echo
+script("qsl('input').onclick = function (event) { return sqlExport.call(this, event, '".js_escape(ME)."set=export-settings'); };","");echo"</p></form>\n";}if(is_object($J)&&!$_POST["only_errors"])echo"</div>\n";}$tl=microtime(true);}while(Connection::get()->nextResult());}$I=substr($I,$di);$di=0;if($gc){$Hc=";";$Ic=1;$gc=false;}}}}}if($ud)echo"<p class='message'>".lang(198)."\n";else{$vf=Connection::get()->inTransaction();Driver::get()->rollback();if($vf)echo"<pre><code class='jush-".DIALECT."'>ROLLBACK -- AdminNeo</code></pre>\n";if($_POST["only_errors"]){$gi=$Nb-count($Dd);echo"<p class='".($gi?"message":"error")."'>".lang(199,$Nb-count($Dd))," <span class='time'>(".format_time($_m).")</span>\n";}elseif($Dd&&$Nb>1)echo"<p class='error'>".lang(194).": ".implode("",$Dd)."\n";}}else
+echo"<p class='error'>".upload_error($I)."\n";}echo"<form action='' method='post' enctype='multipart/form-data' id='form'>\n";if(!isset($_GET["import"])){$Jj=$_GET["sql"];if($_POST)$Jj=$_POST["query"];elseif($_GET["history"]=="all")$Jj=$ff;elseif($_GET["history"]!="")$Jj=$ff[$_GET["history"]][0];echo"<p>";textarea("query",$Jj,20);echo
+script(($_POST?"":"qs('textarea').focus();\n")."gid('form').onsubmit = partial(sqlSubmit, gid('form'), '".js_escape(remove_from_uri("sql|limit|error_stops|only_errors|history"))."');"),"</p>","<p><input type='submit' class='button default' value='".lang(200)."' title='Ctrl+Enter'>",lang(201).": <input type='number' name='limit' class='input size' value='".h($_POST?$_POST["limit"]:$_GET["limit"])."'>\n";}else{echo"<div class='field-sets'>\n","<fieldset><legend>".lang(202)."</legend><div class='fieldset-content'>";$Se=(extension_loaded("zlib")?"[.gz]":"");if(ini_bool("file_uploads"))echo"SQL$Se (&lt; ".ini_get("upload_max_filesize")."B): <input type='file' name='sql_file[]' multiple>","<input type='submit' class='button default' value='".lang(200)."'>",file_upload_form_script("form","sql_file[]");else
 echo
-lang(194);echo"</div></fieldset>\n";$Ye=Admin::get()->getImportFilePath();if($Ye)echo"<fieldset><legend>".lang(195)."</legend><div class='fieldset-content'>",lang(196,"<code>".h($Ye)."$Be</code>")," <input type='submit' class='button default' name='webfile' value='".lang(197)."'>","</div></fieldset>\n";echo"</div>\n","<p>";}echo
-checkbox("error_stops",1,($_POST?$_POST["error_stops"]:isset($_GET["import"])||$_GET["error_stops"]),lang(198)),checkbox("only_errors",1,($_POST?$_POST["only_errors"]:isset($_GET["import"])||$_GET["only_errors"]),lang(199)),input_token(),"</p>\n";if(!isset($_GET["import"]))Admin::get()->printAfterSqlCommand();if(!isset($_GET["import"])&&$Le){echo"<div class='field-sets'>\n";print_fieldset_start("history",lang(200),"history",$_GET["history"]!="");for($X=end($Le);$X;$X=prev($Le)){$t=key($Le);list($Wi,$vl,$gd)=$X;echo" <pre><code class='jush-".DIALECT."'>",truncate_utf8(ltrim(str_replace("\n"," ",str_replace("\r","",preg_replace("~^(#|$gg).*~m",'',$Wi))))),"</code></pre>",'<p class="links">',"<a href='".h(ME."sql=&history=$t")."'>".icon("edit").lang(38)."</a>"," <span class='time' title='".@date('Y-m-d',$vl)."'>".@date("H:i:s",$vl).($gd?" ($gd)":"")."</span>","</p>";}echo"<p><input type='submit' class='button' name='clear' value='".lang(201)."'>\n","<a href='",h(ME."sql=&history=all")."' class='button light'>",icon("edit"),lang(202),"</a></p>\n";print_fieldset_end("history");echo"</div>\n";}echo"</form>\n";}elseif(isset($_GET["edit"])){$a=$_GET["edit"];$k=fields($a);$Z=(isset($_GET["select"])?($_POST["check"]&&count($_POST["check"])==1?where_check($_POST["check"][0],$k):""):where($_GET,$k));$Zl=(isset($_GET["select"])?$_POST["edit"]:$Z);foreach($k
-as$A=>$j){if((!$Zl&&!isset($j["privileges"]["insert"]))||Admin::get()->getFieldName($j)=="")unset($k[$A]);}if($_POST&&!isset($_GET["select"])){$x=$_POST["referer"];if($_POST["insert"])$x=($Zl?null:$_SERVER["REQUEST_URI"]);elseif(!preg_match('~^.+&select=.+$~',$x))$x=ME."select=".urlencode($a);$s=indexes($a);$Tl=unique_array(isset($_GET["where"])?$_GET["where"]:[],$s);$bj="\nWHERE $Z";if(isset($_POST["delete"]))queries_redirect($x,lang(203),(bool)Driver::get()->delete($a,$bj,$Tl?0:1));else{$kk=[];foreach($k
-as$A=>$j){$X=process_input($j);if($X!==false&&$X!==null)$kk[idf_escape($A)]=$X;}if($Zl){if(!$kk)redirect($x);queries_redirect($x,lang(204),(bool)Driver::get()->update($a,$kk,$bj,$Tl?0:1));if(is_ajax()){page_headers();page_messages();exit;}}else{$I=Driver::get()->insert($a,$kk);$Vf=($I?last_id($I):0);queries_redirect($x,lang(205,($Vf?" $Vf":"")),(bool)$I);}}}$K=null;if($Z){$M=[];foreach($k
-as$A=>$j){if(isset($j["privileges"]["select"])){$La=($_POST["clone"]&&$j["auto_increment"]?"''":convert_field($j));$M[]=($La?"$La AS ":"").idf_escape($A);}}$K=[];if(!support("table"))$M=["*"];if($M){$I=Driver::get()->select($a,$M,[$Z],$M,[],(isset($_GET["select"])?2:1));if(!$I)Admin::get()->addError(error());else{$K=$I->fetchAssoc();if(!$K)$K=false;}if(isset($_GET["select"])&&(!$K||$I->fetchAssoc()))$K=null;}}if(!support("table")&&!$k){if(!$Z){$I=Driver::get()->select($a,["*"],[],["*"]);$K=($I?$I->fetchAssoc():false);if(!$K)$K=[Driver::get()->primary=>""];}if($K){foreach($K
-as$t=>$X){if(!$Z)$K[$t]=null;$k[$t]=["field"=>$t,"null"=>($t!=Driver::get()->primary),"auto_increment"=>($t==Driver::get()->primary)];}}}if(isset($_POST["save"])?$_POST["save"]:false){$Hi=[];foreach((isset($_POST["fields"])?$_POST["fields"]:[])as$t=>$X)$Hi[bracket_escape($t,true)]=$X;$K=$Hi+($K?:[]);}if($_POST["edit"]){$ed=array_filter($k,function($j){return!(isset($j["generated"])?$j["generated"]:null);});}else$ed=$k;edit_form($a,$ed,$K,$Zl);}elseif(isset($_GET["create"])){$a=$_GET["create"];$mi=Driver::get()->getPartitionBy();$qi=$mi?Driver::get()->getPartitionsInfo($a):[];$jj=referencable_primary($a);$ee=[];foreach($jj
-as$Zk=>$j)$ee[str_replace("`","``",$Zk)."`".str_replace("`","``",$j["field"])]=$Zk;$Wh=[];$R=[];if($a!=""){$Wh=fields($a);$R=table_status1($a);if(count($R)<2)Admin::get()->addError(lang(78));}$K=$_POST;$K["Comment"]=normalize_newlines($K["Comment"]);$K["fields"]=(array)$K["fields"];if($K["auto_increment_col"])$K["fields"][$K["auto_increment_col"]]["auto_increment"]=true;if($_POST&&!Admin::get()->getErrors())Admin::get()->getSettings()->updateParameter("commentsOpened",isset($_POST["comments"])?$_POST["comments"]:null);if($_POST&&!process_fields($K["fields"])&&!Admin::get()->getErrors()){if($_POST["drop"])queries_redirect(substr(ME,0,-1),lang(206),drop_tables([$a]));else{$k=[];$Ea=[];$em=false;$ce=[];$Vh=reset($Wh);$Aa=" FIRST";foreach($K["fields"]as$t=>$j){$n=$ee[$j["type"]];$Nl=($n!==null?$jj[$n]:$j);if($j["field"]!=""){if(!$j["generated"])$j["default"]=null;$Ui=process_field($j,$Nl);$Ea[]=[$j["orig"],$Ui,$Aa];if(!$Vh||$Ui!==process_field($Vh,$Vh)){$k[]=[$j["orig"],$Ui,$Aa];if($j["orig"]!=""||$Aa)$em=true;}if($n!==null)$ce[idf_escape($j["field"])]=($a!=""&&DIALECT!="sqlite"?"ADD":" ").format_foreign_key(['table'=>$ee[$j["type"]],'source'=>[$j["field"]],'target'=>[$Nl["field"]],'on_delete'=>$j["on_delete"],]);$Aa=" AFTER ".idf_escape($j["field"]);}elseif($j["orig"]!=""){$em=true;$k[]=[$j["orig"]];}if($j["orig"]!=""){$Vh=next($Wh);if(!$Vh)$Aa="";}}$oi=[];if(in_array($K["partition_by"],$mi)){foreach($K
-as$t=>$X){if(preg_match('~^partition~',$t))$oi[$t]=$X;}foreach($oi["partition_names"]as$t=>$A){if($A===""){unset($oi["partition_names"][$t]);unset($oi["partition_values"][$t]);}}$oi["partition_names"]=array_values($oi["partition_names"]);$oi["partition_values"]=array_values($oi["partition_values"]);if($oi==$qi)$oi=[];}elseif(str_contains(isset($R["Create_options"])?$R["Create_options"]:"","partitioned"))$oi=null;$_=lang(207);if($a==""){cookie("neo_engine",isset($K["Engine"])?$K["Engine"]:"");$_=lang(208);}$A=trim($K["name"]);queries_redirect(ME.(support("table")?"table=":"select=").urlencode($A),$_,alter_table($a,$A,(DIALECT=="sqlite"&&($em||$ce)?$Ea:$k),$ce,($K["Comment"]!=$R["Comment"]?$K["Comment"]:null),($K["Engine"]&&$K["Engine"]!=$R["Engine"]?$K["Engine"]:""),($K["Collation"]&&$K["Collation"]!=$R["Collation"]?$K["Collation"]:""),($K["Auto_increment"]!=""?number($K["Auto_increment"]):""),$oi));}}if($a!="")page_header(lang(35).": ".h($a),["table"=>$a,lang(35)]);else
-page_header(lang(77),[lang(77)]);if(!$_POST){$Pl=Driver::get()->getTypes();$K=["Engine"=>$_COOKIE["neo_engine"],"fields"=>[["field"=>"","type"=>(isset($Pl["int"])?"int":(isset($Pl["integer"])?"integer":"")),"on_update"=>""]],"partition_names"=>[""],];if($a!=""){$K=$R;$K["name"]=$a;$K["fields"]=[];if(!$_GET["auto_increment"])$K["Auto_increment"]="";foreach($Wh
-as$j){$j["generated"]=$j["generated"]?:(isset($j["default"])?"DEFAULT":"");$K["fields"][]=$j;}if($mi){$K+=$qi;$K["partition_names"][]="";$K["partition_values"][]="";}}}$Gf=[];if($K["Collation"])$Gf[$K["Collation"]]=true;foreach($K["fields"]as$j){if($j["collation"])$Gf[$j["collation"]]=true;}$Cb=Admin::get()->getCollations(array_keys($Gf));$md=Driver::get()->engines();foreach($md
-as$ld){if(!strcasecmp($ld,$K["Engine"])){$K["Engine"]=$ld;break;}}echo"<form action='' method='post' id='form'>\n";if(support("columns")||$a==""){echo"<p>",lang(209),": ","<input class='input' name='name' data-maxlength='64' value='",h($K["name"]),"' autocapitalize='off'",(($a==""&&!$_POST)?" autofocus":""),">";if($md)echo" ",html_select("Engine",[""=>"(".lang(210).")"]+$md,$K["Engine"]),help_script_command("value",true);if($Cb&&!preg_match("~sqlite|mssql~",DIALECT))echo" ",html_select("Collation",[""=>"(".lang(91).")"]+$Cb,$K["Collation"]);echo" <input type='submit' class='button default' value='",lang(113),"'>","</p>";}if(support("columns")&&($a==""||!Driver::get()->isPartition($a))){echo"<div class='scrollable'>\n","<table id='edit-fields' class='nowrap'>\n";edit_fields($K["fields"],$Cb,"TABLE",$ee);echo"</table>\n",script("initFieldsEditing(gid('edit-fields'));");if(support("move_col"))echo
-script("initSortable('#edit-fields tbody');");echo"</div>\n","<p>",lang(47),": ","<input type='number' class='input size' name='Auto_increment' size='6' value='",h($K["Auto_increment"]),"'>";$Nb=$_POST?$_POST["comments"]:Admin::get()->getSettings()->getParameter("commentsOpened");$Lb=$Nb?"":"hidden";if(support("comment")){echo
-checkbox("comments",1,$Nb,lang(46),"editingCommentsClick(this, ".(support("move_col")?7:6).");","jsonly")," ";if(preg_match('~\n~',$K["Comment"]))echo"<textarea name='Comment' rows='2' cols='20'",($Lb?" class='$Lb'":""),">",h($K["Comment"]),"</textarea>";else
-echo"<input name='Comment' value='",h($K["Comment"]),"' data-maxlength='",(Connection::get()->isMinVersion("5.5")?2048:60),"' class='input $Lb'>";}echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(113),"'>";}elseif($a!="")echo"<p>";if($a!="")echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>",confirm(lang(211,$a)),"</p>\n";if($mi&&(DIALECT=="sql"||$a=="")){echo"<div class='field-sets'>\n";$ni=preg_match('~RANGE|LIST~',$K["partition_by"]);print_fieldset_start("partition",lang(212),"split",(bool)$K["partition_by"]);echo"<p>",html_select("partition_by",array_merge([""],$mi),$K["partition_by"]),help_script_command("value.replace(/./, 'PARTITION BY \$&')",true),script("qsl('select').onchange = partitionByChange;"),"(<input class='input' name='partition' value='",h($K["partition"]),"'>) ",lang(49),": ","<input type='number' name='partitions' class='input size ",($ni||!$K["partition_by"]?"hidden":""),"' value='",h($K["partitions"]),"'>","</p>\n","<table id='partition-table'",($ni?"":" class='hidden'"),">\n","<thead><tr><th>",lang(213),"</th><th>",lang(51),"</th></tr></thead>\n";foreach($K["partition_names"]as$t=>$X){echo"<tr>","<td><input class='input' name='partition_names[]' value='",h($X),"' autocapitalize='off'>";if($t==count($K["partition_names"])-1)echo
-script("qsl('input').oninput = partitionNameChange;");echo"</td>","<td><input class='input' name='partition_values[]' value='",h(isset($K["partition_values"][$t])?$K["partition_values"][$t]:""),"'></td>","</tr>\n";}echo"</table>\n","</p>\n";print_fieldset_end("partition");echo"</div>\n";}echo
-input_token(),"</form>\n";}elseif(isset($_GET["indexes"])){$a=$_GET["indexes"];$ef=["PRIMARY","UNIQUE","INDEX"];$R=table_status1($a,true);$cf=Driver::get()->getIndexAlgorithms($R);$d=Connection::get();$sg=$d->isMariaDB();if(preg_match('~MyISAM|M?aria'.($d->isMinVersion($sg?"10.0.5":"5.6")?'|InnoDB':'').'~i',$R["Engine"]))$ef[]="FULLTEXT";if(preg_match('~MyISAM|M?aria'.($d->isMinVersion($sg?"10.2.2":"5.7")?'|InnoDB':'').'~i',$R["Engine"]))$ef[]="SPATIAL";if($sg&&$d->isMinVersion("11.7")&&preg_match('~MyISAM|InnoDB~i',$R["Engine"]))$ef[]="VECTOR";$s=indexes($a);$k=fields($a);$Ni=[];if(DIALECT=="mongo"){$Ni=$s["_id_"];unset($ef[0]);unset($s["_id_"]);}$K=$_POST;if($K){$O=Admin::get()->getSettings();if($O->getParameter("indexOptions")!==null)$O->updateParameter("indexOptions",null);}if($_POST&&!$_POST["add"]&&!$_POST["drop_col"]){$Ga=[];foreach($K["indexes"]as$r){$A=$r["name"];if(in_array($r["type"],$ef)){$c=[];$dg=[];$Cc=[];$Hh=[];$bf=$cf?(in_array($r["algorithm"],$cf)?$r["algorithm"]:first($cf)):"";$df=(support("partial_indexes")?$r["partial"]:"");$kk=[];ksort($r["columns"]);foreach($r["columns"]as$t=>$b){if($b!=""){$u=isset($r["lengths"][$t])?$r["lengths"][$t]:null;$Ac=isset($r["descs"][$t])?$r["descs"][$t]:null;$Gh=isset($r["opclasses"][$t])?$r["opclasses"][$t]:null;$kk[]=($k[$b]?idf_escape($b):$b).($u?"(".(+$u).")":"").($Gh!=""?" ".idf_escape($Gh):"").($Ac?" DESC":"");$c[]=$b;$dg[]=($u?:null);$Cc[]=$Ac;$Hh[]="$Gh";}}$xd=$s[$A];if($xd){ksort($xd["columns"]);ksort($xd["lengths"]);ksort($xd["descs"]);if($r["type"]==$xd["type"]&&array_values($xd["columns"])===$c&&(!$xd["lengths"]||array_values($xd["lengths"])===$dg)&&array_values($xd["descs"])===$Cc&&(!$xd["opclasses"]||array_values($xd["opclasses"])===$Hh)&&(!$cf||$xd["algorithm"]===$bf)&&$xd["partial"]==$df){unset($s[$A]);continue;}}if($c)$Ga[]=[$r["type"],$A,$kk,$bf,$df];}}foreach($s
-as$A=>$xd)$Ga[]=[$xd["type"],$A,"DROP"];if(!$Ga)redirect(ME."table=".urlencode($a));queries_redirect(ME."table=".urlencode($a),lang(214),alter_indexes($a,$Ga));}page_header(lang(167),["table"=>$a,lang(167)],h($a));$Pd=array_keys($k);if($_POST["add"]){foreach($K["indexes"]as$t=>$r){if($r["columns"][count($r["columns"])]!="")$K["indexes"][$t]["columns"][]="";}$r=end($K["indexes"]);if($r["type"]||array_filter($r["columns"],'strlen'))$K["indexes"][]=["columns"=>[1=>""]];}if(!$K){foreach($s
-as$t=>$r){$s[$t]["name"]=$t;$s[$t]["columns"][]="";}$s[]=["columns"=>[1=>""]];$K["indexes"]=$s;}$dg=(DIALECT=="sql"||DIALECT=="mssql");$Hh=Driver::get()->getIndexOpclasses();if($_POST)$ok=$_POST["options"];else{$ok=false;foreach($s
-as$r){if(array_filter(isset($r["lengths"])?$r["lengths"]:[])||array_filter(isset($r["descs"])?$r["descs"]:[])||array_filter(isset($r["opclasses"])?$r["opclasses"]:[])||(isset($r["partial"])?$r["partial"]:"")!=""){$ok=true;break;}}}echo"<form action='' method='post'>\n","<div class='scrollable'>\n","<table class='nowrap'>\n","<thead><tr>","<th id='label-type'>",lang(215),"</th>";$Mh="class='idxopts".($ok?"":" hidden")."'";if(count($cf)>1)echo"<th id='label-method' $Mh>",lang(216),doc_link(['sql'=>'create-index.html#create-index-storage-engine-index-types','mariadb'=>'ha-and-performance/optimization-and-tuning/optimization-and-indexes/storage-engine-index-types',]),"</th>";echo"<th><input type='submit' hidden>",lang(52).($dg?"<span $Mh> (".lang(53).")</span>":"");if($dg||support("descidx"))echo
-checkbox("options",1,$ok,lang(97),"indexOptionsShow(this.checked)","jsonly")."\n";echo"</th>","<th id='label-name'>",lang(217),"</th>";if(support("partial_indexes"))echo"<th id='label-condition' $Mh>",lang(54),"</th>";echo"<th>","<button name='add[0]' value='1' title='",lang(98),"' class='button light hidden'>",icon_solo("add"),"</button>","</th>","</tr></thead>\n";if($Ni){echo"<tr><td>PRIMARY<td>";foreach($Ni["columns"]as$b)echo
-select_input(" disabled",$Pd,$b),"<label><input type='checkbox' disabled>".lang(62)."</label> ";echo"<td><td>\n";}$Cf=1;foreach($K["indexes"]as$r){if(!$_POST["drop_col"]||$Cf!=key($_POST["drop_col"])){echo"<tr><td>",html_select("indexes[$Cf][type]",[-1=>""]+$ef,$r["type"],($Cf==count($K["indexes"])?"indexesAddRow.call(this);":""),"label-type"),"</td>";if(count($cf)>1)echo"<td $Mh>",html_select("indexes[$Cf][algorithm]",array_merge([""],$cf),$r['algorithm'],"label-method"),"</td>";echo"<td>";ksort($r["columns"]);$p=1;foreach($r["columns"]as$t=>$b){echo"<span>".select_input(" name='indexes[$Cf][columns][$p]' title='".lang(43)."'",($k&&($b==""||$k[$b])?array_combine($Pd,$Pd):[]),$b,"partial(".($p==count($r["columns"])?"indexesAddColumn":"indexesChangeColumn").", '".js_escape(DIALECT=="sql"?"":$_GET["indexes"]."_")."')"),"<span $Mh>";if($dg)echo"<input type='number' name='indexes[$Cf][lengths][$p]' class='input size' value='".(h(isset($r["lengths"][$t])?$r["lengths"][$t]:"")),"' title='".lang(96),"'>";if($Hh){$Gh=isset($r["opclasses"][$t])?$r["opclasses"][$t]:"";echo
-html_select("indexes[$Cf][opclasses][$p]",[""=>"(".lang(218).")"]+array_combine($Hh,$Hh)+($Gh!=""?[$Gh=>$Gh]:[]),$Gh),'';}if(support("descidx"))echo
-checkbox("indexes[$Cf][descs][$p]",1,isset($r["descs"][$t])?$r["descs"][$t]:false,lang(62));echo"<br></span></span>";$p++;}echo"</td>","<td><input name='indexes[$Cf][name]' value='",h($r["name"]),"' class='input' autocapitalize='off' aria-labelledby='label-name'></td>\n";if(support("partial_indexes"))echo"<td $Mh><input name='indexes[$Cf][partial]' value='".h($r["partial"])."' autocapitalize='off' aria-labelledby='label-condition'>\n";echo"<td>","<button name='drop_col[$Cf]' value='1' title='",lang(58),"' class='button light'>",icon_solo("remove"),"</button>",script("qsl('button').onclick = onRemoveIndexRowClick;"),"</td>\n";}$Cf++;}echo"</table>\n","</div>\n","<p>","<input type='submit' class='button default' value='",lang(113),"'>",input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["database"])){$K=$_POST;if($_POST&&!isset($_POST["add_x"])){$A=trim($K["name"]);if($_POST["drop"]){$_GET["db"]="";queries_redirect(remove_from_uri("db|database"),lang(219),drop_databases([DB]));}elseif(DB!==$A){if(DB!=""){$_GET["db"]=$A;queries_redirect(preg_replace('~\bdb=[^&]*&~','',ME)."db=".urlencode($A),lang(220),rename_database($A,$K["collation"]));}else{$f=explode("\n",str_replace("\r","",$A));$Jk=true;$Uf="";foreach($f
-as$g){if(count($f)==1||$g!=""){if(!create_database($g,$K["collation"]))$Jk=false;$Uf=$g;}}restart_session();set_session("dbs",null);queries_redirect(ME."db=".urlencode($Uf),lang(221),$Jk);}}else{if(!$K["collation"])redirect(substr(ME,0,-1));query_redirect("ALTER DATABASE ".idf_escape($A).(preg_match('~^[a-z0-9_]+$~i',$K["collation"])?" COLLATE $K[collation]":""),substr(ME,0,-1),lang(222));}}if(DB!="")page_header(lang(69).": ".h(DB),[lang(69)]);else
-page_header(lang(75),[lang(75)]);$A=DB;if($_POST)$A=$K["name"];elseif(DB!="")$K["collation"]=db_collation(DB,collations());elseif(DIALECT=="sql"){foreach(get_vals("SHOW GRANTS")as$ue){if(preg_match('~ ON (`(([^\\\\`]|``|\\\\.)*)%`\.\*)?~',$ue,$y)&&$y[1]){$A=stripcslashes(idf_unescape("`$y[2]`"));break;}}}$Cb=Admin::get()->getCollations($K["collation"]?[$K["collation"]]:[]);echo"<form action='' method='post'>\n","<p>";if($_POST["add_x"]||strpos($A,"\n"))echo"<textarea id='name' name='name' rows='10' cols='40'>",h($A),"</textarea><br>\n";else
-echo"<input class='input' name='name' id='name' value='",h($A),"' data-maxlength='64' autocapitalize='off' autofocus>\n";if($Cb)echo
-html_select("collation",[""=>"(".lang(91).")"]+$Cb,$K["collation"]),doc_link(['sql'=>"charset-charsets.html",'mariadb'=>"reference/data-types/string-data-types/character-sets/supported-character-sets-and-collations",]),"\n";echo"<input type='submit' class='button default' value='",lang(113),"'>\n";if(DB!="")echo"<input type='submit' class='button' name='drop' value='".lang(160)."'>".confirm(lang(211,DB))."\n";elseif(!$_POST["add_x"]&&$_GET["db"]=="")echo"<button name='add_x' value='1' title='",lang(98),"' class='button light'>",icon_solo("add"),"</button>\n";echo
-input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["call"])){$oa=$_GET["name"]?:$_GET["call"];page_header(lang(223).": ".h($oa),[lang(223)]);$_j=routine($_GET["call"],(isset($_GET["callf"])?"FUNCTION":"PROCEDURE"));$Ze=[];$ai=[];foreach($_j["fields"]as$p=>$j){if(substr($j["inout"],-3)=="OUT"&&DIALECT=='sql')$ai[$p]="@".idf_escape($j["field"])." AS ".idf_escape($j["field"]);if(!$j["inout"]||substr($j["inout"],0,2)=="IN")$Ze[]=$p;}if($_POST){$kb=[];foreach($_j["fields"]as$t=>$j){$X="";if(in_array($t,$Ze)){$X=process_input($j);if($X===false)$X="''";if(isset($ai[$t]))Connection::get()->query("SET @".idf_escape($j["field"])." = $X");}if(isset($ai[$t]))$kb[]="@".idf_escape($j["field"]);elseif(in_array($t,$Ze))$kb[]=$X;}$H=(isset($_GET["callf"])?"SELECT ":"CALL ").($_j["returns"]&&$_j["returns"]["type"]=="record"?"* FROM ":"").table($oa)."(".implode(", ",$kb).")";$Ak=microtime(true);$I=Connection::get()->multiQuery($H);$za=Connection::get()->getAffectedRows();echo
-Admin::get()->formatSelectQuery($H,$Ak,!$I);if(!$I)echo"<p class='error'>".error()."\n";else{$Ub=connect();if($Ub)$Ub->selectDatabase(DB);do{$I=Connection::get()->storeResult();if(is_object($I))print_select_result($I,$Ub);else
-echo"<p class='message'>".lang(224,$za)." <span class='time'>".@date("H:i:s")."</span>\n";}while(Connection::get()->nextResult());if($ai)print_select_result(Connection::get()->query("SELECT ".implode(", ",$ai)));}}echo"<form action='' method='post'>\n";if($Ze){echo"<table class='box'>\n";foreach($Ze
-as$t){$j=$_j["fields"][$t];$A=$j["field"];echo"<tr><th>".Admin::get()->getFieldName($j);$Y=isset($_POST["fields"][$A])?$_POST["fields"][$A]:"";if($Y!=""){if($j["type"]=="set")$Y=implode(",",$Y);}input($j,$Y,(string)(isset($_POST["function"][$A])?$_POST["function"][$A]:""));echo"\n";}echo"</table>\n";}echo"<p>\n","<input type='submit' class='button' value='",lang(223),"'>\n",input_token(),"</p>\n","</form>\n";$Kb=$_j["comment"];if($Kb!==null&&$Kb!==""){$Kb=h(trim($_j["comment"],"\n"));if(preg_match('~^ +~',$Kb,$z)){preg_match_all("~^($z[0]|$)~m",$Kb,$hg);if(count($hg[0])==substr_count($Kb,"\n"))$Kb=preg_replace("~^($z[0])~m","",$Kb);}$Kb=preg_replace('~(^|[^\n]\n)(Description|Parameters|Example)\n~',"$1\n<strong>$2</strong>\n",$Kb);echo"<pre class='comment'>$Kb</pre>\n";}}elseif(isset($_GET["foreign"])){$a=$_GET["foreign"];$A=$_GET["name"];$K=$_POST;if($_POST&&!$_POST["add"]&&!$_POST["change"]&&!$_POST["change-js"]){if(!$_POST["drop"]){$K["source"]=array_filter($K["source"],'strlen');ksort($K["source"]);$ll=[];foreach($K["source"]as$t=>$X)$ll[$t]=$K["target"][$t];$K["target"]=$ll;}if(DIALECT=="sqlite")$I=recreate_table($a,$a,[],[],[" $A"=>($K["drop"]?"":" ".format_foreign_key($K))]);else{$Ga="ALTER TABLE ".table($a);$I=($A==""||queries("$Ga DROP ".(DIALECT=="sql"?"FOREIGN KEY ":"CONSTRAINT ").idf_escape($A)));if(!$K["drop"])$I=queries("$Ga ADD".format_foreign_key($K));}queries_redirect(ME."table=".urlencode($a),($K["drop"]?lang(225):($A!=""?lang(226):lang(227))),(bool)$I);if(!$K["drop"])Admin::get()->addError(lang(228));}page_header(lang(229).": ".h($a),["table"=>$a,lang(229)]);if($_POST){ksort($K["source"]);if($_POST["change"]||$_POST["change-js"])$K["target"]=[];else$K["source"][]="";}elseif($A!=""){$ee=foreign_keys($a);$K=$ee[$A];$K["source"][]="";}else{$K["table"]=$a;$K["source"]=[""];}echo"<form action='' method='post'>\n";$uk=array_keys(fields($a));if($K["db"]!="")Connection::get()->selectDatabase($K["db"]);if($K["ns"]!=""){$Xh=get_schema();set_schema($K["ns"]);}$ij=array_keys(array_filter(table_status('',true),'AdminNeo\fk_support'));$ll=array_keys(fields(in_array($K["table"],$ij)?$K["table"]:reset($ij)));$Ch="this.form['change-js'].value = '1'; this.form.submit();";echo"<p>","<span id='label-table'>",lang(230),":</span> ",html_select("table",$ij,$K["table"],$Ch,"label-table");if(DIALECT!="sqlite"){$rc=[];foreach(Admin::get()->getDatabases()as$g){if(!information_schema($g))$rc[]=$g;}echo"<span id='label-db'>",lang(231),":</span> ",html_select("db",$rc,$K["db"]!=""?$K["db"]:$_GET["db"],$Ch,"label-db");}echo
-input_hidden("change-js"),"<noscript><input type='submit' class='button' name='change' value='",lang(232),"'></noscript>","</p>\n","<table>","<thead><tr><th id='label-source'>",lang(168),"<th id='label-target'>",lang(169),"</thead>\n";$Cf=0;foreach($K["source"]as$t=>$X){echo"<tr>","<td>".html_select("source[".(+$t)."]",[-1=>""]+$uk,$X,($Cf==count($K["source"])-1?"foreignAddRow.call(this);":""),"label-source"),"<td>".html_select("target[".(+$t)."]",$ll,isset($K["target"][$t])?$K["target"][$t]:null,"","label-target");$Cf++;}echo"</table>\n","<noscript><p><input type='submit' class='button' name='add' value='",lang(233),"'></p></noscript>","<p>\n","<span id='label-delete'>".lang(93),":</span> ",html_select("on_delete",[-1=>""]+Driver::get()->getOnActions(),$K["on_delete"],"","label-delete"),"<span id='label-update'>".lang(92),":</span> ",html_select("on_update",[-1=>""]+Driver::get()->getOnActions(),$K["on_update"],"","label-update");if(DRIVER=='pgsql')echo
-html_select("deferrable",['NOT DEFERRABLE','DEFERRABLE','DEFERRABLE INITIALLY DEFERRED'],$K["deferrable"]);echo
-doc_link(['sql'=>"innodb-foreign-key-constraints.html",'mariadb'=>"architecture/server-constraints/foreign-key-constraints",]),"</p>\n<p>","<input type='submit' class='button default' value='",lang(113),"'>";if($A!="")echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>",confirm(lang(211,$A));echo
-input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["view"])){$a=$_GET["view"];$K=$_POST;$Yh="VIEW";if(DIALECT=="pgsql"&&$a!=""){$P=table_status1($a);$Yh=strtoupper($P["Engine"]);}if($_POST){$A=trim($K["name"]);$La=" AS\n$K[select]";$x=ME."table=".urlencode($A);$_=lang(234);$U=($_POST["materialized"]?"MATERIALIZED VIEW":"VIEW");if(!$_POST["drop"]&&$a==$A&&DIALECT!="sqlite"&&$U=="VIEW"&&$Yh=="VIEW")query_redirect((DIALECT=="mssql"?"ALTER":"CREATE OR REPLACE")." VIEW ".table($A).$La,$x,$_);else{$nl=$A."_adminneo_".uniqid();drop_create("DROP $Yh ".table($a),"CREATE $U ".table($A).$La,"DROP $U ".table($A),"CREATE $U ".table($nl).$La,"DROP $U ".table($nl),($_POST["drop"]?substr(ME,0,-1):$x),lang(235),$_,lang(236),$a,$A);}}if(!$_POST&&$a!=""){$K=view($a);$K["name"]=$a;$K["materialized"]=($Yh!="VIEW");if($i=error())Admin::get()->addError($i);}if($a!="")page_header(lang(36).": ".h($a),["table"=>$a,lang(36)]);else
-page_header(lang(237),[lang(237)]);echo"<form action='' method='post'>\n","<p>",lang(217),":","<input class='input' name='name' value='",h($K["name"]),"' data-maxlength='64' autocapitalize='off'>\n";if(support("materializedview"))echo
-checkbox("materialized",1,$K["materialized"],lang(161));echo"</p>\n<p>";textarea("select",$K["select"]);echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(113),"'>\n";if($a!="")echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>\n",confirm(lang(211,$a));echo
-input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["event"])){$ea=$_GET["event"];$qf=["YEAR","QUARTER","MONTH","DAY","HOUR","MINUTE","WEEK","SECOND","YEAR_MONTH","DAY_HOUR","DAY_MINUTE","DAY_SECOND","HOUR_MINUTE","HOUR_SECOND","MINUTE_SECOND"];$Ck=["ENABLED"=>"ENABLE","DISABLED"=>"DISABLE","SLAVESIDE_DISABLED"=>"DISABLE ON SLAVE"];$K=$_POST;if($_POST){if($_POST["drop"])query_redirect("DROP EVENT ".idf_escape($ea),substr(ME,0,-1),lang(238));elseif(in_array($K["INTERVAL_FIELD"],$qf)&&isset($Ck[$K["STATUS"]])){$Kj="\nON SCHEDULE ".($K["INTERVAL_VALUE"]?"EVERY ".q($K["INTERVAL_VALUE"])." $K[INTERVAL_FIELD]".($K["STARTS"]?" STARTS ".q($K["STARTS"]):"").($K["ENDS"]?" ENDS ".q($K["ENDS"]):""):"AT ".q($K["STARTS"]))." ON COMPLETION".($K["ON_COMPLETION"]?"":" NOT")." PRESERVE";queries_redirect(substr(ME,0,-1),($ea!=""?lang(239):lang(240)),(bool)queries(($ea!=""?"ALTER EVENT ".idf_escape($ea).$Kj.($ea!=$K["EVENT_NAME"]?"\nRENAME TO ".idf_escape($K["EVENT_NAME"]):""):"CREATE EVENT ".idf_escape($K["EVENT_NAME"]).$Kj)."\n".$Ck[$K["STATUS"]]." COMMENT ".q($K["EVENT_COMMENT"]).rtrim(" DO\n$K[EVENT_DEFINITION]",";").";"));}}if($ea!="")page_header(lang(241).": ".h($ea),[lang(241)]);else
-page_header(lang(242),[lang(242)]);if(!$K&&$ea!=""){$L=get_rows("SELECT * FROM information_schema.EVENTS WHERE EVENT_SCHEMA = ".q(DB)." AND EVENT_NAME = ".q($ea));$K=reset($L);}echo"<form action='' method='post'>\n","<table class='box box-light'>\n","<tr><th>",lang(217),"</th><td>","<input class='input' name='EVENT_NAME' value='",h($K["EVENT_NAME"]),"' data-maxlength='64' autocapitalize='off'>","</td></tr>\n","<tr><th title='datetime'>",lang(243),"</th><td>","<input class='input' name='STARTS' value='",h("$K[EXECUTE_AT]$K[STARTS]"),"'>","</td></tr>\n","<tr><th title='datetime'>",lang(244),"</th><td>","<input class='input' name='ENDS' value='",h($K["ENDS"]),"'>","</td></tr>\n","<tr><th>",lang(245),"</th><td>","<input type='number' name='INTERVAL_VALUE' value='",h($K["INTERVAL_VALUE"]),"' class='input size'> ",html_select("INTERVAL_FIELD",$qf,$K["INTERVAL_FIELD"]),"</td></tr>\n","<tr><th>",lang(152),"</th><td>",html_select("STATUS",$Ck,$K["STATUS"]),"</td></tr>\n","<tr><th>",lang(46),"</th><td>","<input class='input' name='EVENT_COMMENT' value='",h($K["EVENT_COMMENT"]),"' data-maxlength='64'>","</td></tr>\n","<tr><th></th><td>",checkbox("ON_COMPLETION","PRESERVE",$K["ON_COMPLETION"]=="PRESERVE",lang(246)),"</td></tr>\n","</table>\n","<p>";textarea("EVENT_DEFINITION",$K["EVENT_DEFINITION"]);echo"</p>\n","<p>","<input type='submit' class='button default' value='",lang(113),"'>";if($ea!="")echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>",confirm(lang(211,$ea));echo"</p>\n",input_token(),"</form>\n";}elseif(isset($_GET["procedure"])){$oa=($_GET["name"]?:$_GET["procedure"]);$_j=(isset($_GET["function"])?"FUNCTION":"PROCEDURE");$K=$_POST;$K["fields"]=(array)$K["fields"];if($_POST&&!process_fields($K["fields"])){foreach($K["fields"]as$t=>$j){if($j["field"]=="")unset($K["fields"][$t]);}$yh=routine_id($oa,routine($_GET["procedure"],$_j));$hh=routine_id($K["name"],$K);$cc=create_routine($_j,$K);$x=substr(ME,0,-1);$_=lang(247);if(!$_POST["drop"]&&$yh==$hh&&(DIALECT!="sql"||Connection::get()->isMariaDB()))query_redirect(substr_replace($cc,' OR REPLACE',6,0),$x,$_);else{$nl="$K[name]_adminer_".uniqid();drop_create("DROP $_j $yh",$cc,"DROP $_j $hh",create_routine($_j,["name"=>$nl]+$K),"DROP $_j ".routine_id($nl,$K),$x,lang(248),$_,lang(249),$oa,$K["name"]);}}if($oa!=""){$T=isset($_GET["function"])?lang(250):lang(251);page_header($T.": ".h($oa),[$T]);}else{$T=isset($_GET["function"])?lang(252):lang(253);page_header($T,[$T]);}if(!$_POST){if($oa=="")$K["language"]="sql";else{$K=routine($_GET["procedure"],$_j);$K["name"]=$oa;}}$pb=get_vals("SHOW CHARACTER SET");sort($pb);$Aj=routine_languages();echo"<form action='' method='post' id='form'>\n","<p>",lang(217),": ","<input class='input' name='name' value='",h($K["name"]),"' data-maxlength='64' autocapitalize='off'>";if($Aj)echo"<span id='label-language'>",lang(9),":</span> ",html_select("language",$Aj,$K["language"],"","label-language");echo"<input type='submit' class='button default' value='",lang(113),"'>","</p>\n","<div class='scrollable'>\n","<table class='nowrap' id='edit-fields'>\n";edit_fields($K["fields"],$pb,$_j);if(isset($_GET["function"])){echo"<tbody><tr>";if(support("move_col"))echo"<th></th>";echo"<th>",lang(254),"</th>";edit_type("returns",(array)$K["returns"],$pb,[],(DIALECT=="pgsql"?["void","trigger"]:[]));echo"<td></td>","</tr></tbody>\n";}echo"</table>\n",script("initFieldsEditing(gid('edit-fields'));");if(support("move_col"))echo
-script("initSortable('#edit-fields tbody');");echo"</div>\n","<p>";textarea("definition",$K["definition"],20);echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(113),"'>";if($oa!="")echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>",confirm(lang(211,$oa));echo
-input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["check"])){$a=$_GET["check"];$A=$_GET["name"];$K=$_POST;if($K){if(DIALECT=="sqlite")$Jk=recreate_table($a,$a,[],[],[],"",[],"$A",($K["drop"]?"":$K["clause"]));else{$Jk=($A==""||queries("ALTER TABLE ".table($a)." DROP CONSTRAINT ".idf_escape($A)));if(!$K["drop"])$Jk=(bool)queries("ALTER TABLE ".table($a)." ADD".($K["name"]!=""?" CONSTRAINT ".idf_escape($K["name"]):"")." CHECK ($K[clause])");}queries_redirect(ME."table=".urlencode($a),($K["drop"]?lang(255):($A!=""?lang(256):lang(257))),$Jk);}page_header(($A!=""?lang(258).": ".h($A):lang(173)),["table"=>$a]);if(!$K){$ub=Driver::get()->checkConstraints($a);$K=["name"=>$A,"clause"=>$ub[$A]];}echo"<form action='' method='post'>\n","<p>";if(DIALECT!="sqlite")echo
-lang(217).': <input name="name" value="'.h($K["name"]).'" class="input" data-maxlength="64" autocapitalize="off"> ';echo
-doc_link(['sql'=>"create-table-check-constraints.html",'mariadb'=>"reference/sql-statements/data-definition/constraint",],"?"),"</p>\n<p>";textarea("clause",$K["clause"]);echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(113),"'>";if($A!="")echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>",confirm(lang(211,$A));echo
-input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["trigger"])){$a=$_GET["trigger"];$A=isset($_GET["name"])?$_GET["name"]:"";$Jl=trigger_options();$K=trigger($A,$a)+["Trigger"=>$a."_bi"];if($_POST){if(in_array($_POST["Timing"],$Jl["Timing"])&&in_array($_POST["Event"],$Jl["Event"])&&in_array($_POST["Type"],$Jl["Type"])){$Ah=" ON ".table($a);$Tc="DROP TRIGGER ".idf_escape($A).(DIALECT=="pgsql"?$Ah:"");$x=ME."table=".urlencode($a);if($_POST["drop"])query_redirect($Tc,$x,lang(259));else{if($A!="")queries($Tc);queries_redirect($x,($A!=""?lang(260):lang(261)),(bool)queries(create_trigger($Ah,$_POST)));if($A!="")queries(create_trigger($Ah,$K+["Type"=>reset($Jl["Type"])]));}}$K=$_POST;}if($A!="")page_header(lang(262).": ".h($A),["table"=>$a,h($A)]);else
-page_header(lang(263),["table"=>$a,lang(263)]);echo"<form action='' method='post' id='form'>\n","<table class='box box-light'>\n","<tr><th id='label-time'>",lang(264),"</th><td>",html_select("Timing",$Jl["Timing"],$K["Timing"],"triggerChange(/^".js_escape_re($a)."_[ba][iud]$/, '".js_escape($a)."', this.form);","label-time"),"</td></tr>\n","<tr><th id='label-event'>",lang(265),"</th><td>",html_select("Event",$Jl["Event"],$K["Event"],"this.form['Timing'].onchange();","label-event");if(in_array("UPDATE OF",$Jl["Event"]))echo" <input name='Of' value='".h($K["Of"])."' class='input hidden'>";echo"</td></tr>\n","<tr><th id='label-type'>",lang(44),"</th><td>",html_select("Type",$Jl["Type"],$K["Type"],"","label-type"),"</td></tr>\n","</table>\n","<p>",lang(217),"<input class='input' name='Trigger' value='",h($K["Trigger"]),"' data-maxlength='64' autocapitalize='off'>","</p>\n",script("gid('form')['Timing'].onchange();"),"<p>";textarea("Statement",$K["Statement"]);echo"</p>\n","<p>","<input type='submit' class='button default' value='",lang(113),"'>";if($A!="")echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>",confirm(lang(211,$A));echo"</p>\n",input_token(),"</form>\n";}elseif(isset($_GET["user"])){$qa=$_GET["user"];$Ri=[""=>["All privileges"=>""]];foreach(get_rows("SHOW PRIVILEGES")as$K){foreach(explode(",",($K["Privilege"]=="Grant option"?"":$K["Context"]))as$Yb)$Ri[$Yb=="File access on server"?"Server Admin":$Yb][$K["Privilege"]]=$K["Comment"];}unset($Ri["Server Admin"]["Usage"]);foreach($Ri["Tables"]as$t=>$X)unset($Ri["Databases"][$t]);$gh=[];if($_POST){foreach($_POST["objects"]as$t=>$X)$gh[$X]=(array)$gh[$X]+(array)$_POST["grants"][$t];}$we=[];if(isset($_GET["host"])&&($I=Connection::get()->query("SHOW GRANTS FOR ".q($qa)."@".q($_GET["host"])))){while($K=$I->fetchRow()){if(preg_match('~GRANT (.*) ON (.*) TO ~',$K[0],$y)&&preg_match_all('~ *([^(,]*[^ ,(])( *\([^)]+\))?~',$y[1],$z,PREG_SET_ORDER)){foreach($z
-as$X){if($X[1]!="USAGE")$we["$y[2]$X[2]"][$X[1]]=true;if(preg_match('~ WITH GRANT OPTION~',$K[0]))$we["$y[2]$X[2]"]["GRANT OPTION"]=true;}}}}$zi=!Connection::get()->isMariaDB()&&Connection::get()->isMinVersion("8");if($_POST){$_h=(isset($_GET["host"])?q($qa)."@".q($_GET["host"]):"''");if($_POST["drop"])query_redirect("DROP USER $_h",ME."privileges=",lang(266));else{$jh=q($_POST["user"])."@".q($_POST["host"]);$si=$_POST["pass"];$fc=false;$I=true;if($_h!=$jh){$fc=(bool)queries("CREATE USER $jh IDENTIFIED BY ".($_POST["hashed"]?"PASSWORD ":"").q($si));$I=$fc;}elseif($si!="")$I=(bool)queries("SET PASSWORD FOR $jh = ".($zi||$_POST["hashed"]?q($si):"PASSWORD(".q($si).")"));if($I){$xj=[];foreach($gh
-as$rh=>$ue){if(isset($_GET["grant"]))$ue=array_filter($ue);$ue=array_keys($ue);if(isset($_GET["grant"]))$xj=array_diff(array_keys(array_filter($gh[$rh],'strlen')),$ue);elseif($_h==$jh){$xh=array_keys((array)$we[$rh]);$xj=array_diff($xh,$ue);$ue=array_diff($ue,$xh);unset($we[$rh]);}if(preg_match('~^(.+)\s*(\(.*\))?$~U',$rh,$y)&&(!grant(false,$xj,$y[2],$y[1],$jh)||!grant(true,$ue,$y[2],$y[1],$jh))){$I=false;break;}}}if($I&&isset($_GET["host"])){if($_h!=$jh)queries("DROP USER $_h");elseif(!isset($_GET["grant"])){foreach($we
-as$rh=>$xj){if(preg_match('~^(.+)(\(.*\))?$~U',$rh,$y))grant(false,array_keys($xj),$y[2],$y[1],$jh);}}}queries_redirect(ME."privileges=",(isset($_GET["host"])?lang(267):lang(268)),$I);if($fc)Connection::get()->query("DROP USER $jh");}}$T=isset($_GET["host"])?lang(28).": ".h("$qa@$_GET[host]"):lang(183);$yl=isset($_GET["host"])?h($qa):lang(183);page_header($T,["privileges"=>['',lang(72)],$yl]);if($_POST){$K=$_POST;$we=$gh;}else{$K=$_GET+["host"=>Connection::get()->getValue("SELECT SUBSTRING_INDEX(CURRENT_USER, '@', -1)")];if($we)$we[".*"]=[];elseif(DB!="")$we[idf_escape(addcslashes(DB,"%_\\")).".*"]=[];else$we["*.* "]=[];}echo"<form action='' method='post'>\n","<table class='box box-light'>\n","<tr><th>",lang(5),"</th>","<td><input class='input' name='host' data-maxlength='60' value='",h($K["host"]),"' autocapitalize='off'></td>\n","<tr><th>",lang(28),"</th>","<td><input class='input' name='user' data-maxlength='80' value='",h($K["user"]),"' autocapitalize='off'></td>\n",'<tr><th>',lang(29),"</th>","<td><input class='input' name='pass' id='pass' value='",h($K["pass"]),"' autocomplete='new-password'>";if(!$zi)echo
-checkbox("hashed",1,$K["hashed"],lang(269),"typePassword(this.form['pass'], this.checked);");echo"</td>\n";if(!$K["hashed"])echo
-script("typePassword(gid('pass'));");echo"</table>\n","<div class='scrollable'><table class='checkable'>\n","<thead><tr><th colspan='2'>".lang(72).doc_link(['sql'=>"grant.html#priv_level","mariadb"=>"reference/sql-statements/account-management-sql-statements/grant#privilege-levels"])."</th>";$p=0;foreach($we
-as$rh=>$ue){echo"<th>";if($rh=="*.*")echo"*.*",input_hidden("objects[$p]","*.*");else
-echo"<input class='input' name='objects[$p]' value='".h(trim($rh))."' size='10' autocapitalize='off'>";echo"</th>";$p++;}echo"</tr></thead>\n";foreach([""=>"","Server Admin"=>lang(5),"Databases"=>lang(30),"Tables"=>lang(8),"Procedures"=>lang(270),]as$Yb=>$Ac){foreach((array)$Ri[$Yb]as$Qi=>$Kb){echo"<tr>";if($Ac)echo"<td>$Ac</td>";echo"<td".(!$Ac?" colspan='2'":"").' lang="en" title="'.h($Kb).'">'.h($Qi)."</td>";$p=0;foreach($we
-as$rh=>$ue){$A="'grants[$p][".h(strtoupper($Qi))."]'";$Y=$ue[strtoupper($Qi)];$Vi=strpos($rh,"@")!==false;$fh=$rh==".*";$Ca=$Qi=="All privileges";$ve=$Qi=="Grant option";if($rh=="*.*"&&$Qi=="Proxy")echo"<td></td>";elseif($Vi&&$Qi!="Proxy"&&!$ve)echo"<td></td>";elseif($Yb=="Server Admin"&&$rh!=(isset($we["*.*"])?"*.*":".*")&&!(($Vi||$fh)&&$Qi=="Proxy"))echo"<td></td>";elseif(isset($_GET["grant"]))echo"<td><select name=$A>"."<option></option>"."<option value='1'".($Y?" selected":"").">".lang(271)."</option>"."<option value='0'".($Y=="0"?" selected":"").">".lang(272)."</option>"."</select></td>";else{echo"<td class='center'><label class='block'>","<input type='checkbox' name=$A value='1'".($Y?" checked":"").($Ca?" id='grants-$p-all'":(!$ve?" class='grants-$p'":"")).">";if($Ca)echo
-script("qsl('input').onclick = function () { if (this.checked) formUncheckAll('.grants-$p'); };");elseif(!$ve)echo
-script("qsl('input').onclick = function () { if (this.checked) formUncheck('grants-$p-all'); };");echo"</label>";}$p++;}echo"</tr>";}}echo"</table></div>\n","<p>","<input type='submit' class='button default' value='",lang(113),"'>\n";if(isset($_GET["host"]))echo"<input type='submit' class='button' name='drop' value='",lang(160),"'>\n",confirm(lang(211,"$qa@$_GET[host]"));echo
-input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["processlist"])){if(support("kill")){if($_POST){$Mf=0;foreach((array)$_POST["kill"]as$X){if(kill_process($X))$Mf++;}queries_redirect(ME."processlist=",lang(273,$Mf),$Mf||!$_POST["kill"]);}}page_header(lang(150),[lang(150)]);echo"<form action='' method='post'>\n","<div class='scrollable'>\n","<table class='nowrap checkable'>\n";$p=-1;foreach(process_list()as$p=>$K){if(!$p){echo"<thead><tr lang='en'>".(support("kill")?"<th>":"");foreach($K
-as$t=>$X)echo"<th>$t".doc_link(['sql'=>"show-processlist.html#processlist_".strtolower($t),'mariadb'=>"reference/sql-statements/administrative-sql-statements/show/show-processlist",]);echo"</thead>\n","<tbody>\n";}echo"<tr>".(support("kill")?"<td>".checkbox("kill[]",$K[DIALECT=="sql"?"Id":"pid"],0):"");foreach($K
-as$t=>$X)echo"<td>".($X!=""&&((DIALECT=="sql"&&$t=="Info"&&preg_match("~Query|Killed~",$K["Command"]))||(DIALECT=="pgsql"&&$t=="query")||(DIALECT=="oracle"&&$t=="sql_text"))?"<code class='jush-".DIALECT."'>".truncate_utf8($X,100).'</code> <a href="'.h(ME.($K["db"]!=""?"db=".urlencode($K["db"])."&":"")."sql=".urlencode($X)).'">'.icon("edit").lang(274).'</a>':h($X));echo"\n";}if($p>=0)echo"</tbody>\n",script("mixin(qsl('tbody'), {onclick: tableClick, ondblclick: partialArg(tableClick, true)});");echo"</table>\n","</div>\n","<p>";if(support("kill"))echo($p+1)."/".lang(275,max_connections()),"<p><input type='submit' class='button' value='".lang(276)."'>\n";echo
-input_token(),"</p>\n","</form>\n",script("tableCheck();");}elseif(isset($_GET["select"])){$a=$_GET["select"];$R=table_status1($a);$s=indexes($a);$k=fields($a);$ee=column_foreign_keys($a);$th=$R["Oid"];$yj=[];$c=[];$Qj=[];$Oh=[];$rl=null;foreach($k
-as$t=>$j){$A=Admin::get()->getFieldName($j);$bh=html_entity_decode(strip_tags($A),ENT_QUOTES);if(isset($j["privileges"]["select"])&&$A!=""){$c[$t]=$bh;if(is_shortable($j))$rl=Admin::get()->processSelectionLength();}if(isset($j["privileges"]["where"])&&$A!="")$Qj[$t]=$bh;if(isset($j["privileges"]["order"])&&$A!="")$Oh[$t]=$bh;$yj+=$j["privileges"];}list($M,$xe)=Admin::get()->processSelectionColumns($c,$s);$M=array_unique($M);$xe=array_unique($xe);$wf=count($xe)<count($M);$Z=Admin::get()->processSelectionSearch($k,$s);$D=Admin::get()->processSelectionOrder($k,$s);$v=Admin::get()->processSelectionLimit();if($_GET["modify"]&&!Admin::get()->isDataEditAllowed())redirect(ME."select=".urlencode($a));if($_GET["val"]&&is_ajax()){header("Content-Type: text/plain; charset=utf-8");foreach($_GET["val"]as$Ul=>$K){$La=convert_field($k[key($K)]);$M=[$La?:idf_escape(key($K))];$Z[]=where_check($Ul,$k);$J=Driver::get()->select($a,$M,$Z,$M);if($J)echo
-first($J->fetchRow());}exit;}$Ni=$Xl=[];foreach($s
-as$r){if($r["type"]=="PRIMARY"){$Ni=array_flip($r["columns"]);$Xl=($M?$Ni:[]);foreach($Xl
-as$t=>$X){if(in_array(idf_escape($t),$M))unset($Xl[$t]);}break;}}if($th&&!$Ni){$Ni=$Xl=[$th=>0];$s[]=["type"=>"PRIMARY","columns"=>[$th]];}$O=Admin::get()->getSettings();if($_POST){$Em=$Z;if(!$_POST["all"]&&is_array($_POST["check"])){$ub=[];foreach($_POST["check"]as$qb)$ub[]=where_check($qb,$k);$Em[]="((".implode(") OR (",$ub)."))";}$Em=($Em?"\nWHERE ".implode(" AND ",$Em):"");if($_POST["export"]){$O->updateParameters(["exportFormat"=>$_POST["format"],"exportOutput"=>$_POST["output"],]);dump_headers($a);Admin::get()->dumpTable($a,"");$me=($M?implode(", ",$M):"*").convert_fields($c,$k,$M)."\nFROM ".table($a);$_e=($xe&&$wf?"\nGROUP BY ".implode(", ",$xe):"").($D?"\nORDER BY ".implode(", ",$D):"");if(!is_array($_POST["check"])||$Ni)$H="SELECT $me$Em$_e";else{$Rl=[];foreach($_POST["check"]as$X)$Rl[]="(SELECT".limit($me,"\nWHERE ".($Z?implode(" AND ",$Z)." AND ":"").where_check($X,$k).$_e,1).")";$H=implode(" UNION ALL ",$Rl);}Admin::get()->dumpData($a,"table",$H);exit;}if($_POST["save"]||$_POST["delete"]){$I=true;$za=0;$kk=[];if(!$_POST["delete"]){$Yj=array_keys($_POST["fields"]+$_POST["function"]);foreach($Yj
-as$A){$X=process_input($k[$A]);if($X!==null&&($_POST["clone"]||$X!==false))$kk[idf_escape($A)]=($X!==false?$X:idf_escape($A));}}if($_POST["delete"]||$kk){if($_POST["clone"])$H="INTO ".table($a)." (".implode(", ",array_keys($kk)).")\nSELECT ".implode(", ",$kk)."\nFROM ".table($a);if($_POST["all"]||($Ni&&is_array($_POST["check"]))||$wf){$I=($_POST["delete"]?Driver::get()->delete($a,$Em):($_POST["clone"]?queries("INSERT $H$Em".Driver::get()->getInsertReturningSql($a)):Driver::get()->update($a,$kk,$Em)));$za=Connection::get()->getAffectedRows();if(is_object($I))$za+=$I->getRowsCount();}else{foreach((array)$_POST["check"]as$X){$Dm="\nWHERE ".($Z?implode(" AND ",$Z)." AND ":"").where_check($X,$k);$I=($_POST["delete"]?Driver::get()->delete($a,$Dm,1):($_POST["clone"]?queries("INSERT".limit1($a,$H,$Dm)):Driver::get()->update($a,$kk,$Dm,1)));if(!$I)break;$za+=Connection::get()->getAffectedRows();}}}$_=lang(277,$za);if($_POST["clone"]&&$I&&$za==1){$Vf=last_id($I);if($Vf)$_=lang(205," $Vf");}queries_redirect(remove_from_uri($_POST["all"]&&$_POST["delete"]?"page":""),$_,(bool)$I);if(!$_POST["delete"]){$ed=array_filter($k,function($j){return!(isset($j["generated"])?$j["generated"]:null);});edit_form($a,$ed,(array)$_POST["fields"],!$_POST["clone"]);page_footer();exit;}}elseif(!$_POST["import"]){if(!$_POST["val"])Admin::get()->addError(lang(278));else{$Jk=true;$za=0;foreach($_POST["val"]as$Ul=>$K){$kk=[];foreach($K
-as$t=>$X){$t=bracket_escape($t,true);$kk[idf_escape($t)]=(preg_match('~char|text~',$k[$t]["type"])||$X!=""?Admin::get()->processFieldInput($k[$t],$X):"NULL");}$Jk=(bool)Driver::get()->update($a,$kk," WHERE ".($Z?implode(" AND ",$Z)." AND ":"").where_check($Ul,$k),($wf||$Ni?0:1)," ");if(!$Jk)break;$za+=Connection::get()->getAffectedRows();}queries_redirect(remove_from_uri(),lang(277,$za),$Jk);}}elseif(!is_string($l=get_file("csv_file",true)))Admin::get()->addError(upload_error($l));elseif(!preg_match('~~u',$l))Admin::get()->addError(lang(279));else{$O->updateParameter("exportFormat",$_POST["import_format"]);$Fb=array_keys($k);preg_match_all('~(?>"[^"]*"|[^"\r\n]+)+~',$l,$z);$za=count($z[0]);Driver::get()->begin();$Zj=($_POST["import_format"]=="csv;"?";":($_POST["import_format"]=="tsv"?"\t":","));$L=[];foreach($z[0]as$t=>$X){preg_match_all("~((?>\"[^\"]*\")+|[^$Zj]*)$Zj~",$X.$Zj,$ug);if(!$t&&!array_diff($ug[1],$Fb)){$Fb=$ug[1];$za--;}else{$kk=[];foreach($ug[1]as$p=>$_b)$kk[idf_escape($Fb[$p])]=($_b==""&&$k[$Fb[$p]]["null"]?"NULL":q(preg_match('~^".*"$~s',$_b)?str_replace('""','"',substr($_b,1,-1)):$_b));$L[]=$kk;}}$Jk=!$L||Driver::get()->insertUpdate($a,$L,$Ni);if($Jk)Driver::get()->commit();queries_redirect(remove_from_uri("page"),lang(280,$za),$Jk);Driver::get()->rollback();}}$Zk=Admin::get()->getTableName($R);if(is_ajax()){page_headers();ob_start();}else
-page_header(lang(55).": $Zk",[$Zk]);$nf=null;if(isset($yj["insert"])||!support("table")){$nf=[];foreach((array)$_GET["where"]as$X){if(isset($ee[$X["col"]])&&count($ee[$X["col"]])==1&&($X["op"]=="="||(!$X["op"]&&(is_array($X["val"])||!preg_match('~[_%]~',$X["val"])))))$nf["preset"."[".bracket_escape($X["col"])."]"]=$X["val"];}}Admin::get()->printTableMenu($R,$nf);if(!$c&&support("table"))echo"<p class='error'>".lang(281).($k?".":": ".error())."\n";else{echo"<form id='form' action=''>\n","<div hidden>";hidden_fields_get();if(DB!=""){echo
+lang(203);echo"</div></fieldset>\n";$sf=Admin::get()->getImportFilePath();if($sf)echo"<fieldset><legend>".lang(204)."</legend><div class='fieldset-content'>",lang(205,"<code>".h($sf)."$Se</code>")," <input type='submit' class='button default' name='webfile' value='".lang(206)."'>","</div></fieldset>\n";echo"</div>\n","<p>";}echo
+checkbox("error_stops",1,($_POST?$_POST["error_stops"]:(isset($_GET["error_stops"])?$_GET["error_stops"]:true)),lang(207)),checkbox("only_errors",1,($_POST?$_POST["only_errors"]:isset($_GET["import"])||$_GET["only_errors"]),lang(208)),input_token(),"</p>\n";if(!isset($_GET["import"]))Admin::get()->printAfterSqlCommand();if(!isset($_GET["import"])&&$ff){echo"<div class='field-sets'>\n";print_fieldset_start("history",lang(209),"history",$_GET["history"]!="");for($X=end($ff);$X;$X=prev($ff)){$u=key($ff);list($Jj,$qm,$td)=$X;echo" <pre><code class='jush-".DIALECT."'>",truncate_utf8(preg_replace('~\s+~',' ',ltrim(preg_replace("~^(?:$Ig).*~m",'',$Jj)))),"</code></pre>",'<p class="links">',"<a href='".h(ME."sql=&history=$u")."'>".icon("edit").lang(39)."</a>"," <span class='time' title='".@date('Y-m-d',$qm)."'>".@date("H:i:s",$qm).($td?" ($td)":"")."</span>","</p>";}echo"<p><input type='submit' class='button' name='clear' value='".lang(210)."'>\n","<a href='",h(ME."sql=&history=all")."' class='button light'>",icon("edit"),lang(211),"</a></p>\n";print_fieldset_end("history");echo"</div>\n";}echo"</form>\n";}elseif(isset($_GET["edit"])){$a=$_GET["edit"];$l=fields($a);$Z=(isset($_GET["select"])?($_POST["check"]&&count($_POST["check"])==1?where_check($_POST["check"][0],$l):""):where($_GET,$l));$Ym=(isset($_GET["select"])?$_POST["edit"]:$Z);foreach($l
+as$A=>$k){if((!$Ym&&!isset($k["privileges"]["insert"]))||Admin::get()->getFieldName($k)=="")unset($l[$A]);}if($_POST&&!isset($_GET["select"])){$y=$_POST["referer"];if($_POST["insert"])$y=($Ym?null:$_SERVER["REQUEST_URI"]);elseif(!preg_match('~^.+&select=.+$~',$y)||!is_same_host($y))$y=ME."select=".urlencode($a);$t=indexes($a);$Qm=unique_array(isset($_GET["where"])?$_GET["where"]:[],$t);$Oj="\nWHERE $Z";if(isset($_POST["delete"]))queries_redirect($y,lang(212),(bool)Driver::get()->delete($a,$Oj,$Qm?0:1));else{$Yk=[];foreach($l
+as$A=>$k){$X=process_input($k);if($X!==false&&$X!==null)$Yk[idf_escape($A)]=$X;}if($Ym){if(!$Yk)redirect($y);queries_redirect($y,lang(213),(bool)Driver::get()->update($a,$Yk,$Oj,$Qm?0:1));if(is_ajax()){page_headers();page_messages();exit;}}else{$J=Driver::get()->insert($a,$Yk);$yg=($J?last_id($J):0);queries_redirect($y,lang(214,($yg?" $yg":"")),(bool)$J);}}}$L=null;if($Z){$N=[];foreach($l
+as$A=>$k){if(isset($k["privileges"]["select"])){$Ma=($_POST["clone"]&&$k["auto_increment"]?"''":convert_field($k));$N[]=($Ma?"$Ma AS ":"").idf_escape($A);}}$L=[];if(!support("table"))$N=["*"];if($N){$J=Driver::get()->select($a,$N,[$Z],$N,[],(isset($_GET["select"])?2:1));if(!$J)Admin::get()->addError(error());else{$L=$J->fetchAssoc();if(!$L)$L=false;}if(isset($_GET["select"])&&(!$L||$J->fetchAssoc()))$L=null;}}if(!support("table")&&!$l){if(!$Z){$J=Driver::get()->select($a,["*"],[],["*"]);$L=($J?$J->fetchAssoc():false);if(!$L)$L=[Driver::get()->primary=>""];}if($L){foreach($L
+as$u=>$X){if(!$Z)$L[$u]=null;$l[$u]=["field"=>$u,"null"=>($u!=Driver::get()->primary),"auto_increment"=>($u==Driver::get()->primary)];}}}if(isset($_POST["save"])?$_POST["save"]:false){$vj=[];foreach((isset($_POST["fields"])?$_POST["fields"]:[])as$u=>$X)$vj[bracket_escape($u,true)]=$X;$L=$vj+($L?:[]);}if($_POST["edit"]){$rd=array_filter($l,function($k){return!(isset($k["generated"])?$k["generated"]:null);});}else$rd=$l;edit_form($a,$rd,$L,$Ym);}elseif(isset($_GET["create"])){$a=$_GET["create"];$Zi=Driver::get()->getPartitionBy();$dj=$Zi?Driver::get()->getPartitionsInfo($a):[];$Xj=referencable_primary($a);$te=[];foreach($Xj
+as$Ul=>$k)$te[str_replace("`","``",$Ul)."`".str_replace("`","``",$k["field"])]=$Ul;$Ii=[];$R=[];if($a!=""){$Ii=fields($a);$R=table_status1($a);if(count($R)<2)Admin::get()->addError(lang(79));}$L=$_POST;$L["Comment"]=normalize_newlines($L["Comment"]);$L["fields"]=(array)$L["fields"];if($L["auto_increment_col"])$L["fields"][$L["auto_increment_col"]]["auto_increment"]=true;if($_POST&&!Admin::get()->getErrors())Admin::get()->getSettings()->updateParameter("commentsOpened",isset($_POST["comments"])?$_POST["comments"]:null);if($_POST&&!process_fields($L["fields"])&&!Admin::get()->getErrors()){if($_POST["drop"])queries_redirect(substr(ME,0,-1),lang(215),drop_tables([$a]));else{$l=[];$Fa=[];$dn=false;$re=[];$Hi=reset($Ii);$Aa=" FIRST";foreach($L["fields"]as$u=>$k){$o=$te[$k["type"]];$Jm=($o!==null?$Xj[$o]:$k);if($k["field"]!=""){if(!$k["generated"])$k["default"]=null;$Hj=process_field($k,$Jm);$Fa[]=[$k["orig"],$Hj,$Aa];if(!$Hi||$Hj!==process_field($Hi,$Hi)){$l[]=[$k["orig"],$Hj,$Aa];if($k["orig"]!=""||$Aa)$dn=true;}if($o!==null)$re[idf_escape($k["field"])]=($a!=""&&DIALECT!="sqlite"?"ADD":" ").format_foreign_key(['table'=>$te[$k["type"]],'source'=>[$k["field"]],'target'=>[$Jm["field"]],'on_delete'=>$k["on_delete"],]);$Aa=" AFTER ".idf_escape($k["field"]);}elseif($k["orig"]!=""){$dn=true;$l[]=[$k["orig"]];}if($k["orig"]!=""){$Hi=next($Ii);if(!$Hi)$Aa="";}}$bj=[];if(in_array($L["partition_by"],$Zi)){foreach($L
+as$u=>$X){if(preg_match('~^partition~',$u))$bj[$u]=$X;}foreach($bj["partition_names"]as$u=>$A){if($A===""){unset($bj["partition_names"][$u]);unset($bj["partition_values"][$u]);}}$bj["partition_names"]=array_values($bj["partition_names"]);$bj["partition_values"]=array_values($bj["partition_values"]);if($bj==$dj)$bj=[];}elseif(str_contains(isset($R["Create_options"])?$R["Create_options"]:"","partitioned"))$bj=null;$nh=lang(216);if($a==""){cookie("neo_engine",isset($L["Engine"])?$L["Engine"]:"");$nh=lang(217);}$A=trim($L["name"]);$y=ME.(support("table")?"table=":"select=").urlencode($A);$J=alter_table($a,$A,(DIALECT=="sqlite"&&($dn||$re)?$Fa:$l),$re,($L["Comment"]!=$R["Comment"]?$L["Comment"]:null),($L["Engine"]&&$L["Engine"]!=$R["Engine"]?$L["Engine"]:""),($L["Collation"]&&$L["Collation"]!=$R["Collation"]?$L["Collation"]:""),($L["Auto_increment"]!=""?number($L["Auto_increment"]):""),$bj);if($J&&!Queries::$queries)redirect($y);queries_redirect($y,$nh,$J);}}if($a!="")page_header(lang(36).": ".h($a),["table"=>$a,lang(36)]);else
+page_header(lang(78),[lang(78)]);if(!$_POST){$Mm=Driver::get()->getTypes();$L=["Engine"=>$_COOKIE["neo_engine"],"fields"=>[["field"=>"","type"=>(isset($Mm["int"])?"int":(isset($Mm["integer"])?"integer":"")),"on_update"=>""]],"partition_names"=>[""],];if($a!=""){$L=$R;$L["name"]=$a;$L["fields"]=[];if(!$_GET["auto_increment"])$L["Auto_increment"]="";foreach($Ii
+as$k){$k["generated"]=$k["generated"]?:(isset($k["default"])?"DEFAULT":"");$L["fields"][]=$k;}if($Zi){$L+=$dj;$L["partition_names"][]="";$L["partition_values"][]="";}}}$jg=[];if($L["Collation"])$jg[$L["Collation"]]=true;foreach($L["fields"]as$k){if($k["collation"])$jg[$k["collation"]]=true;}$Fb=Admin::get()->getCollations(array_keys($jg));$zd=Driver::get()->engines();foreach($zd
+as$yd){if(!strcasecmp($yd,$L["Engine"])){$L["Engine"]=$yd;break;}}$ah=max_input_vars(12,20);if($ah){$cf=(count($L["fields"])>$ah?"":" hidden");echo"<p".($cf?" id='max-fields' data-columns='$ah'":"")." class='error$cf'>".max_input_vars_error()."\n";}echo"<form action='' method='post' id='form'>\n";if(support("columns")||$a==""){echo"<p>",lang(218),": ","<input class='input' name='name' data-maxlength='64' value='",h($L["name"]),"' autocapitalize='off'",(($a==""&&!$_POST)?" autofocus":""),">";if($zd)echo" ",html_select("Engine",[""=>"(".lang(219).")"]+$zd,$L["Engine"]),help_script_command("value",true);if($Fb&&!preg_match("~sqlite|mssql~",DIALECT))echo" ",html_select("Collation",[""=>"(".lang(92).")"]+$Fb,$L["Collation"]);echo" <input type='submit' class='button default' value='",lang(116),"'>","</p>";}if(support("columns")&&($a==""||!Driver::get()->isPartition($a))){echo"<div class='scrollable'>\n","<table id='edit-fields' class='nowrap'>\n";edit_fields($L["fields"],$Fb,"TABLE",$te);echo"</table>\n",script("initFieldsEditing(gid('edit-fields'));");if(support("move_col"))echo
+script("initSortable('#edit-fields tbody');");echo"</div>\n","<p>",lang(49),": ","<input type='number' class='input size' name='Auto_increment' size='6' value='",h($L["Auto_increment"]),"'>";$Rb=$_POST?$_POST["comments"]:Admin::get()->getSettings()->getParameter("commentsOpened");$Pb=$Rb?"":"hidden";if(support("comment")){echo
+checkbox("comments",1,$Rb,lang(48),"editingCommentsClick(this);","jsonly")," ";if(preg_match('~\n~',$L["Comment"]))echo"<textarea name='Comment' rows='2' cols='20'",($Pb?" class='$Pb'":""),">",h($L["Comment"]),"</textarea>";else
+echo"<input name='Comment' value='",h($L["Comment"]),"' data-maxlength='",(Connection::get()->isMinVersion("5.5")?2048:60),"' class='input $Pb'>";}echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(116),"'>";}elseif($a!="")echo"<p>";if($a!="")echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>",confirm(lang(220,$a)),"</p>\n";if($Zi&&(DIALECT=="sql"||$a=="")){echo"<div class='field-sets'>\n";$aj=preg_match('~RANGE|LIST~',$L["partition_by"]);print_fieldset_start("partition",lang(221),"split",(bool)$L["partition_by"]);echo"<p>",html_select("partition_by",array_merge([""],$Zi),$L["partition_by"]),help_script_command("value.replace(/./, 'PARTITION BY \$&')",true),script("qsl('select').onchange = partitionByChange;"),"(<input class='input' name='partition' value='",h($L["partition"]),"'>) ",lang(50),": ","<input type='number' name='partitions' class='input size ",($aj||!$L["partition_by"]?"hidden":""),"' value='",h($L["partitions"]),"'>","</p>\n","<table id='partition-table'",($aj?"":" class='hidden'"),">\n","<thead><tr><th>",lang(222),"</th><th>",lang(52),"</th></tr></thead>\n";foreach($L["partition_names"]as$u=>$X){echo"<tr>","<td><input class='input' name='partition_names[]' value='",h($X),"' autocapitalize='off'>";if($u==count($L["partition_names"])-1)echo
+script("qsl('input').oninput = partitionNameChange;");echo"</td>","<td><input class='input' name='partition_values[]' value='",h(isset($L["partition_values"][$u])?$L["partition_values"][$u]:""),"'></td>","</tr>\n";}echo"</table>\n","</p>\n";print_fieldset_end("partition");echo"</div>\n";}echo
+input_token(),"</form>\n";}elseif(isset($_GET["indexes"])){$a=$_GET["indexes"];$zf=["PRIMARY","UNIQUE","INDEX"];$R=table_status1($a,true);$xf=Driver::get()->getIndexAlgorithms($R);$d=Connection::get();$Wg=$d->isMariaDB();if(preg_match('~MyISAM|M?aria'.($d->isMinVersion($Wg?"10.0.5":"5.6")?'|InnoDB':'').'~i',$R["Engine"]))$zf[]="FULLTEXT";if(preg_match('~MyISAM|M?aria'.($d->isMinVersion($Wg?"10.2.2":"5.7")?'|InnoDB':'').'~i',$R["Engine"]))$zf[]="SPATIAL";if($Wg&&$d->isMinVersion("11.7")&&preg_match('~MyISAM|InnoDB~i',$R["Engine"]))$zf[]="VECTOR";$t=indexes($a);$l=fields($a);$Aj=[];if(DIALECT=="mongo"){$Aj=$t["_id_"];unset($zf[0]);unset($t["_id_"]);}$L=$_POST;if($L){$P=Admin::get()->getSettings();if($P->getParameter("indexOptions")!==null)$P->updateParameter("indexOptions",null);}if($_POST&&!$_POST["add"]&&!$_POST["drop_col"]){$Ha=[];foreach($L["indexes"]as$s){$A=$s["name"];if(in_array($s["type"],$zf)){$c=[];$Fg=[];$Mc=[];$ti=[];$wf=$xf?(in_array($s["algorithm"],$xf)?$s["algorithm"]:first($xf)):"";$yf=(support("partial_indexes")?$s["partial"]:"");$Yk=[];ksort($s["columns"]);foreach($s["columns"]as$u=>$b){if($b!=""){$v=isset($s["lengths"][$u])?$s["lengths"][$u]:null;$Kc=isset($s["descs"][$u])?$s["descs"][$u]:null;$si=isset($s["opclasses"][$u])?$s["opclasses"][$u]:null;$Yk[]=($l[$b]?idf_escape($b):$b).($v?"(".(+$v).")":"").($si!=""?" ".idf_escape($si):"").($Kc?" DESC":"");$c[]=$b;$Fg[]=($v?:null);$Mc[]=$Kc;$ti[]="$si";}}$Kd=$t[$A];if($Kd){ksort($Kd["columns"]);ksort($Kd["lengths"]);ksort($Kd["descs"]);if($s["type"]==$Kd["type"]&&array_values($Kd["columns"])===$c&&(!$Kd["lengths"]||array_values($Kd["lengths"])===$Fg)&&array_values($Kd["descs"])===$Mc&&(!$Kd["opclasses"]||array_values($Kd["opclasses"])===$ti)&&(!$xf||$Kd["algorithm"]===$wf)&&$Kd["partial"]==$yf){unset($t[$A]);continue;}}if($c)$Ha[]=[$s["type"],$A,$Yk,$wf,$yf];}}foreach($t
+as$A=>$Kd)$Ha[]=[$Kd["type"],$A,"DROP"];if(!$Ha)redirect(ME."table=".urlencode($a));queries_redirect(ME."table=".urlencode($a),lang(223),alter_indexes($a,$Ha));}page_header(lang(176).": ".h($a),["table"=>$a,lang(176)]);$ee=array_keys($l);if($_POST["add"]){foreach($L["indexes"]as$u=>$s){if($s["columns"][count($s["columns"])]!="")$L["indexes"][$u]["columns"][]="";}$s=end($L["indexes"]);if($s["type"]||array_filter($s["columns"],'strlen'))$L["indexes"][]=["columns"=>[1=>""]];}if(!$L){foreach($t
+as$u=>$s){$t[$u]["name"]=$u;$t[$u]["columns"][]="";}$t[]=["columns"=>[1=>""]];$L["indexes"]=$t;}$Fg=(DIALECT=="sql"||DIALECT=="mssql");$ti=Driver::get()->getIndexOpclasses();if($_POST)$cl=$_POST["options"];else{$cl=false;foreach($t
+as$s){if(array_filter(isset($s["lengths"])?$s["lengths"]:[])||array_filter(isset($s["descs"])?$s["descs"]:[])||array_filter(isset($s["opclasses"])?$s["opclasses"]:[])||(isset($s["partial"])?$s["partial"]:"")!=""){$cl=true;break;}}}echo"<form action='' method='post'>\n","<div class='scrollable'>\n","<table class='nowrap'>\n","<thead><tr>","<th id='label-type'>",lang(224),"</th>";$yi="class='idxopts".($cl?"":" hidden")."'";if(count($xf)>1)echo"<th id='label-method' $yi>",lang(225),doc_link(['sql'=>'create-index.html#create-index-storage-engine-index-types','mariadb'=>'ha-and-performance/optimization-and-tuning/optimization-and-indexes/storage-engine-index-types',]),"</th>";echo"<th><input type='submit' hidden>",lang(53).($Fg?"<span ".str_replace("class='","class='note ",$yi)."> (".lang(54).")</span>":"");if($Fg||support("descidx"))echo
+checkbox("options",1,$cl,lang(98),"indexOptionsShow(this.checked)","jsonly")."\n";echo"</th>","<th id='label-name'>",lang(226),"</th>";if(support("partial_indexes"))echo"<th id='label-condition' $yi>",lang(55),"</th>";echo"<th>","<button name='add[0]' value='1' title='",lang(100),"' class='button light hidden'>",icon_solo("add"),"</button>","</th>","</tr></thead>\n";if($Aj){echo"<tr><td>PRIMARY<td>";foreach($Aj["columns"]as$b)echo
+select_input(" disabled",array_combine($ee,$ee),$b),"<label><input type='checkbox' disabled>".lang(63)."</label> ";echo"<td><td>\n";}$eg=1;foreach($L["indexes"]as$s){if(!$_POST["drop_col"]||$eg!=key($_POST["drop_col"])){echo"<tr><td>",html_select("indexes[$eg][type]",[-1=>""]+$zf,$s["type"],($eg==count($L["indexes"])?"indexesAddRow.call(this);":""),"label-type"),"</td>";if(count($xf)>1)echo"<td $yi>",html_select("indexes[$eg][algorithm]",array_merge([""],$xf),$s['algorithm'],"label-method"),"</td>";echo"<td>";ksort($s["columns"]);$q=1;foreach($s["columns"]as$u=>$b){echo"<span>".select_input(" name='indexes[$eg][columns][$q]' title='".lang(44)."'",($l&&($b==""||$l[$b])?array_combine($ee,$ee):[]),$b,"partial(indexesChangeColumn, '".js_escape(DIALECT=="sql"?"":$_GET["indexes"]."_")."')"),"<span $yi>";if($Fg)echo"<input type='number' name='indexes[$eg][lengths][$q]' class='input size' value='".(h(isset($s["lengths"][$u])?$s["lengths"][$u]:"")),"' title='".lang(97),"'>";if($ti){$si=isset($s["opclasses"][$u])?$s["opclasses"][$u]:"";echo
+html_select("indexes[$eg][opclasses][$q]",[""=>"(".lang(227).")"]+array_combine($ti,$ti)+($si!=""?[$si=>$si]:[]),$si),'';}if(support("descidx"))echo
+checkbox("indexes[$eg][descs][$q]",1,isset($s["descs"][$u])?$s["descs"][$u]:false,lang(63));echo"<br></span></span>";$q++;}echo"</td>","<td><input name='indexes[$eg][name]' value='",h($s["name"]),"' class='input' autocapitalize='off' aria-labelledby='label-name'></td>\n";if(support("partial_indexes"))echo"<td $yi><input name='indexes[$eg][partial]' value='".h($s["partial"])."' autocapitalize='off' aria-labelledby='label-condition'>\n";echo"<td>","<button name='drop_col[$eg]' value='1' title='",lang(59),"' class='button light'>",icon_solo("remove"),"</button>",script("qsl('button').onclick = onRemoveIndexRowClick;"),"</td>\n";}$eg++;}echo"</table>\n","</div>\n","<p>","<input type='submit' class='button default' value='",lang(116),"'>",input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["database"])){$L=$_POST;if($_POST&&!isset($_POST["add_x"])){$A=trim($L["name"]);if($_POST["drop"]){$_GET["db"]="";queries_redirect(remove_from_uri("db|database"),lang(228),drop_databases([DB]));}elseif(DB!==$A){if(DB!=""){$_GET["db"]=$A;queries_redirect(preg_replace('~\bdb=[^&]*&~','',ME)."db=".urlencode($A),lang(229),rename_database($A,$L["collation"]));}else{$g=explode("\n",str_replace("\r","",$A));$El=true;$xg="";foreach($g
+as$h){if(count($g)==1||$h!=""){if(!create_database($h,$L["collation"]))$El=false;$xg=$h;}}restart_session();set_session("dbs",null);queries_redirect(ME."db=".urlencode($xg),lang(230),$El);}}else{if(!$L["collation"])redirect(substr(ME,0,-1));query_redirect("ALTER DATABASE ".idf_escape($A).(preg_match('~^[a-z0-9_]+$~i',$L["collation"])?" COLLATE $L[collation]":""),substr(ME,0,-1),lang(231));}}if(DB!="")page_header(lang(70).": ".h(DB),[lang(70)]);else
+page_header(lang(76),[lang(76)]);$A=DB;if($_POST)$A=$L["name"];elseif(DB!="")$L["collation"]=db_collation(DB,collations());elseif(DIALECT=="sql"){foreach(get_vals("SHOW GRANTS")as$Ke){if(preg_match('~ ON (`(([^\\\\`]|``|\\\\.)*)%`\.\*)?~',$Ke,$z)&&$z[1]){$A=stripcslashes(idf_unescape("`$z[2]`"));break;}}}$Fb=Admin::get()->getCollations($L["collation"]?[$L["collation"]]:[]);echo"<form action='' method='post'>\n","<p>";if($_POST["add_x"]||strpos($A,"\n"))echo"<textarea id='name' name='name' rows='10' cols='40'>",h($A),"</textarea><br>\n";else
+echo"<input class='input' name='name' id='name' value='",h($A),"' data-maxlength='64' autocapitalize='off' autofocus>\n";if($Fb)echo
+html_select("collation",[""=>"(".lang(92).")"]+$Fb,$L["collation"]),doc_link(['sql'=>"charset-charsets.html",'mariadb'=>"reference/data-types/string-data-types/character-sets/supported-character-sets-and-collations",]),"\n";echo"<input type='submit' class='button default' value='",lang(116),"'>\n";if(DB!="")echo"<input type='submit' class='button' name='drop' value='".lang(167)."'>".confirm(lang(220,DB))."\n";elseif(!$_POST["add_x"]&&$_GET["db"]=="")echo"<button name='add_x' value='1' title='",lang(100),"' class='button light'>",icon_solo("add"),"</button>\n";echo
+input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["call"])){$oa=$_GET["name"]?:$_GET["call"];page_header(lang(232).": ".h($oa),[lang(232)]);$ok=routine($_GET["call"],(isset($_GET["callf"])?"FUNCTION":"PROCEDURE"));$tf=[];$Ni=[];foreach($ok["fields"]as$q=>$k){if(substr($k["inout"],-3)=="OUT"&&DIALECT=='sql')$Ni[$q]="@".idf_escape($k["field"])." AS ".idf_escape($k["field"]);if(!$k["inout"]||substr($k["inout"],0,2)=="IN")$tf[]=$q;}if($_POST){$mb=[];foreach($ok["fields"]as$u=>$k){$X="";if(in_array($u,$tf)){$X=process_input($k);if($X===false)$X="''";if(isset($Ni[$u]))Connection::get()->query("SET @".idf_escape($k["field"])." = $X");}if(isset($Ni[$u]))$mb[]="@".idf_escape($k["field"]);elseif(in_array($u,$tf))$mb[]=$X;}$I=(isset($_GET["callf"])?"SELECT ":"CALL ").($ok["returns"]&&$ok["returns"]["type"]=="record"?"* FROM ":"").table($oa)."(".implode(", ",$mb).")";$tl=microtime(true);$J=Connection::get()->multiQuery($I);$za=Connection::get()->getAffectedRows();echo
+Admin::get()->formatSelectQuery($I,$tl,!$J);if(!$J)echo"<p class='error'>".error()."\n";else{$Yb=connect();if($Yb)$Yb->selectDatabase(DB);$Th=false;do{$J=Connection::get()->storeResult();if($Th&&Connection::get()->getError())echo"<p class='error'>".error()."\n";elseif(is_object($J))print_select_result($J,$Yb);else
+echo"<p class='message'>".lang(233,$za)." <span class='time'>".@date("H:i:s")."</span>\n";}while($Th=Connection::get()->nextResult());if($Ni)print_select_result(Connection::get()->query("SELECT ".implode(", ",$Ni)));}}echo"<form action='' method='post'>\n";if($tf){echo"<table class='box'>\n";foreach($tf
+as$u){$k=$ok["fields"][$u];$A=$k["field"];echo"<tr><th>".Admin::get()->getFieldName($k);$Y=isset($_POST["fields"][$A])?$_POST["fields"][$A]:"";if($Y!=""){if($k["type"]=="set")$Y=implode(",",$Y);}input($k,$Y,(string)(isset($_POST["function"][$A])?$_POST["function"][$A]:""));echo"\n";}echo"</table>\n";}echo"<p>\n","<input type='submit' class='button' value='",lang(232),"'>\n",input_token(),"</p>\n","</form>\n";$Ob=$ok["comment"];if($Ob!==null&&$Ob!==""){$Ob=h(trim($ok["comment"],"\n"));if(preg_match('~^ +~',$Ob,$_)){preg_match_all("~^($_[0]|$)~m",$Ob,$Kg);if(count($Kg[0])==substr_count($Ob,"\n"))$Ob=preg_replace("~^($_[0])~m","",$Ob);}$Ob=preg_replace('~(^|[^\n]\n)(Description|Parameters|Example)\n~',"$1\n<strong>$2</strong>\n",$Ob);echo"<pre class='comment'>$Ob</pre>\n";}}elseif(isset($_GET["foreign"])){$a=$_GET["foreign"];$A=$_GET["name"];$L=$_POST;if($_POST&&!$_POST["add"]&&!$_POST["change"]&&!$_POST["change-js"]){if(!$_POST["drop"]){$L["source"]=array_filter($L["source"],'strlen');ksort($L["source"]);$gm=[];foreach($L["source"]as$u=>$X)$gm[$u]=$L["target"][$u];$L["target"]=$gm;}if(DIALECT=="sqlite")$J=recreate_table($a,$a,[],[],[" $A"=>($L["drop"]?"":" ".format_foreign_key($L))]);else{$Ha="ALTER TABLE ".table($a);$J=($A==""||queries("$Ha DROP ".(DIALECT=="sql"?"FOREIGN KEY ":"CONSTRAINT ").idf_escape($A)));if(!$L["drop"])$J=queries("$Ha ADD".format_foreign_key($L));}queries_redirect(ME."table=".urlencode($a),($L["drop"]?lang(234):($A!=""?lang(235):lang(236))),(bool)$J);if(!$L["drop"])Admin::get()->addError(lang(237));}if($A!="")page_header(lang(238).": ".h($A),["table"=>$a,lang(238)]);else
+page_header(lang(180).": ".h($a),["table"=>$a,lang(180)]);if($_POST){ksort($L["source"]);if($_POST["change"]||$_POST["change-js"])$L["target"]=[];else$L["source"][]="";}elseif($A!=""){$te=foreign_keys($a);$L=$te[$A];$L["source"][]="";}else{$L["table"]=$a;$L["source"]=[""];}echo"<form action='' method='post'>\n";$kl=array_keys(fields($a));if($L["db"]!="")Connection::get()->selectDatabase($L["db"]);if($L["ns"]!=""){$Ji=get_schema();set_schema($L["ns"]);}$Wj=array_keys(array_filter(table_status('',true),'AdminNeo\fk_support'));$gm=$Wj?array_keys(fields(in_array($L["table"],$Wj)?$L["table"]:reset($Wj))):[];$oi="this.form['change-js'].value = '1'; this.form.submit();";echo"<p>","<span id='label-table'>",lang(239),":</span> ",html_select("table",$Wj,$L["table"],$oi,"label-table");if(DIALECT!="sqlite"){$_c=[];foreach(Admin::get()->getDatabases()as$h){if(!information_schema($h))$_c[]=$h;}echo"<span id='label-db'>",lang(240),":</span> ",html_select("db",$_c,$L["db"]!=""?$L["db"]:$_GET["db"],$oi,"label-db");}echo
+input_hidden("change-js"),"<noscript><input type='submit' class='button' name='change' value='",lang(241),"'></noscript>","</p>\n","<table>","<thead><tr><th id='label-source'>",lang(177),"<th id='label-target'>",lang(178),"</thead>\n";$eg=0;foreach($L["source"]as$u=>$X){echo"<tr>","<td>".html_select("source[".(+$u)."]",[-1=>""]+$kl,$X,($eg==count($L["source"])-1?"foreignAddRow.call(this);":""),"label-source"),"<td>".html_select("target[".(+$u)."]",$gm,isset($L["target"][$u])?$L["target"][$u]:null,"","label-target");$eg++;}echo"</table>\n","<noscript><p><input type='submit' class='button' name='add' value='",lang(242),"'></p></noscript>","<p>\n","<span id='label-delete'>".lang(94),":</span> ",html_select("on_delete",[-1=>""]+Driver::get()->getOnActions(),$L["on_delete"],"","label-delete"),"<span id='label-update'>".lang(93),":</span> ",html_select("on_update",[-1=>""]+Driver::get()->getOnActions(),$L["on_update"],"","label-update");if(DRIVER=='pgsql')echo
+html_select("deferrable",['NOT DEFERRABLE','DEFERRABLE','DEFERRABLE INITIALLY DEFERRED'],$L["deferrable"]);echo
+doc_link(['sql'=>"innodb-foreign-key-constraints.html",'mariadb'=>"architecture/server-constraints/foreign-key-constraints",]),"</p>\n<p>","<input type='submit' class='button default' value='",lang(116),"'>";if($A!="")echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>",confirm(lang(220,$A));echo
+input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["view"])){$a=$_GET["view"];$L=$_POST;$Ki="VIEW";if(DIALECT=="pgsql"&&$a!=""){$vl=table_status1($a);$Ki=strtoupper($vl["Engine"]);}if($_POST){$A=trim($L["name"]);$Ma=" AS\n$L[select]";$y=ME."table=".urlencode($A);$nh=lang(243);$U=($_POST["materialized"]?"MATERIALIZED VIEW":"VIEW");if(!$_POST["drop"]&&$a==$A&&DIALECT!="sqlite"&&$U=="VIEW"&&$Ki=="VIEW")query_redirect((DIALECT=="mssql"?"ALTER":"CREATE OR REPLACE")." VIEW ".table($A).$Ma,$y,$nh);else{$im="adminneo_".uniqid();drop_create("DROP $Ki ".table($a),"CREATE $U ".table($A).$Ma,"DROP $U ".table($A),"CREATE $U ".table($im).$Ma,"DROP $U ".table($im),($_POST["drop"]?substr(ME,0,-1):$y),lang(244),$nh,lang(245),$a,$A);}}if(!$_POST&&$a!=""){$L=view($a);$L["name"]=$a;$L["materialized"]=($Ki!="VIEW");if($j=error())Admin::get()->addError($j);}if($a!="")page_header(lang(37).": ".h($a),["table"=>$a,lang(37)]);else
+page_header(lang(246),[lang(246)]);echo"<form action='' method='post'>\n","<p>",lang(226),":","<input class='input' name='name' value='",h($L["name"]),"' data-maxlength='64' autocapitalize='off'>\n";if(support("materializedview"))echo
+checkbox("materialized",1,$L["materialized"],lang(168));echo"</p>\n<p>";textarea("select",$L["select"]);echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(116),"'>\n";if($a!="")echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>\n",confirm(lang(220,$a));echo
+input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["event"])){$ea=$_GET["event"];$Mf=["YEAR","QUARTER","MONTH","DAY","HOUR","MINUTE","WEEK","SECOND","YEAR_MONTH","DAY_HOUR","DAY_MINUTE","DAY_SECOND","HOUR_MINUTE","HOUR_SECOND","MINUTE_SECOND"];$wl=["ENABLED"=>"ENABLE","DISABLED"=>"DISABLE","SLAVESIDE_DISABLED"=>"DISABLE ON SLAVE"];$L=$_POST;if($_POST){if($_POST["drop"])query_redirect("DROP EVENT ".idf_escape($ea),substr(ME,0,-1),lang(247));elseif(in_array($L["INTERVAL_FIELD"],$Mf)&&isset($wl[$L["STATUS"]])){$zk="\nON SCHEDULE ".($L["INTERVAL_VALUE"]?"EVERY ".q($L["INTERVAL_VALUE"])." $L[INTERVAL_FIELD]".($L["STARTS"]?" STARTS ".q($L["STARTS"]):"").($L["ENDS"]?" ENDS ".q($L["ENDS"]):""):"AT ".q($L["STARTS"]))." ON COMPLETION".($L["ON_COMPLETION"]?"":" NOT")." PRESERVE";queries_redirect(substr(ME,0,-1),($ea!=""?lang(248):lang(249)),(bool)queries(($ea!=""?"ALTER EVENT ".idf_escape($ea).$zk.($ea!=$L["EVENT_NAME"]?"\nRENAME TO ".idf_escape($L["EVENT_NAME"]):""):"CREATE EVENT ".idf_escape($L["EVENT_NAME"]).$zk)."\n".$wl[$L["STATUS"]]." COMMENT ".q($L["EVENT_COMMENT"]).rtrim(" DO\n$L[EVENT_DEFINITION]",";").";"));}}if($ea!="")page_header(lang(250).": ".h($ea),[lang(250)]);else
+page_header(lang(251),[lang(251)]);if(!$L&&$ea!=""){$M=get_rows("SELECT * FROM information_schema.EVENTS WHERE EVENT_SCHEMA = ".q(DB)." AND EVENT_NAME = ".q($ea));$L=reset($M);}echo"<form action='' method='post'>\n","<table class='box box-light'>\n","<tr><th>",lang(226),"</th><td>","<input class='input' name='EVENT_NAME' value='",h($L["EVENT_NAME"]),"' data-maxlength='64' autocapitalize='off'>","</td></tr>\n","<tr><th title='datetime'>",lang(252),"</th><td>","<input class='input' name='STARTS' value='",h("$L[EXECUTE_AT]$L[STARTS]"),"'>","</td></tr>\n","<tr><th title='datetime'>",lang(253),"</th><td>","<input class='input' name='ENDS' value='",h($L["ENDS"]),"'>","</td></tr>\n","<tr><th>",lang(254),"</th><td>","<input type='number' name='INTERVAL_VALUE' value='",h($L["INTERVAL_VALUE"]),"' class='input size'> ",html_select("INTERVAL_FIELD",$Mf,$L["INTERVAL_FIELD"]),"</td></tr>\n","<tr><th>",lang(159),"</th><td>",html_select("STATUS",$wl,$L["STATUS"]),"</td></tr>\n","<tr><th>",lang(48),"</th><td>","<input class='input' name='EVENT_COMMENT' value='",h($L["EVENT_COMMENT"]),"' data-maxlength='64'>","</td></tr>\n","<tr><th></th><td>",checkbox("ON_COMPLETION","PRESERVE",$L["ON_COMPLETION"]=="PRESERVE",lang(255)),"</td></tr>\n","</table>\n","<p>";textarea("EVENT_DEFINITION",$L["EVENT_DEFINITION"]);echo"</p>\n","<p>","<input type='submit' class='button default' value='",lang(116),"'>";if($ea!="")echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>",confirm(lang(220,$ea));echo"</p>\n",input_token(),"</form>\n";}elseif(isset($_GET["procedure"])){$oa=($_GET["name"]?:$_GET["procedure"]);$ok=(isset($_GET["function"])?"FUNCTION":"PROCEDURE");$L=$_POST;$L["fields"]=(array)$L["fields"];if($_POST&&!process_fields($L["fields"])){foreach($L["fields"]as$u=>$k){if($k["field"]=="")unset($L["fields"][$u]);}$ji=routine_id($oa,routine($_GET["procedure"],$ok));$Qh=routine_id($L["name"],$L);$e=create_routine($ok,$L);$y=substr(ME,0,-1);$nh=lang(256);if(!$_POST["drop"]&&$ji==$Qh&&(DIALECT!="sql"||Connection::get()->isMariaDB()))query_redirect(substr_replace($e,' OR REPLACE',6,0),$y,$nh);else{$im="adminneo_".uniqid();drop_create("DROP $ok $ji",$e,"DROP $ok $Qh",create_routine($ok,["name"=>$im]+$L),"DROP $ok ".routine_id($im,$L),$y,lang(257),$nh,lang(258),$oa,$L["name"]);}}if($oa!=""){$T=isset($_GET["function"])?lang(259):lang(260);page_header($T.": ".h($oa),[$T]);}else{$T=isset($_GET["function"])?lang(261):lang(262);page_header($T,[$T]);}if(!$_POST){if($oa=="")$L["language"]="sql";else{$L=routine($_GET["procedure"],$ok);$L["name"]=$oa;}}$sb=get_vals("SHOW CHARACTER SET");sort($sb);$pk=routine_languages();echo"<form action='' method='post' id='form'>\n","<p>",lang(226),": ","<input class='input' name='name' value='",h($L["name"]),"' data-maxlength='64' autocapitalize='off'>";if($pk)echo"<span id='label-language'>",lang(10),":</span> ",html_select("language",$pk,$L["language"],"","label-language");echo"<input type='submit' class='button default' value='",lang(116),"'>","</p>\n","<div class='scrollable'>\n","<table class='nowrap' id='edit-fields'>\n";edit_fields($L["fields"],$sb,$ok);if(isset($_GET["function"])){echo"<tbody><tr>";if(support("move_col"))echo"<th></th>";echo"<th>",lang(263),"</th>";edit_type("returns",(array)$L["returns"],$sb,[],(DIALECT=="pgsql"?["void","trigger"]:[]));echo"<td></td>","</tr></tbody>\n";}echo"</table>\n",script("initFieldsEditing(gid('edit-fields'));");if(support("move_col"))echo
+script("initSortable('#edit-fields tbody');");echo"</div>\n","<p>";textarea("definition",$L["definition"],20);echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(116),"'>";if($oa!="")echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>",confirm(lang(220,$oa));echo
+input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["check"])){$a=$_GET["check"];$A=$_GET["name"];$L=$_POST;if($L){if(DIALECT=="sqlite")$El=recreate_table($a,$a,[],[],[],"",[],"$A",($L["drop"]?"":$L["clause"]));else{$El=($A==""||queries("ALTER TABLE ".table($a)." DROP CONSTRAINT ".idf_escape($A)));if(!$L["drop"])$El=(bool)queries("ALTER TABLE ".table($a)." ADD".($L["name"]!=""?" CONSTRAINT ".idf_escape($L["name"]):"")." CHECK ($L[clause])");}queries_redirect(ME."table=".urlencode($a),($L["drop"]?lang(264):($A!=""?lang(265):lang(266))),$El);}if($A!="")page_header(lang(267).": ".h($A),["table"=>$a,lang(267)]);else
+page_header(lang(182).": ".h($a),["table"=>$a,lang(182)]);if(!$L){$xb=Driver::get()->checkConstraints($a);$L=["name"=>$A,"clause"=>$xb[$A]];}echo"<form action='' method='post'>\n","<p>";if(DIALECT!="sqlite")echo
+lang(226).': <input name="name" value="'.h($L["name"]).'" class="input" data-maxlength="64" autocapitalize="off"> ';echo
+doc_link(['sql'=>"create-table-check-constraints.html",'mariadb'=>"reference/sql-statements/data-definition/constraint",],"?"),"</p>\n<p>";textarea("clause",$L["clause"]);echo"</p>\n<p>","<input type='submit' class='button default' value='",lang(116),"'>";if($A!="")echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>",confirm(lang(220,$A));echo
+input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["trigger"])){$a=$_GET["trigger"];$A=isset($_GET["name"])?$_GET["name"]:"";$Fm=trigger_options();$L=trigger($A,$a)+["Trigger"=>$a."_bi"];if($_POST){if(in_array($_POST["Timing"],$Fm["Timing"])&&in_array($_POST["Event"],$Fm["Event"])&&in_array($_POST["Type"],$Fm["Type"])){$mi=" ON ".table($a);$fd="DROP TRIGGER ".idf_escape($A).(DIALECT=="pgsql"?$mi:"");$y=ME."table=".urlencode($a);if($_POST["drop"])query_redirect($fd,$y,lang(268));else{if($A!="")queries($fd);queries_redirect($y,($A!=""?lang(269):lang(270)),(bool)queries(create_trigger($mi,$_POST)));if($A!="")queries(create_trigger($mi,$L+["Type"=>reset($Fm["Type"])]));}}$L=$_POST;}if($A!="")page_header(lang(271).": ".h($A),["table"=>$a,lang(271)]);else
+page_header(lang(184).": ".h($a),["table"=>$a,lang(184)]);echo"<form action='' method='post' id='form'>\n","<table class='box box-light'>\n","<tr><th id='label-time'>",lang(272),"</th><td>",html_select("Timing",$Fm["Timing"],$L["Timing"],"triggerChange(/^".js_escape_re($a)."_[ba][iud]$/, '".js_escape($a)."', this.form);","label-time"),"</td></tr>\n","<tr><th id='label-event'>",lang(273),"</th><td>",html_select("Event",$Fm["Event"],$L["Event"],"this.form['Timing'].onchange();","label-event");if(in_array("UPDATE OF",$Fm["Event"]))echo" <input name='Of' value='".h($L["Of"])."' class='input hidden'>";echo"</td></tr>\n","<tr><th id='label-type'>",lang(45),"</th><td>",html_select("Type",$Fm["Type"],$L["Type"],"","label-type"),"</td></tr>\n","</table>\n","<p>",lang(226),"<input class='input' name='Trigger' value='",h($L["Trigger"]),"' data-maxlength='64' autocapitalize='off'>","</p>\n",script("gid('form')['Timing'].onchange();"),"<p>";textarea("Statement",$L["Statement"]);echo"</p>\n","<p>","<input type='submit' class='button default' value='",lang(116),"'>";if($A!="")echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>",confirm(lang(220,$A));echo"</p>\n",input_token(),"</form>\n";}elseif(isset($_GET["user"])){$qa=$_GET["user"];$Ej=[""=>["All privileges"=>""]];foreach(get_rows("SHOW PRIVILEGES")as$L){foreach(explode(",",($L["Privilege"]=="Grant option"?"":$L["Context"]))as$cc)$Ej[$cc=="File access on server"?"Server Admin":$cc][$L["Privilege"]]=$L["Comment"];}unset($Ej["Server Admin"]["Usage"]);foreach($Ej["Tables"]as$u=>$X)unset($Ej["Databases"][$u]);$Ph=[];if($_POST){foreach($_POST["objects"]as$u=>$X)$Ph[$X]=(array)$Ph[$X]+(array)$_POST["grants"][$u];}$Me=[];if(isset($_GET["host"])&&($J=Connection::get()->query("SHOW GRANTS FOR ".q($qa)."@".q($_GET["host"])))){while($L=$J->fetchRow()){if(preg_match('~GRANT (.*) ON (.*) TO ~',$L[0],$z)&&preg_match_all('~ *([^(,]*[^ ,(])( *\([^)]+\))?~',$z[1],$_,PREG_SET_ORDER)){foreach($_
+as$X){if($X[1]!="USAGE")$Me["$z[2]$X[2]"][$X[1]]=true;if(preg_match('~ WITH GRANT OPTION~',$L[0]))$Me["$z[2]$X[2]"]["GRANT OPTION"]=true;}}}}$mj=!Connection::get()->isMariaDB()&&Connection::get()->isMinVersion("8");if($_POST){$li=(isset($_GET["host"])?q($qa)."@".q($_GET["host"]):"''");if($_POST["drop"])query_redirect("DROP USER $li",ME."privileges=",lang(274));else{$Sh=q($_POST["user"])."@".q($_POST["host"]);$fj=$_POST["pass"];$mc=false;$J=true;if($li!=$Sh){$mc=(bool)queries("CREATE USER $Sh IDENTIFIED BY ".($_POST["hashed"]?"PASSWORD ":"").q($fj));$J=$mc;}elseif($fj!="")$J=(bool)queries("SET PASSWORD FOR $Sh = ".($mj||$_POST["hashed"]?q($fj):"PASSWORD(".q($fj).")"));if($J){$lk=[];foreach($Ph
+as$ci=>$Ke){if(isset($_GET["grant"]))$Ke=array_filter($Ke);$Ke=array_keys($Ke);if(isset($_GET["grant"]))$lk=array_diff(array_keys(array_filter($Ph[$ci],'strlen')),$Ke);elseif($li==$Sh){$ii=array_keys((array)$Me[$ci]);$lk=array_diff($ii,$Ke);$Ke=array_diff($Ke,$ii);unset($Me[$ci]);}if(preg_match('~^(.+)\s*(\(.*\))?$~U',$ci,$z)&&(!grant(false,$lk,$z[2],$z[1],$Sh)||!grant(true,$Ke,$z[2],$z[1],$Sh))){$J=false;break;}}}if($J&&isset($_GET["host"])){if($li!=$Sh)queries("DROP USER $li");elseif(!isset($_GET["grant"])){foreach($Me
+as$ci=>$lk){if(preg_match('~^(.+)(\(.*\))?$~U',$ci,$z))grant(false,array_keys($lk),$z[2],$z[1],$Sh);}}}if($J&&!Queries::$queries)redirect(ME."privileges=");queries_redirect(ME."privileges=",(isset($_GET["host"])?lang(275):lang(276)),$J);if($mc)Connection::get()->query("DROP USER $Sh");}}$T=isset($_GET["host"])?lang(6).": ".h("$qa@$_GET[host]"):lang(192);$tm=isset($_GET["host"])?h($qa):lang(192);page_header($T,["privileges"=>['',lang(73)],$tm]);if($_POST){$L=$_POST;$Me=$Ph;}else{$L=$_GET+["host"=>Connection::get()->getValue("SELECT SUBSTRING_INDEX(CURRENT_USER, '@', -1)")];if($Me)$Me[".*"]=[];elseif(DB!="")$Me[idf_escape(addcslashes(DB,"%_\\")).".*"]=[];else$Me["*.* "]=[];}echo"<form action='' method='post'>\n","<table class='box box-light'>\n","<tr><th>",lang(5),"</th>","<td><input class='input' name='host' data-maxlength='60' value='",h($L["host"]),"' autocapitalize='off'></td>\n","<tr><th>",lang(6),"</th>","<td><input class='input' name='user' data-maxlength='80' value='",h($L["user"]),"' autocapitalize='off'></td>\n",'<tr><th>',lang(30),"</th>","<td><input class='input' name='pass' id='pass' value='",h($L["pass"]),"' autocomplete='new-password'>";if(!$mj)echo
+checkbox("hashed",1,$L["hashed"],lang(277),"typePassword(this.form['pass'], this.checked);");echo"</td>\n";if(!$L["hashed"])echo
+script("typePassword(gid('pass'));");echo"</table>\n","<div class='scrollable'><table class='checkable'>\n","<thead><tr><th colspan='2'>".lang(73).doc_link(['sql'=>"grant.html#priv_level","mariadb"=>"reference/sql-statements/account-management-sql-statements/grant#privilege-levels"])."</th>";$q=0;foreach($Me
+as$ci=>$Ke){echo"<th>";if($ci=="*.*")echo"*.*",input_hidden("objects[$q]","*.*");else
+echo"<input class='input' name='objects[$q]' value='".h(trim($ci))."' size='10' autocapitalize='off'>";echo"</th>";$q++;}echo"</tr></thead>\n";foreach([""=>"","Server Admin"=>lang(5),"Databases"=>lang(31),"Tables"=>lang(9),"Procedures"=>lang(278),]as$cc=>$Kc){foreach((array)$Ej[$cc]as$Dj=>$Ob){echo"<tr>";if($Kc)echo"<td>$Kc</td>";echo"<td".(!$Kc?" colspan='2'":"").' lang="en" title="'.h($Ob).'">'.h($Dj)."</td>";$q=0;foreach($Me
+as$ci=>$Ke){$A="'grants[$q][".h(strtoupper($Dj))."]'";$Y=$Ke[strtoupper($Dj)];$Ij=strpos($ci,"@")!==false;$Oh=$ci==".*";$Da=$Dj=="All privileges";$Le=$Dj=="Grant option";if($ci=="*.*"&&$Dj=="Proxy")echo"<td></td>";elseif($Ij&&$Dj!="Proxy"&&!$Le)echo"<td></td>";elseif($cc=="Server Admin"&&$ci!=(isset($Me["*.*"])?"*.*":".*")&&!(($Ij||$Oh)&&$Dj=="Proxy"))echo"<td></td>";elseif(isset($_GET["grant"]))echo"<td><select name=$A>"."<option></option>"."<option value='1'".($Y?" selected":"").">".lang(279)."</option>"."<option value='0'".($Y=="0"?" selected":"").">".lang(280)."</option>"."</select></td>";else{echo"<td class='center'><label class='block'>","<input type='checkbox' name=$A value='1'".($Y?" checked":"").($Da?" id='grants-$q-all'":(!$Le?" class='grants-$q'":"")).">";if($Da)echo
+script("qsl('input').onclick = function () { if (this.checked) formUncheckAll('.grants-$q'); };");elseif(!$Le)echo
+script("qsl('input').onclick = function () { if (this.checked) formUncheck('grants-$q-all'); };");echo"</label>";}$q++;}echo"</tr>";}}echo"</table></div>\n","<p>","<input type='submit' class='button default' value='",lang(116),"'>\n";if(isset($_GET["host"]))echo"<input type='submit' class='button' name='drop' value='",lang(167),"'>\n",confirm(lang(220,"$qa@$_GET[host]"));echo
+input_token(),"</p>\n","</form>\n";}elseif(isset($_GET["processlist"])){if(support("kill")){if($_POST){$pg=0;foreach((array)$_POST["kill"]as$X){if(kill_process($X))$pg++;}queries_redirect(ME."processlist=",lang(281,$pg),$pg||!$_POST["kill"]);}}page_header(lang(157),[lang(157)]);echo"<form action='' method='post'>\n","<div class='scrollable'>\n","<table class='nowrap checkable'>\n";$q=-1;foreach(process_list()as$q=>$L){if(!$q){echo"<thead><tr lang='en'>".(support("kill")?"<th>":"");foreach($L
+as$u=>$X)echo"<th>$u".doc_link(['sql'=>"show-processlist.html#processlist_".strtolower($u),'mariadb'=>"reference/sql-statements/administrative-sql-statements/show/show-processlist",]);echo"</thead>\n","<tbody>\n";}echo"<tr>".(support("kill")?"<td>".checkbox("kill[]",$L[DIALECT=="sql"?"Id":"pid"],0):"");foreach($L
+as$u=>$X)echo"<td>".($X!=""&&((DIALECT=="sql"&&$u=="Info"&&preg_match("~Query|Killed~",$L["Command"]))||(DIALECT=="pgsql"&&$u=="query")||(DIALECT=="oracle"&&$u=="sql_text"))?"<code class='jush-".DIALECT."'>".truncate_utf8($X,100).'</code> <a href="'.h(ME.($L["db"]!=""?"db=".urlencode($L["db"])."&":"")."sql=".urlencode($X)).'">'.icon("edit").lang(282).'</a>':h($X));echo"\n";}if($q>=0)echo"</tbody>\n",script("mixin(qsl('tbody'), {onclick: tableClick, ondblclick: event => tableClick(event, true)});");echo"</table>\n","</div>\n","<p>";if(support("kill"))echo($q+1)."/".lang(283,max_connections()),"<p><input type='submit' class='button' value='".lang(284)."'>\n";echo
+input_token(),"</p>\n","</form>\n",script("tableCheck();");}elseif(isset($_GET["select"])){$a=$_GET["select"];$R=table_status1($a);$t=indexes($a);$l=fields($a);$te=column_foreign_keys($a);$ei=$R["Oid"];$mk=[];$c=[];$Dk=[];$Ai=[];$mm=null;foreach($l
+as$u=>$k){$A=Admin::get()->getFieldName($k);$Jh=html_entity_decode(strip_tags($A),ENT_QUOTES);if(isset($k["privileges"]["select"])&&$A!=""){$c[$u]=$Jh;if(is_shortable($k))$mm=Admin::get()->processSelectionLength();}if(isset($k["privileges"]["where"])&&$A!="")$Dk[$u]=$Jh;if(isset($k["privileges"]["order"])&&$A!="")$Ai[$u]=$Jh;$mk+=$k["privileges"];}list($N,$Ne)=Admin::get()->processSelectionColumns($c,$t);$N=array_unique($N);$Ne=array_unique($Ne);$Wf=count($Ne)<count($N);$Z=Admin::get()->processSelectionSearch($l,$t);$D=Admin::get()->processSelectionOrder($l,$t);$w=Admin::get()->processSelectionLimit();$Ba=$N;if(DIALECT=="pgsql"||DIALECT=="mssql"||DIALECT=="clickhouse"){foreach((array)$_GET["columns"]as$u=>$X){if(isset($Ba[$u])&&$X["fun"])$Ba[$u].=" AS ".idf_escape(apply_sql_function($X["fun"],($X["col"]!=""?$X["col"]:"*")));}}if($_GET["modify"]&&!Admin::get()->isDataEditAllowed())redirect(ME."select=".urlencode($a));if($_GET["val"]&&is_ajax()){header("Content-Type: text/plain; charset=utf-8");foreach($_GET["val"]as$Rm=>$L){$Ma=convert_field($l[key($L)]);$N=[$Ma?:idf_escape(key($L))];$Z[]=where_check($Rm,$l);$K=Driver::get()->select($a,$N,$Z,$N);if(is_object($K))echo
+first($K->fetchRow());}exit;}$Aj=$Um=[];foreach($t
+as$s){if($s["type"]=="PRIMARY"){$Aj=array_flip($s["columns"]);$Um=($N?$Aj:[]);foreach($Um
+as$u=>$X){if(in_array(idf_escape($u),$N))unset($Um[$u]);}break;}}if($ei&&!$Aj){$Aj=$Um=[$ei=>0];$t[]=["type"=>"PRIMARY","columns"=>[$ei]];}$P=Admin::get()->getSettings();if($_POST){$Fn=$Z;if(!$_POST["all"]&&is_array($_POST["check"])){$xb=[];foreach($_POST["check"]as$tb)$xb[]=where_check($tb,$l);$Fn[]="((".implode(") OR (",$xb)."))";}$Fn=($Fn?"\nWHERE ".implode(" AND ",$Fn):"");if($_POST["export"]){$P->updateParameters(["exportFormat"=>$_POST["format"],"exportOutput"=>$_POST["output"],]);dump_headers($a);Admin::get()->dumpTable($a,"");$Be=($N?implode(", ",$Ba):"*").convert_fields($c,$l,$N)."\nFROM ".table($a);$Qe=($Ne&&$Wf?"\nGROUP BY ".implode(", ",$Ne):"").($D?"\nORDER BY ".implode(", ",$D):"");if(!is_array($_POST["check"])||$Aj)$I="SELECT $Be$Fn$Qe";else{$Om=[];foreach($_POST["check"]as$X)$Om[]="(SELECT".limit($Be,"\nWHERE ".($Z?implode(" AND ",$Z)." AND ":"").where_check($X,$l).$Qe,1).")";$I=implode(" UNION ALL ",$Om);}Admin::get()->dumpData($a,"table",$I);exit;}if($_POST["save"]||$_POST["delete"]){$J=true;$za=0;$Yk=[];if(!$_POST["delete"]){$Mk=array_keys($_POST["fields"]+$_POST["function"]);foreach($Mk
+as$A){$X=process_input($l[$A]);if($X!==null&&($_POST["clone"]||$X!==false))$Yk[idf_escape($A)]=($X!==false?$X:idf_escape($A));}}if($_POST["delete"]||$Yk){if($_POST["clone"])$I="INTO ".table($a)." (".implode(", ",array_keys($Yk)).")\nSELECT ".implode(", ",$Yk)."\nFROM ".table($a);if($_POST["all"]||($Aj&&is_array($_POST["check"]))||$Wf){$J=($_POST["delete"]?Driver::get()->delete($a,$Fn):($_POST["clone"]?queries("INSERT $I$Fn".Driver::get()->getInsertReturningSql($a)):Driver::get()->update($a,$Yk,$Fn)));$za=Connection::get()->getAffectedRows();if(is_object($J))$za+=$J->getRowsCount();}else{foreach((array)$_POST["check"]as$X){$En="\nWHERE ".($Z?implode(" AND ",$Z)." AND ":"").where_check($X,$l);$J=($_POST["delete"]?Driver::get()->delete($a,$En,1):($_POST["clone"]?queries("INSERT".limit1($a,$I,$En)):Driver::get()->update($a,$Yk,$En,1)));if(!$J)break;$za+=Connection::get()->getAffectedRows();}}}$nh=lang(285,$za);if($_POST["clone"]&&$J&&$za==1){$yg=last_id($J);if($yg)$nh=lang(214," $yg");}queries_redirect(remove_from_uri($_POST["all"]&&$_POST["delete"]?"page":""),$nh,(bool)$J);if(!$_POST["delete"]){$rd=array_filter($l,function($k){return!(isset($k["generated"])?$k["generated"]:null);});edit_form($a,$rd,(array)$_POST["fields"],!$_POST["clone"]);page_footer();exit;}}elseif(!$_POST["import"]){if(!$_POST["val"])Admin::get()->addError(lang(286));else{$El=true;$za=0;foreach($_POST["val"]as$Rm=>$L){$Yk=[];foreach($L
+as$u=>$X){$u=bracket_escape($u,true);if(isset($l[$u]["full_type"]))Admin::get()->detectJson($l[$u]["full_type"],$X,false);$Yk[idf_escape($u)]=(preg_match('~char|text~',$l[$u]["type"])||$X!=""?Admin::get()->processFieldInput($l[$u],$X):"NULL");}$El=(bool)Driver::get()->update($a,$Yk," WHERE ".($Z?implode(" AND ",$Z)." AND ":"").where_check($Rm,$l),($Wf||$Aj?0:1)," ");if(!$El)break;$za+=Connection::get()->getAffectedRows();}queries_redirect(remove_from_uri(),lang(285,$za),$El);}}elseif(!is_string($m=get_file("csv_file",true)))Admin::get()->addError(upload_error($m));elseif(!preg_match('~~u',$m))Admin::get()->addError(lang(287));else{$P->updateParameter("exportFormat",$_POST["import_format"]);$Jb=array_keys($l);preg_match_all('~(?>"[^"]*"|[^"\r\n]+)+~',$m,$_);$za=count($_[0]);Driver::get()->begin();$Nk=($_POST["import_format"]=="csv;"?";":($_POST["import_format"]=="tsv"?"\t":","));$M=[];foreach($_[0]as$u=>$X){preg_match_all("~((?>\"[^\"]*\")+|[^$Nk]*)$Nk~",$X.$Nk,$Yg);if(!$u&&!array_diff($Yg[1],$Jb)){$Jb=$Yg[1];$za--;}else{$Yk=[];foreach($Yg[1]as$q=>$Cb)$Yk[idf_escape($Jb[$q])]=($Cb==""&&$l[$Jb[$q]]["null"]?"NULL":q(preg_match('~^".*"$~s',$Cb)?str_replace('""','"',substr($Cb,1,-1)):$Cb));$M[]=$Yk;}}$El=!$M||Driver::get()->insertUpdate($a,$M,$Aj);if($El)Driver::get()->commit();queries_redirect(remove_from_uri("page"),lang(288,$za),$El);Driver::get()->rollback();}}$Ul=Admin::get()->getTableName($R);if(is_ajax()){page_headers();ob_start();}else
+page_header(lang(56).": $Ul",[$Ul]);$Hf=null;if(isset($mk["insert"])||!support("table")){$Hf=[];foreach((array)$_GET["where"]as$X){if(isset($te[$X["col"]])&&count($te[$X["col"]])==1&&($X["op"]=="="||(!$X["op"]&&(is_array($X["val"])||!preg_match('~[_%]~',$X["val"])))))$Hf["preset"."[".bracket_escape($X["col"])."]"]=$X["val"];}}Admin::get()->printTableMenu($R,$Hf);if(!$c&&support("table"))echo"<p class='error'>".lang(289).($l||error()==""?".":": ".error())."\n";else{echo"<form id='form' action=''>\n","<div hidden>";hidden_fields_get();if(DB!=""){echo
 input_hidden("db",DB);if(isset($_GET["ns"]))echo
 input_hidden("ns",$_GET["ns"]);}echo
-input_hidden("select",$a),"<input type='submit' class='button' value='".lang(55)."'>","</div>\n","<div class='field-sets'>\n";Admin::get()->printSelectionColumns($M,$c);Admin::get()->printSelectionSearch($Z,$Qj,$s);Admin::get()->printSelectionOrder($D,$Oh,$s);Admin::get()->printSelectionLimit($v);Admin::get()->printSelectionLength($rl);Admin::get()->printSelectionAction($s);echo"</div>\n</form>\n";$E=isset($_GET["page"])?$_GET["page"]:null;if($E=="last"){$ke=Connection::get()->getValue(count_rows($a,$Z,$wf,$xe));$E=(int)floor(max(0,intval($ke)-1)/$v);}else{$ke=false;$E=(int)$E;}$Rj=$M;$ye=$xe;if(!$Rj){$Rj[]="*";$Zb=convert_fields($c,$k,$M);if($Zb)$Rj[]=substr($Zb,2);}foreach($M
-as$t=>$X){$j=$k[idf_unescape($X)];if($j&&($La=convert_field($j)))$Rj[$t]="$La AS $X";}if(DIALECT=="pgsql"||DIALECT=="mssql"){foreach((array)$_GET["columns"]as$t=>$X){if(isset($Rj[$t])&&$X["fun"])$Rj[$t].=" AS ".idf_escape(apply_sql_function($X["fun"],($X["col"]!=""?$X["col"]:"*")));}}if(!$wf&&$Xl){foreach($Xl
-as$t=>$X){$Rj[]=idf_escape($t);if($ye)$ye[]=idf_escape($t);}}$I=Driver::get()->select($a,$Rj,$Z,$ye,$D,$v,$E,true);if(!$I)echo"<p class='error'>".error()."\n";else{if(DIALECT=="mssql"&&$E)$I->seek($v*$E);echo"<form id='selection_form' action='' method='post' enctype='multipart/form-data'>\n","<div class='table-footer-parent'>\n";$L=[];while($K=$I->fetchAssoc()){if($E&&DIALECT=="oracle")unset($K["RNUM"]);$L[]=$K;}if($_GET["page"]!="last"&&$v&&$xe&&$wf&&DIALECT=="sql")$ke=Connection::get()->getValue(" SELECT FOUND_ROWS()");$fd=false;if(!$L)echo"<p class='message'>".lang(89)."\n";else{$Va=Admin::get()->getBackwardKeys($a,$Zk);echo"<div class='scrollable'>\n","<table id='table' class='nowrap checkable'>\n","<thead><tr>";if($xe||!$M){echo"<th class='actions'><input type='checkbox' id='all-page' class='jsonly'>".script("gid('all-page').onclick = partial(formCheck, /check/);","");if(Admin::get()->isDataEditAllowed())echo" <a href='",h($_GET["modify"]?remove_from_uri("modify"):$_SERVER["REQUEST_URI"]."&modify=1")."' title='",lang(282),"'>",icon_solo("edit-all"),"</a>";}$ch=[];$pe=[];reset($M);$dj=1;foreach($L[0]as$t=>$X){if(!isset($Xl[$t])){$Tj=key($M);$X=isset($_GET["columns"][$Tj])?$_GET["columns"][$Tj]:[];$j=$k[$M?($X?$X["col"]:current($M)):$t];$A=($j?Admin::get()->getFieldName($j,$dj):(isset($X["fun"])?"*":h($t)));if($A!=""){$dj++;$ch[$t]=$A;$b=idf_escape($t);$Re=remove_from_uri('(order|desc)[^=]*|page').'&order%5B0%5D='.urlencode($t);$Ac="&desc%5B0%5D=1";echo"<th id='th[".h(bracket_escape($t))."]'>";$oe=apply_sql_function(isset($X["fun"])?$X["fun"]:null,$A);$tk=isset($j["privileges"]["order"])||(isset($X["fun"])?$X["fun"]:null);if($tk)echo'<a href="',h($Re.($D[0]==$b||$D[0]==$t?$Ac:'')),'">',"$oe</a>";else
-echo$oe;echo"<span class='column'>";if($tk)echo"<a href='".h($Re.$Ac)."' title='".lang(62)."' class='button light'>",icon_solo("arrow-down"),"</a>";if(!isset($X["fun"])&&isset($j["privileges"]["where"]))echo"<a href='#fieldset-search' title='".lang(59)."' class='button light jsonly'>",icon_solo("search"),"</a>",script("qsl('a').onclick = partial(selectSearch, '".js_escape($t)."');");echo"</span>";}$pe[$t]=isset($X["fun"])?$X["fun"]:null;next($M);}}$dg=[];if($_GET["modify"]){foreach($L
-as$K){foreach($K
-as$t=>$X)$dg[$t]=max($dg[$t],min(40,strlen(utf8_decode($X))));}}if($Va)echo"<th>".lang(17)."</th>";echo"</thead>\n","<tbody>\n";if(is_ajax())ob_end_clean();foreach(Admin::get()->fillForeignDescriptions($L,$ee)as$Zg=>$K){$Tl=unique_array($L[$Zg],$s);if(!$Tl){$Tl=[];reset($M);foreach($L[$Zg]as$t=>$X){if(!preg_match('~^(COUNT|AVG|GROUP_CONCAT|MAX|MIN|SUM)\(~',current($M)))$Tl[$t]=$X;next($M);}}$Ul="";foreach($Tl
-as$t=>$X){$j=isset($k[$t])?$k[$t]:null;if((DIALECT=="sql"||DIALECT=="pgsql")&&$j&&preg_match('~char|text|enum|set~',$j["type"])&&strlen($X)>64){$t=(strpos($t,'(')?$t:idf_escape($t));$t="MD5(".(DIALECT!='sql'||preg_match("~^utf8~",isset($j["collation"])?$j["collation"]:"")?$t:"CONVERT($t USING ".charset(Connection::get()).")").")";$X=md5($X);}$Ul
-.="&".($X!==null?urlencode("where[".bracket_escape($t)."]")."=".urlencode($X===false?"f":$X):"null%5B%5D=".urlencode($t));}echo"<tr>";if($xe||!$M){echo"<td class='actions'>",checkbox("check[]",substr($Ul,1),in_array(substr($Ul,1),(array)$_POST["check"]));if(!$wf&&Admin::get()->isDataEditAllowed())echo" <a href='",h(ME."edit=".urlencode($a).$Ul),"' class='edit' title='",lang(38),"'>",icon_solo("edit"),"</a>";}reset($M);foreach($K
-as$t=>$X){if(isset($ch[$t])){$b=current($M);$j=isset($k[$t])?$k[$t]:null;$w="";if($j&&is_blob($j)&&$X!="")$w=ME.'download='.urlencode($a).'&field='.urlencode($t).$Ul;if(!$w&&$X!==null){foreach((array)$ee[$t]as$n){if(count($ee[$t])==1||end($n["source"])==$t){$w="";foreach($n["source"]as$p=>$uk)$w
-.=where_link($p,$n["target"][$p],$L[$Zg][$uk]);$w=($n["db"]!=""?preg_replace('~([?&]db=)[^&]+~','\1'.urlencode($n["db"]),ME):ME).'select='.urlencode($n["table"]).$w;if($n["ns"])$w=preg_replace('~([?&]ns=)[^&]+~','\1'.urlencode($n["ns"]),$w);if(count($n["source"])==1)break;}}}if($b=="COUNT(*)"){$w=ME."select=".urlencode($a);$p=0;foreach((array)$_GET["where"]as$W){if(!array_key_exists($W["col"],$Tl))$w
-.=where_link($p++,$W["col"],$W["val"],$W["op"]);}foreach($Tl
-as$Ef=>$W)$w
-.=where_link($p++,$Ef,$W);}$oh=$X===null;$Se=select_value($X,$w,$j,$rl);$sd=bracket_escape($t);$q=h("val[$Ul][$sd]");$Ii=isset($_POST["val"][$Ul][$sd])?$_POST["val"][$Ul][$sd]:null;$Zl=isset($j["privileges"]["update"])?$j["privileges"]["update"]:false;$dd=!is_array($K[$t])&&is_utf8($Se)&&$L[$Zg][$t]==$K[$t]&&!$pe[$t]&&!(isset($j["generated"])?$j["generated"]:false);$U=($b&&preg_match('~^(AVG|MIN|MAX)\((.+)\)~',$b,$z)?$k[idf_unescape($z[2])]["type"]:(isset($j["type"])?$j["type"]:null));$Tg=$U=="money"||($b&&preg_match('~^SUM\((.+)\)~',$b,$z)&&$k[idf_unescape($z[1])]["type"])=="money";$pl=$U&&preg_match('~text|json|lob~',$U);$qh=($U&&preg_match(number_type(),$U))||($b&&preg_match('~^(CHAR_LENGTH|ROUND|FLOOR|CEIL|UNIX_TIMESTAMP|TIME_TO_SEC|COUNT|SUM)\(~',$b));$yb=$qh&&($oh||is_numeric(strip_tags($Se))||$Tg)?"class='number'":"";echo"<td id='$q' $yb";if(($_GET["modify"]&&$dd&&!$oh)||$Ii!==null){$fd=true;$Ce=h($Ii!==null?$Ii:$K[$t]);echo" data-editing='true'>".($pl?"<textarea name='$q' cols='30' rows='".(substr_count($K[$t],"\n")+1)."'>$Ce</textarea>":"<input class='input' name='$q' value='$Ce' size='$dg[$t]'>");}else{$rg=strpos($Se,"<i>…</i>");if($Zl)echo" data-text='".($rg?2:($pl?1:0))."'".($dd?"":" data-warning='".lang(283)."'");echo">$Se";}}next($M);}if($Va){echo"<td>";Admin::get()->printBackwardKeys($Va,$L[$Zg]);echo"</td>";}echo"</tr>\n";}if(is_ajax())exit;echo"</tbody>\n",script("mixin(qs('#table tbody'), {onclick: partialArg(tableClick, false, ".(Admin::get()->isDataEditAllowed()?"true":"false")."), ondblclick: partialArg(tableClick, true), onkeydown: onEditingKeydown});"),"</table>\n",script("initToggles(gid('table'));"),"</div>\n";}if(!is_ajax()){if($L||$E){$ud=true;if($_GET["page"]!="last"){if(!$v||(count($L)<$v&&($L||!$E)))$ke=($E?$E*$v:0)+count($L);elseif(DIALECT!="sql"||!$wf){$ke=($wf?false:found_rows($R,$Z));if($ke<max(1e4,2*($E+1)*$v))$ke=first(slow_query(count_rows($a,$Z,$wf,$xe)));elseif(DIALECT=='sql'||DIALECT=='pgsql')$ud=false;}}$ei=($v!==null&&($ke===false||$ke>$v||$E));if($ei){if(($ke===false?count($L)+1:$ke-$E*$v)>$v)echo'<p class="links">','<a href="',h(remove_from_uri("page")."&page=".($E+1)),'" class="loadmore">',icon("expand"),lang(284),'</a>',script("qsl('a').onclick = partial(loadNextPage, $v, '".js_escape(lang(285))."…');","");echo"\n";}echo"<div class='table-footer'><div class='field-sets'>\n";if($ei){$yg=($ke===false?$E+(count($L)>=$v?2:1):(int)floor(($ke-1)/$v));$Pc="<li>…</li>";echo"<fieldset>";if(DIALECT!="simpledb"){echo"<legend><a href='".h(remove_from_uri("page"))."'>".lang(286)."</a></legend>",script("qsl('a').onclick = function () { pageClick(this.href, +prompt('".js_escape(lang(286))."', '".($E+1)."')); return false; };"),"<div id='fieldset-pagination' class='fieldset-content'><ul class='pagination'>",pagination(0,$E);if($E>5)echo$Pc;for($p=max(1,$E-4);$p<min($yg,$E+5);$p++)echo
-pagination($p,$E);if($yg>0){if($E+5<$yg)echo$Pc;echo($ud&&$ke!==false?pagination($yg,$E):" <a href='".h(remove_from_uri("page")."&page=last")."' title='~$yg'>".lang(287)."</a>");}echo"</ul></div>";}else{echo"<legend>".lang(286)."</legend>","<div id='fieldset-pagination'><ul class='pagination'>",pagination(0,$E);if($E>1)echo$Pc;if($E)echo
-pagination($E,$E);if($yg>$E){echo
-pagination($E+1,$E);if($yg>$E+1)echo$Pc;}echo"</ul></div>";}echo"</fieldset>\n";}echo"<fieldset>","<legend>".lang(288)."</legend><div class='fieldset-content'>";$Ic=($ud?"":"~ ").$ke;echo
-checkbox("all",1,0,($ke!==false?($ud?"":"~ ").lang(187,$ke):""),"const checked = formChecked(this, /check/); selectCount('selected', this.checked ? '$Ic' : checked); selectCount('selected2', this.checked || !checked ? '$Ic' : checked);")."\n","</div></fieldset>\n";if(Admin::get()->isDataEditAllowed()){echo"<fieldset",($_GET["modify"]?'':' class="jsonly"'),">","<legend>",lang(282),"</legend>";$Fj=($_GET["modify"]?"":" data-inline-edit='1'".($fd?"":" disabled"));echo"<div class='fieldset-content'",($_GET["modify"]?"":" title='".lang(278)."'"),">","<input type='submit' class='button' id='modify-save' value='",lang(113),"'",$Fj,">","</div>","</fieldset>\n","<fieldset>","<legend>",lang(159)," <span id='selected'></span></legend>","<div class='fieldset-content'>","<input type='submit' class='button' name='edit' value='",lang(38),"'> ","<input type='submit' class='button' name='clone' value='",lang(274),"'> ","<input type='submit' class='button' name='delete' value='",lang(117),"'>",confirm(),"</div>","</fieldset>\n";}$ge=Admin::get()->getDumpFormats();foreach((array)$_GET["columns"]as$b){if($b["fun"]){unset($ge['sql']);break;}}if($ge){print_fieldset_start("export",lang(74)." <span id='selected2'></span>","export");echo
-html_select("format",$ge,$O->getParameter("exportFormat"));$bi=Admin::get()->getDumpOutputs();echo($bi?" ".html_select("output",$bi,$O->getParameter("exportOutput")):"")," <input type='submit' class='button' name='export' value='".lang(74)."'>\n";print_fieldset_end("export");}echo"</div></div>\n",script("initTableFooter()");}echo"</div>\n";if(Admin::get()->isDataEditAllowed()){echo"<p>","<a href='#import'>",icon("import"),lang(73),"</a>",script("qsl('a').onclick = partial(toggle, 'import');",""),"</p>","<p id='import'",($_POST["import"]?"":" class='hidden'"),">";if(ini_bool("file_uploads"))echo"<input type='file' name='csv_file'> ",html_select("import_format",["csv"=>"CSV,","csv;"=>"CSV;","tsv"=>"TSV"],$O->getParameter("exportFormat"))," <input type='submit' class='button default' name='import' value='".lang(73)."'>",file_upload_form_script("selection_form","csv_file");else
+input_hidden("select",$a),"<input type='submit' class='button' value='".lang(56)."'>","</div>\n","<div class='field-sets'>\n";Admin::get()->printSelectionColumns($N,$c);Admin::get()->printSelectionSearch($Z,$Dk,$t);Admin::get()->printSelectionOrder($D,$Ai,$t);Admin::get()->printSelectionLimit($w);Admin::get()->printSelectionLength($mm);Admin::get()->printSelectionAction($t);echo"</div>\n</form>\n";foreach((array)$_GET["where"]as$X){if($X["op"]=="SQL"&&!is_same_origin()){echo"<p class='error'>".lang(151)." ".lang(152)."\n";page_footer();exit;}}$E=isset($_GET["page"])?$_GET["page"]:null;if($E=="last"){$_e=Connection::get()->getValue(count_rows($a,$Z,$Wf,$Ne));$E=$w?(int)floor(max(0,intval($_e)-1)/$w):0;}else{$_e=false;$E=(int)$E;}$Ek=$Ba;$Oe=$Ne;if(!$Ek){$Ek[]="*";$ec=convert_fields($c,$l,$N);if($ec)$Ek[]=substr($ec,2);}foreach($N
+as$u=>$X){$k=$l[idf_unescape($X)];if($k&&($Ma=convert_field($k)))$Ek[$u]="$Ma AS $X";}if(!$Wf&&$Um){foreach($Um
+as$u=>$X){$Ek[]=idf_escape($u);if($Oe)$Oe[]=idf_escape($u);}}$J=Driver::get()->select($a,$Ek,$Z,$Oe,$D,$w,$E,true);if(!is_object($J))echo"<p class='error'>".(error()?:lang(123))."\n";else{if(DIALECT=="mssql"&&$E)$J->seek($w*$E);$M=[];while($L=$J->fetchAssoc()){if($E&&DIALECT=="oracle")unset($L["RNUM"]);$M[]=$L;}if($_GET["modify"]&&$M){$gh=max_input_vars(count($M[0])+1,20);echo($gh&&count($M)>$gh?"<p class='error'>".max_input_vars_error()."\n":"");}echo"<form id='selection_form' action='' method='post' enctype='multipart/form-data'>\n","<div class='table-footer-parent'>\n";if($_GET["page"]!="last"&&$w&&$Ne&&$Wf&&DIALECT=="sql")$_e=Connection::get()->getValue(" SELECT FOUND_ROWS()");$sd=false;if(!$M)echo"<p class='message'>".lang(90)."\n";else{$Xa=Admin::get()->getBackwardKeys($a,$Ul);echo"<div class='scrollable'>\n","<table id='table' class='nowrap checkable'>\n","<thead><tr>";if($Ne||!$N){echo"<th class='actions'><input type='checkbox' id='all-page' class='jsonly' title='".lang(290)."'>".script("gid('all-page').onclick = partial(formCheck, /^check/);","");if(Admin::get()->isDataEditAllowed())echo" <a href='",h($_GET["modify"]?remove_from_uri("modify"):$_SERVER["REQUEST_URI"]."&modify=1")."' title='",lang(291),"'>",icon_solo("edit-all"),"</a>";}$Lh=[];$bi=[];$Fe=[];reset($N);$Qj=1;foreach($M[0]as$u=>$X){if(!isset($Um[$u])){$Hk=key($N);$X=isset($_GET["columns"][$Hk])?$_GET["columns"][$Hk]:[];$k=$l[$N?($X?$X["col"]:current($N)):$u];$A=($k?Admin::get()->getFieldName($k,$Qj):(isset($X["fun"])?"*":h($u)));if($A!=""){$Qj++;$Lh[$u]=$A;$bi[$u]=($k&&preg_match(number_type(),$k["type"])&&!preg_match('~\[~',$k["full_type"]))||preg_match('~^(CHAR_LENGTH|ROUND|FLOOR|CEIL|UNIX_TIMESTAMP|TIME_TO_SEC|COUNT|SUM)\(~',(string)current($N));$b=idf_escape($u);$lf=remove_from_uri('(order|desc)[^=]*|page').'&order%5B0%5D='.urlencode($u);$Kc="&desc%5B0%5D=1";$_i=isset($D[0])?$D[0]:"";$hl=preg_replace('~ DESC( NULLS LAST)?$~','',$_i);$jl=($hl==$b||$hl==$u);echo"<th id='th[".h(bracket_escape($u))."]'".($bi[$u]?" class='number'":"").($jl?" aria-sort='".($hl==$_i?"ascending":"descending")."'":"").">";$Ee=apply_sql_function(isset($X["fun"])?$X["fun"]:null,$A);$il=isset($k["privileges"]["order"])||(isset($X["fun"])?$X["fun"]:null);if($il)echo'<a href="',h($lf.($jl&&$hl==$_i?$Kc:'')),'">',"$Ee</a>";else
+echo$Ee;echo"<span class='column'>";if($il)echo"<a href='".h($lf.$Kc)."' title='".lang(63)."' class='button light'>",icon_solo("arrow-down"),"</a>";if(!isset($X["fun"])&&isset($k["privileges"]["where"]))echo"<a href='#fieldset-search' title='".lang(60)."' class='button light jsonly'>",icon_solo("search"),"</a>",script("qsl('a').onclick = partial(selectSearch, '".js_escape($u)."');");echo"</span>";}$Fe[$u]=isset($X["fun"])?$X["fun"]:null;next($N);}}$Fg=[];if($_GET["modify"]){foreach($M
+as$L){foreach($L
+as$u=>$X)$Fg[$u]=max($Fg[$u],min(40,strlen(utf8_decode($X))));}}if($Xa)echo"<th>".lang(19)."</th>";echo"</thead>\n","<tbody>\n";if(is_ajax())ob_end_clean();foreach(Admin::get()->fillForeignDescriptions($M,$te)as$Hh=>$L){$Qm=unique_array($M[$Hh],$t);if(!$Qm){$Qm=[];reset($N);foreach($M[$Hh]as$u=>$X){if(!preg_match('~^(COUNT|AVG|GROUP_CONCAT|MAX|MIN|SUM)\(~',current($N)))$Qm[$u]=$X;next($N);}}$Rm="";foreach($Qm
+as$u=>$X){$k=isset($l[$u])?$l[$u]:null;$Vf=$k&&is_blob($k);if((DIALECT=="sql"||DIALECT=="pgsql")&&$k&&($Vf||preg_match('~char|text|enum|set~',$k["type"]))&&strlen($X)>64){$u=(strpos($u,'(')?$u:idf_escape($u));$u="MD5(".($Vf||DIALECT!='sql'||preg_match("~^utf8~",isset($k["collation"])?$k["collation"]:"")?$u:"CONVERT($u USING ".charset(Connection::get()).")").")";$X=md5($Vf?(string)Connection::get()->formatValue($X,$k):$X);}$Rm
+.="&".($X!==null?urlencode("where[".bracket_escape($u)."]")."=".urlencode($X===false?"f":$X):"null%5B%5D=".urlencode($u));}echo"<tr>";if($Ne||!$N){echo"<td class='actions'>",checkbox("check[]",substr($Rm,1),in_array(substr($Rm,1),(array)$_POST["check"]));if(!$Wf&&Admin::get()->isDataEditAllowed())echo" <a href='",h(ME."edit=".urlencode($a).$Rm),"' class='edit' title='",lang(39),"'>",icon_solo("edit"),"</a>";}reset($N);foreach($L
+as$u=>$X){if(isset($Lh[$u])){$b=current($N);$k=isset($l[$u])?$l[$u]:null;$x="";if($k&&is_blob($k)&&$X!="")$x=ME.'download='.urlencode($a).'&field='.urlencode($u).$Rm;if(!$x&&$X!==null){foreach((array)$te[$u]as$o){if(count($te[$u])==1||end($o["source"])==$u){$x="";foreach($o["source"]as$q=>$kl)$x
+.=where_link($q,$o["target"][$q],$M[$Hh][$kl]);$x=($o["db"]!=""?preg_replace('~([?&]db=)[^&]+~','\1'.urlencode($o["db"]),ME):ME).'select='.urlencode($o["table"]).$x;if($o["ns"])$x=preg_replace('~([?&]ns=)[^&]+~','\1'.urlencode($o["ns"]),$x);if(count($o["source"])==1)break;}}}if($b=="COUNT(*)"){$x=ME."select=".urlencode($a);$q=0;foreach((array)$_GET["where"]as$W){if(!array_key_exists($W["col"],$Qm))$x
+.=where_link($q++,$W["col"],$W["val"],$W["op"]);}foreach($Qm
+as$hg=>$W)$x
+.=where_link($q++,$hg,$W);}$Yh=$X===null;$mf=select_value($X,$x,$k,$mm);$Fd=bracket_escape($u);$r=h("val[$Rm][$Fd]");$wj=isset($_POST["val"][$Rm][$Fd])?$_POST["val"][$Rm][$Fd]:null;$Ym=isset($k["privileges"]["update"])?$k["privileges"]["update"]:false;$qd=!is_array($X)&&!($k&&is_blob($k))&&is_utf8((string)$X)&&$M[$Hh][$u]==$X&&!$Fe[$u]&&!(isset($k["generated"])?$k["generated"]:false);$U=($b&&preg_match('~^(AVG|MIN|MAX)\((.+)\)~',$b,$_)?$l[idf_unescape($_[2])]["type"]:(isset($k["type"])?$k["type"]:null));$Ah=$U=="money"||($b&&preg_match('~^SUM\((.+)\)~',$b,$_)&&$l[idf_unescape($_[1])]["type"])=="money";$km=$U&&preg_match('~text|json|lob~',$U);$Ab=$bi[$u]&&($Yh||is_numeric(strip_tags($mf))||$Ah)?"class='number'":"";echo"<td id='$r' $Ab";if(($_GET["modify"]&&$qd&&!$Yh)||$wj!==null){$sd=true;$Te=h($wj!==null?$wj:$X);echo" data-editing='true'>".($km?"<textarea name='$r' cols='30' rows='".(substr_count($X,"\n")+1)."'>$Te</textarea>":"<input class='input' name='$r' value='$Te' size='$Fg[$u]'>");}else{$Vg=strpos($mf,"<i>…</i>");if($Ym)echo" data-text='".($Vg?2:($km?1:0))."'".($qd?"":" data-warning='".lang(292)."'");echo">$mf";}}next($N);}if($Xa){echo"<td>";Admin::get()->printBackwardKeys($Xa,$M[$Hh]);echo"</td>";}echo"</tr>\n";}if(is_ajax())exit;echo"</tbody>\n",script("mixin(qs('#table tbody'), {onclick: event => tableClick(event, false, ".(Admin::get()->isDataEditAllowed()?"true":"false")."), ondblclick: event => tableClick(event, true), onkeydown: onEditingKeydown});"),"</table>\n",script("initToggles(gid('table'));"),"</div>\n";}if(!is_ajax()){if($M||$E){$Hd=true;if($_GET["page"]!="last"){if(!$w||(count($M)<$w&&($M||!$E)))$_e=($E?$E*$w:0)+count($M);elseif(DIALECT!="sql"||!$Wf){$_e=($Wf?false:found_rows($R,$Z));if($_e<max(1e4,2*($E+1)*$w))$_e=first(slow_query(count_rows($a,$Z,$Wf,$Ne)));elseif(DIALECT=='sql'||DIALECT=='pgsql')$Hd=false;}}$Ri=($w&&($_e===false||$_e>$w||$E));if($Ri){if(($_e===false?count($M)+1:$_e-$E*$w)>$w)echo'<p class="links">','<a href="',h(remove_from_uri("page")."&page=".($E+1)),'" class="loadmore">',icon("expand"),lang(293),'</a>',script("qsl('a').onclick = partial(loadNextPage, $w, '".js_escape(lang(294))."');","");echo"\n";}echo"<div class='table-footer'><div class='field-sets'>\n";if($Ri){$eh=($_e===false?$E+(count($M)>=$w?2:1):(int)floor(($_e-1)/$w));$bd="<li>…</li>";echo"<fieldset><legend>".lang(295)."</legend>";if(DIALECT!="simpledb"){echo"<div id='fieldset-pagination' class='fieldset-content'><ul class='pagination'>",pagination(0,$E);if($E>5)echo$bd;for($q=max(1,$E-4);$q<min($eh,$E+5);$q++)echo
+pagination($q,$E);if($eh>0){if($E+5<$eh)echo$bd;echo($Hd&&$_e!==false?pagination($eh,$E):" <a href='".h(remove_from_uri("page")."&page=last")."' title='~$eh'>".lang(296)."</a>");}echo"</ul></div>";}else{echo"<div id='fieldset-pagination'><ul class='pagination'>",pagination(0,$E);if($E>1)echo$bd;if($E)echo
+pagination($E,$E);if($eh>$E){echo
+pagination($E+1,$E);if($eh>$E+1)echo$bd;}echo"</ul></div>";}echo"</fieldset>\n";}echo"<fieldset>","<legend>".lang(297)."</legend><div class='fieldset-content'>";$Uc=($Hd?"":"~ ").$_e;echo
+checkbox("all",1,0,($_e!==false?($Hd?"":"~ ").lang(196,$_e):""),"countRows.call(this, '$Uc');")."\n","</div></fieldset>\n";if(Admin::get()->isDataEditAllowed()){echo"<fieldset",($_GET["modify"]?'':' class="jsonly"'),">","<legend>",lang(291),"</legend>";$uk=($_GET["modify"]?"":" data-inline-edit='1'".($sd?"":" disabled"));echo"<div class='fieldset-content'",($_GET["modify"]?"":" title='".lang(286)."'"),">","<input type='submit' class='button' id='modify-save' value='",lang(116),"'",$uk,">","</div>","</fieldset>\n","<fieldset>","<legend>",lang(166)," <span id='selected'></span></legend>","<div class='fieldset-content'>","<input type='submit' class='button' name='edit' value='",lang(39),"'> ","<input type='submit' class='button' name='clone' value='",lang(282),"'> ","<input type='submit' class='button' name='delete' value='",lang(120),"'>",confirm(),"</div>","</fieldset>\n";}$tc=Admin::get()->getDataDumpFormats();foreach((array)$_GET["columns"]as$b){if($b["fun"]){unset($tc['sql']);break;}}if($tc){print_fieldset_start("export",lang(75)." <span id='selected2'></span>","export");echo
+html_select("format",$tc,$P->getParameter("exportFormat"));$Oi=Admin::get()->getDumpOutputs();echo($Oi?" ".html_select("output",$Oi,$P->getParameter("exportOutput")):"")," <input type='submit' class='button' name='export' value='".lang(75)."'>\n";print_fieldset_end("export");}echo"</div></div>\n",script("initTableFooter()");}echo"</div>\n";if(Admin::get()->isDataEditAllowed()){echo"<p>","<a href='#import'>",icon("import"),lang(74),"</a>",script("qsl('a').onclick = partial(toggle, 'import');",""),"</p>","<p id='import'",($_POST["import"]?"":" class='hidden'"),">";if(ini_bool("file_uploads"))echo"<input type='file' name='csv_file'> ",html_select("import_format",["csv"=>"CSV,","csv;"=>"CSV;","tsv"=>"TSV"],$P->getParameter("exportFormat"))," <input type='submit' class='button default' name='import' value='".lang(74)."'>",file_upload_form_script("selection_form","csv_file");else
 echo
-lang(194);echo"</p>";}echo
-input_token(),"</form>\n",(!$xe&&$M?"":script("tableCheck();"));}else
-echo"</div>\n";}}if(is_ajax()){ob_end_clean();exit;}}elseif(isset($_GET["variables"])){$P=isset($_GET["status"]);$T=$P?lang(152):lang(151);page_header($T,[$T]);$om=($P?Admin::get()->getStatusVariables():Admin::get()->getServerVariables());if(!$om)echo"<p class='message'>",lang(89),"</p>\n";else{echo"<div class='scrollable'><table>\n";foreach($om
-as$K){echo"<tr>";$t=array_shift($K);echo"<th><code class='jush-".DIALECT.($P?"status":"set")."'>".h($t)."</code></th>";foreach($K
-as$X)echo"<td>",nl2br(h($X)),"</td>";echo"</tr>\n";}echo"</table></div>\n";}}elseif(isset($_GET["script"])){header("Content-Type: text/javascript; charset=utf-8");if($_GET["script"]=="db"){$Mk=["Data_length"=>0,"Index_length"=>0,"Data_free"=>0];$e=[];$pc=null;foreach(table_status()as$A=>$R){$e["Comment-$A"]=h($R["Comment"]);if(!is_view($R)||preg_match('~materialized~i',$R["Engine"])){$e["Engine-$A"]=h($R["Engine"]);$Bb=isset($R["Collation"])?$R["Collation"]:"";if($Bb==""){if($pc===null)$pc=db_collation(DB,collations())??"";$Bb=$pc;}$e["Collation-$A"]=h($Bb);foreach($Mk+["Auto_increment"=>0,"Rows"=>0]as$t=>$X){if($R[$t]!=""){$X=format_number($R[$t]);if($X>=0)$e["$t-$A"]=($t=="Rows"?format_rows($R):$X);if(isset($Mk[$t]))$Mk[$t]+=($R["Engine"]!="InnoDB"||$t!="Data_free"?$R[$t]:0);}elseif(array_key_exists($t,$R))$e["$t-$A"]="?";}}}if(function_exists('AdminNeo\db_status'))$Mk=db_status();foreach($Mk
-as$t=>$X)$e["sum-$t"]=format_number($X);echo
-json_encode($e,JSON_UNESCAPED_UNICODE);}elseif($_GET["script"]=="kill")Connection::get()->query("KILL ".number($_POST["kill"]));else{$e=[];foreach(count_tables(Admin::get()->getDatabases())as$g=>$X){$e["tables-$g"]=$X;$e["size-$g"]=db_size($g);}echo
-json_encode($e,JSON_UNESCAPED_UNICODE);}exit;}else{$il=array_merge((array)$_POST["tables"],(array)$_POST["views"]);if($il&&!$_POST["search"]){$I=true;$_="";if(DIALECT=="sql"&&$_POST["tables"]&&count($_POST["tables"])>1&&($_POST["drop"]||$_POST["truncate"]||$_POST["copy"]))queries("SET foreign_key_checks = 0");if($_POST["truncate"]||$_POST["truncate_cascade"]){if($_POST["tables"])$I=truncate_tables($_POST["tables"],(bool)$_POST["truncate_cascade"]);$_=lang(289);}elseif($_POST["move"]){$I=move_tables((array)$_POST["tables"],(array)$_POST["views"],$_POST["target"]);$_=lang(290);}elseif($_POST["copy"]){$I=copy_tables((array)$_POST["tables"],(array)$_POST["views"],$_POST["target"]);$_=lang(291);}elseif($_POST["drop"]){if($_POST["views"])$I=drop_views($_POST["views"]);if($I&&$_POST["tables"])$I=drop_tables($_POST["tables"]);$_=lang(292);}elseif(DIALECT=="sqlite"&&$_POST["check"]){foreach((array)$_POST["tables"]as$Q){foreach(get_rows("PRAGMA integrity_check(".q($Q).")")as$K)$_
-.="<b>".h($Q)."</b>: ".h($K["integrity_check"])."<br>";}}elseif(DIALECT!="sql"){$I=(DIALECT=="sqlite"?queries("VACUUM"):apply_queries("VACUUM".($_POST["optimize"]?" ANALYZE":""),$_POST["tables"]));$_=lang(293);}elseif(!$_POST["tables"])$_=lang(78);elseif($I=queries(($_POST["optimize"]?"OPTIMIZE":($_POST["check"]?"CHECK":($_POST["repair"]?"REPAIR":"ANALYZE")))." TABLE ".implode(", ",array_map('AdminNeo\idf_escape',$_POST["tables"])))){while($K=$I->fetchAssoc())$_
-.="<b>".h($K["Table"])."</b>: ".h($K["Msg_text"])."<br>";}queries_redirect($_SERVER["REQUEST_URI"],$_,(bool)$I);}if($_GET["ns"]=="")page_header(lang(30).": ".h(DB),true);else
-page_header(lang(182).": ".h($_GET["ns"]),true);Admin::get()->printDatabaseMenu();if($_GET["ns"]===""){echo"<h2 id='schemas'>".lang(294)."</h2>\n";$Mj=Admin::get()->getSchemas();if(!$Mj)echo"<p class='message'>".lang(295)."\n";else{echo"<div class='scrollable'>\n","<table class='nowrap'>\n",'<thead><tr class="wrap"><th>',lang(182),"</th></tr></thead>";foreach($Mj
-as$A)echo"<tr><th><a href='",h(ME),"ns=".urlencode($A),"' title='",lang(296),"'>".h($A)."</a></th></tr>";echo'</table></div>';}echo'<p class="links"><a href="'.h(ME).'scheme=">'.icon("database-add").lang(76)."</a>\n";}else{echo"<h2 id='tables-views'>".lang(297)."</h2>\n";$dl=['sql'=>'show-table-status.html','mariadb'=>'reference/sql-statements/administrative-sql-statements/show/show-table-status'];$pc=db_collation(DB,collations());$c=["Engine"=>["label"=>lang(163),"doc"=>doc_link(['sql'=>'storage-engines.html','mariadb'=>'server-usage/storage-engines']),],];if($pc!="")$c["Collation"]=["label"=>lang(45),"doc"=>doc_link(['sql'=>'charset-charsets.html','mariadb'=>'reference/data-types/string-data-types/character-sets/supported-character-sets-and-collations']),];$c+=["Data_length"=>["label"=>lang(298),"doc"=>doc_link($dl+['pgsql'=>'functions-admin.html#FUNCTIONS-ADMIN-DBOBJECT','oracle'=>'REFRN20286']),"link"=>"create","title"=>lang(35),],"Index_length"=>["label"=>lang(299),"doc"=>doc_link($dl+['pgsql'=>'functions-admin.html#FUNCTIONS-ADMIN-DBOBJECT']),"link"=>"indexes","title"=>lang(167),],"Data_free"=>["label"=>lang(300),"doc"=>doc_link($dl),"link"=>"edit","title"=>lang(7),],"Auto_increment"=>["label"=>lang(47),"doc"=>doc_link(['sql'=>'example-auto-increment.html','mariadb'=>'reference/data-types/auto_increment']),"link"=>"auto_increment=1&create","title"=>lang(35),],"Rows"=>["label"=>lang(301),"doc"=>doc_link($dl+['pgsql'=>'catalog-pg-class.html#CATALOG-PG-CLASS','oracle'=>'REFRN20286']),"link"=>"select","title"=>lang(33),],];if(support("comment"))$c["Comment"]=["label"=>lang(46),"doc"=>doc_link($dl+['pgsql'=>'functions-info.html#FUNCTIONS-INFO-COMMENT-TABLE']),];$D=(is_string($_GET["order"])?$_GET["order"]:"");$Bc=null;if(preg_match('~^(.+)-(asc|desc)$~',$D,$y)){$D=$y[1];$Bc=($y[2]=="desc");}if($D!="__table"&&!isset($c[$D]))$D="";if($Bc===null)$Bc=isset($c[$D]["link"]);$Gm=($D!=""&&$D!="__table")||support("fast_status");$gl=($Gm?table_status():tables_list());if(!$gl)echo"<p class='message'>".lang(78)."\n";else{echo"<form action='' method='post'>\n","<div class='table-footer-parent'>\n";if(support("table")){echo"<div class='field-sets'>\n","<fieldset><legend>".lang(302)." <span id='selected2'></span></legend><div class='fieldset-content'>",html_select("op",Admin::get()->getOperators(),isset($_POST["op"])?$_POST["op"]:Driver::get()->getLikeOperator()),"<input type='search' class='input' name='query' value='".h($_POST["query"])."'>",script("qsl('input').onkeydown = partialArg(bodyKeydown, 'search');","")," <input type='submit' class='button' name='search' value='".lang(59)."'>\n","</div></fieldset>\n","</div>\n";if($_POST["search"]&&$_POST["query"]!=""){$_GET["where"][0]["op"]=$_POST["op"];search_tables();}}echo"<div class='scrollable'>\n","<table class='nowrap checkable'>\n",'<thead><tr class="wrap">','<td class="actions"><input id="check-all" type="checkbox" class="input jsonly">'.script("gid('check-all').onclick = partial(formCheck, /^(tables|views)\[/);","");$ah=($D==""||$D=="__table");$Yk=($ah&&!$Bc?ME."order=__table-desc":substr(ME,0,-1));echo'<th><a href="'.h($Yk).'">'.lang(8).'</a>';foreach($c
-as$t=>$b){$Dc=($t===$D?!$Bc:isset($b["link"]));echo'<td><a href="'.h(ME)."order=$t-".($Dc?"desc":"asc").'">'.$b["label"].'</a>'.$b["doc"];}echo"</thead>\n","<tbody>\n";if($D=="__table"){if($Bc)$gl=array_reverse($gl,true);}elseif($D){uasort($gl,function($sa,$Sa)use($D,$Bc){$Hm=isset($sa[$D])?$sa[$D]:null;$Im=isset($Sa[$D])?$Sa[$D]:null;$I=($Hm<$Im?-1:($Hm>$Im?1:0));return($Bc?-$I:$I);});}$Mk=["Data_length"=>0,"Index_length"=>0,"Data_free"=>0];$S=0;foreach($gl
-as$A=>$P){$sm=($Gm?is_view($P):$P!==null&&!preg_match('~table|sequence~i',$P));$ld=($Gm?(isset($P["Engine"])?$P["Engine"]:""):$P);$q=h("Table-".$A);echo'<tr><td class="actions">'.checkbox(($sm?"views[]":"tables[]"),$A,in_array("$A",$il,true),"","","",$q);if(!Admin::get()->getSettings()->isSelectionPreferred()&&(support("table")||support("indexes")))$ua="table";else$ua="select";echo"<th><a href='",h(ME),"$ua=",urlencode($A),"' id='$q'>",h($A),"</a></th>";if($sm&&!preg_match('~materialized~i',$ld)){$T=lang(162);$Gb=count($c)-(support("comment")?2:1);echo'<td colspan="'.$Gb.'">'.(support("view")?"<a href='".h(ME)."view=".urlencode($A)."' title='".lang(36)."'>$T</a>":$T),"<td align='right'><a href='".h(ME)."select=".urlencode($A)."' title='".lang(33)."'>?</a>";}else{foreach($c
-as$t=>$b){if($t=="Comment")continue;$q=" id='$t-".h($A)."'";$w=isset($b["link"])?$b["link"]:"";if(!$w){$X="";if($Gm){$X=isset($P[$t])?$P[$t]:"";if($t=="Collation"&&$X=="")$X=$pc;}echo"<td$q>".h($X);continue;}$X="?";if($Gm){$B=isset($P[$t])?$P[$t]:"";if(is_numeric($B)&&$B>=0){$X=($t=="Rows"?format_rows($P):format_number($B));if(isset($Mk[$t])&&($ld!="InnoDB"||$t!="Data_free"))$Mk[$t]+=$B;}}echo"<td align='right'>".(support("table")||$t=="Rows"||(support("indexes")&&$t!="Data_length")?"<a href='".h(ME."$w=").urlencode($A)."'$q title='".$b["title"]."'>".h($X)."</a>":"<span$q>".h($X)."</span>");}$S++;}echo(support("comment")?"<td id='Comment-".h($A)."'>".($Gm?h(isset($P["Comment"])?$P["Comment"]:""):""):""),"\n";}echo"</tbody>\n",script("mixin(qsl('tbody'), {onclick: tableClick, ondblclick: partialArg(tableClick, true)});"),"<tfoot><tr>","<td><th>".lang(275,count($gl)),"<td>".h(DIALECT=="sql"?Connection::get()->getValue("SELECT @@default_storage_engine"):""),($pc!=""?"<td>".h($pc):"");if($Gm&&function_exists('AdminNeo\db_status'))$Mk=db_status();foreach($Mk
-as$t=>$Lk)echo"<td align='right' id='sum-$t'>".($Gm?format_number($Lk):"");echo"<td></td><td></td>";if(support("comment"))echo"<td></td>";echo"</tr></tfoot>\n","</table>\n","</div>\n",($Gm?"":script("ajaxSetHtml('".js_escape(ME)."script=db');"));if(Admin::get()->isDataEditAllowed()){echo"<div class='table-footer'><div class='field-sets'>\n";$lm="<input type='submit' class='button' value='".lang(303)."'> ".help_script("VACUUM");$Kh="<input type='submit' class='button' name='optimize' value='".lang(304)."'> ".help_script(DIALECT=="sql"?"OPTIMIZE TABLE":"VACUUM ANALYZE");echo"<fieldset><legend>".lang(159)." <span id='selected'></span></legend><div class='fieldset-content'>".(DIALECT=="sqlite"?$lm."<input type='submit' class='button' name='check' value='".lang(305)."'> ".help_script("PRAGMA integrity_check"):(DIALECT=="pgsql"?$lm.$Kh:(DIALECT=="sql"?"<input type='submit' class='button' value='".lang(306)."'> ".help_script("ANALYZE TABLE").$Kh."<input type='submit' class='button' name='check' value='".lang(305)."'> ".help_script("CHECK TABLE")."<input type='submit' class='button' name='repair' value='".lang(307)."'> ".help_script("REPAIR TABLE"):"")))."<input type='submit' class='button' name='truncate' value='".lang(308)."'> ".help_script(DIALECT=="sqlite"?"DELETE":("TRUNCATE".(DIALECT=="pgsql"?"":" TABLE"))).confirm().(DIALECT=="pgsql"?"<input type='submit' class='button' name='truncate_cascade' value='".lang(309)."'> ".help_script("TRUNCATE CASCADE").confirm():"")."<input type='submit' class='button' name='drop' value='".lang(160)."'>".help_script("DROP TABLE").confirm()."\n";$f=(support("scheme")?Admin::get()->getSchemas():Admin::get()->getDatabases());echo"</div></fieldset>\n";$Oj="";if(count($f)!=1&&DIALECT!="sqlite"){echo"<fieldset><legend>".lang(310)." <span id='selected3'></span></legend><div>";$g=(isset($_POST["target"])?$_POST["target"]:(support("scheme")?$_GET["ns"]:DB));echo($f?html_select("target",$f,$g,"","label-move"):'<input class="input" name="target" value="'.h($g).'" autocapitalize="off">')," <input type='submit' class='button' name='move' value='".lang(311)."'>",(support("copy")?" <input type='submit' class='button' name='copy' value='".lang(312)."'> ".checkbox("overwrite",1,$_POST["overwrite"],lang(313)):""),"</div></fieldset>\n";$Oj=" selectCount('selected3', formChecked(this, /^(tables|views)\[/));";}echo
-input_hidden("all"),script("qsl('input').onclick = function () { selectCount('selected', formChecked(this, /^(tables|views)\[/));".(support("table")?" selectCount('selected2', formChecked(this, /^tables\[/) || $S);":"")."$Oj }"),input_token(),"</div></div>\n",script("initTableFooter()");}echo"</div>\n","</form>\n",script("tableCheck();");}echo'<p class="links"><a href="',h(ME),'create=">',icon("table-add"),lang(77),"</a>\n";if(support("view"))echo'<a href="',h(ME),'view=">',icon("view-add"),lang(237),"</a>\n";if(support("routine")){echo"<h2 id='routines'>".lang(178)."</h2>\n";$Bj=routines();if($Bj){$Mb=$Bj[0]["ROUTINE_COMMENT"]!==null;echo"<table>\n",'<thead><tr>','<th>',lang(217),'</th><td>',lang(44),'</td><td>',lang(254),"</td>";if($Mb)echo"<td>",lang(46),"</td>";echo"<td></td>","</tr></thead>\n";foreach($Bj
-as$K){$A=($K["SPECIFIC_NAME"]==$K["ROUTINE_NAME"]?"":"&name=".urlencode($K["ROUTINE_NAME"]));echo'<tr>','<th><a href="',h(ME.($K["ROUTINE_TYPE"]!="PROCEDURE"?'callf=':'call=').urlencode($K["SPECIFIC_NAME"]).$A),'">',h($K["ROUTINE_NAME"]),'</a></th>','<td>',h($K["ROUTINE_TYPE"]),'</td>','<td>',h($K["DTD_IDENTIFIER"]),'</td>';if($Mb)echo'<td>',truncate_utf8(preg_replace('~\s{2,}~'," ",trim($K["ROUTINE_COMMENT"])),50),'</td>';echo'<td><a href="'.h(ME.($K["ROUTINE_TYPE"]!="PROCEDURE"?'function=':'procedure=').urlencode($K["SPECIFIC_NAME"]).$A).'">'.lang(170)."</a></td>";}echo"</table>\n";}echo'<p class="links">';if(support("procedure"))echo'<a href="',h(ME),'procedure=">',icon("function-add"),lang(253),"</a>";echo'<a href="',h(ME),'function=">',icon("function-add"),lang(252),"</a>\n","</p>\n";}if(support("event")){echo"<h2 id='events'>".lang(179)."</h2>\n";$L=get_rows("SHOW EVENTS");if($L){echo"<table>\n","<thead><tr><th>".lang(217)."<td>".lang(314)."<td>".lang(243)."<td>".lang(244)."<td></thead>\n";foreach($L
-as$K)echo"<tr>","<th>".h($K["Name"]),"<td>".($K["Execute at"]?lang(315)."<td>".h($K["Execute at"]):lang(245)." ".h($K["Interval value"])." ".h($K["Interval field"])."<td>".h($K["Starts"])),"<td>".h($K["Ends"]),'<td><a href="'.h(ME).'event='.urlencode($K["Name"]).'">'.lang(170).'</a>';echo"</table>\n";$td=Connection::get()->getValue("SELECT @@event_scheduler");if($td&&$td!="ON")echo"<p class='error'><code class='jush-sqlset'>event_scheduler</code>: ".h($td)."\n";}echo'<p class="links"><a href="',h(ME),'event=">',icon("event-add"),lang(242),"</a></p>\n";}}}page_footer();
+lang(203);echo"</p>";}echo
+input_token(),"</form>\n",(!$Ne&&$N?"":script("tableCheck();"));}else
+echo"</div>\n";}}if(is_ajax()){ob_end_clean();exit;}}elseif(isset($_GET["variables"])){$vl=isset($_GET["status"]);$T=$vl?lang(159):lang(158);page_header($T,[$T]);$on=($vl?Admin::get()->getStatusVariables():Admin::get()->getServerVariables());if(!$on)echo"<p class='message'>",lang(90),"</p>\n";else{echo"<div class='scrollable'><table>\n";foreach($on
+as$L){echo"<tr>";$u=array_shift($L);echo"<th><code class='jush-".DIALECT.($vl?"status":"set")."'>".h($u)."</code></th>";foreach($L
+as$X)echo"<td>",nl2br(h($X)),"</td>";echo"</tr>\n";}echo"</table></div>\n";}}elseif(isset($_GET["script"])){header("Content-Type: text/javascript; charset=utf-8");if($_GET["script"]=="db"){$Hl=["Data_length"=>0,"Index_length"=>0,"Data_free"=>0];$f=[];$yc=null;foreach(table_status()as$A=>$R){$f["Comment-$A"]=h($R["Comment"]);if(!is_view($R)||preg_match('~materialized~i',$R["Engine"])){$f["Engine-$A"]=h($R["Engine"]);$Eb=isset($R["Collation"])?$R["Collation"]:"";if($Eb==""){if($yc===null)$yc=(string)db_collation(DB,collations());$Eb=$yc;}$f["Collation-$A"]=h($Eb);foreach($Hl+["Auto_increment"=>0,"Rows"=>0]as$u=>$X){if($R[$u]!=""){$X=format_number($R[$u]);if($X>=0)$f["$u-$A"]=($u=="Rows"?format_rows($R):$X);if(isset($Hl[$u]))$Hl[$u]+=($R["Engine"]!="InnoDB"||$u!="Data_free"?$R[$u]:0);}elseif(array_key_exists($u,$R))$f["$u-$A"]="?";}}}if(function_exists('AdminNeo\db_status'))$Hl=db_status();foreach($Hl
+as$u=>$X)$f["sum-$u"]=format_number($X);echo
+json_encode($f,JSON_UNESCAPED_UNICODE);}elseif($_GET["script"]=="kill")Connection::get()->query("KILL ".number($_POST["kill"]));else{$f=[];foreach(count_tables(Admin::get()->getDatabases(false))as$h=>$X){$f["tables-$h"]=$X;$f["size-$h"]=db_size($h);}echo
+json_encode($f,JSON_UNESCAPED_UNICODE);}exit;}else{$dm=array_merge((array)$_POST["tables"],(array)$_POST["views"]);if($dm&&!$_POST["search"]){$J=true;$nh="";if(DIALECT=="sql"&&$_POST["tables"]&&count($_POST["tables"])>1&&($_POST["drop"]||$_POST["truncate"]||$_POST["copy"]))queries("SET foreign_key_checks = 0");if($_POST["truncate"]){if($_POST["tables"])$J=truncate_tables($_POST["tables"]);$nh=lang(298);}elseif($_POST["move"]){$J=move_tables((array)$_POST["tables"],(array)$_POST["views"],$_POST["target"]);$nh=lang(299);}elseif($_POST["copy"]){$J=copy_tables((array)$_POST["tables"],(array)$_POST["views"],$_POST["target"]);$nh=lang(300);}elseif($_POST["drop"]){if($_POST["views"])$J=drop_views($_POST["views"]);if($J&&$_POST["tables"])$J=drop_tables($_POST["tables"]);$nh=lang(301);}elseif(DIALECT=="sqlite"&&$_POST["check"]){foreach((array)$_POST["tables"]as$Q){foreach(get_rows("PRAGMA integrity_check(".q($Q).")")as$L)$nh
+.="<b>".h($Q)."</b>: ".h($L["integrity_check"])."<br>";}}elseif(DIALECT!="sql"){$J=(DIALECT=="sqlite"?queries("VACUUM"):apply_queries("VACUUM".($_POST["optimize"]?" ANALYZE":""),(array)$_POST["tables"]));$nh=lang(302);}elseif(!$_POST["tables"])$nh=lang(79);elseif($J=queries(($_POST["optimize"]?"OPTIMIZE":($_POST["check"]?"CHECK":($_POST["repair"]?"REPAIR":"ANALYZE")))." TABLE ".implode(", ",array_map('AdminNeo\idf_escape',$_POST["tables"])))){while($L=$J->fetchAssoc())$nh
+.="<b>".h($L["Table"])."</b>: ".h($L["Msg_text"])."<br>";}queries_redirect($_SERVER["REQUEST_URI"],$nh,(bool)$J);}if($_GET["ns"]=="")page_header(lang(31).": ".h(DB),true);else
+page_header(lang(191).": ".h($_GET["ns"]),true);Admin::get()->printDatabaseMenu();if($_GET["ns"]===""){echo"<h2 id='schemas'>".lang(303)."</h2>\n";$Ak=Admin::get()->getSchemas();if(!$Ak)echo"<p class='message'>".lang(304)."\n";else{echo"<div class='scrollable'>\n","<table class='nowrap'>\n",'<thead><tr class="wrap"><th>',lang(191),"</th></tr></thead>";foreach($Ak
+as$A)echo"<tr><th><a href='",h(ME),"ns=".urlencode($A),"' title='",lang(305),"'>".h($A)."</a></th></tr>";echo'</table></div>';}echo'<p class="links"><a href="'.h(ME).'scheme=">'.icon("database-add").lang(77)."</a>\n";}else{echo"<h2 id='tables-views'>".lang(306)."</h2>\n";$Yl=['sql'=>'show-table-status.html','mariadb'=>'reference/sql-statements/administrative-sql-statements/show/show-table-status'];$yc=db_collation(DB,collations());$c=["Engine"=>["label"=>lang(170),"doc"=>doc_link(['sql'=>'storage-engines.html','mariadb'=>'server-usage/storage-engines']),],];if($yc!="")$c["Collation"]=["label"=>lang(47),"doc"=>doc_link(['sql'=>'charset-charsets.html','mariadb'=>'reference/data-types/string-data-types/character-sets/supported-character-sets-and-collations']),];$c+=["Data_length"=>["label"=>lang(307),"doc"=>doc_link($Yl+['pgsql'=>'functions-admin.html#FUNCTIONS-ADMIN-DBOBJECT','oracle'=>'REFRN20286']),"link"=>"create","title"=>lang(36),],"Index_length"=>["label"=>lang(308),"doc"=>doc_link($Yl+['pgsql'=>'functions-admin.html#FUNCTIONS-ADMIN-DBOBJECT']),"link"=>"indexes","title"=>lang(176),],"Data_free"=>["label"=>lang(309),"doc"=>doc_link($Yl),"link"=>"edit","title"=>lang(8),],"Auto_increment"=>["label"=>lang(49),"doc"=>doc_link(['sql'=>'example-auto-increment.html','mariadb'=>'reference/data-types/auto_increment']),"link"=>"auto_increment=1&create","title"=>lang(36),],"Rows"=>["label"=>lang(310),"doc"=>doc_link($Yl+['pgsql'=>'catalog-pg-class.html#CATALOG-PG-CLASS','oracle'=>'REFRN20286']),"link"=>"select","title"=>lang(34),],];if(support("comment"))$c["Comment"]=["label"=>lang(48),"doc"=>doc_link($Yl+['pgsql'=>'functions-info.html#FUNCTIONS-INFO-COMMENT-TABLE']),];$D=(is_string($_GET["order"])?$_GET["order"]:"");$Lc=null;if(preg_match('~^(.+)-(asc|desc)$~',$D,$z)){$D=$z[1];$Lc=($z[2]=="desc");}if($D!="__table"&&!isset($c[$D]))$D="";if($Lc===null)$Lc=isset($c[$D]["link"]);$In=($D!=""&&$D!="__table")||support("fast_status");$bm=($In?table_status():tables_list());if(!$bm)echo"<p class='message'>".lang(79)."\n";else{echo"<form action='' method='post'>\n","<div class='table-footer-parent'>\n";if(support("table")){echo"<div class='field-sets'>\n","<fieldset><legend>".lang(311)." <span id='selected2'></span></legend><div class='fieldset-content'>",html_select("op",Admin::get()->getOperators(),isset($_POST["op"])?$_POST["op"]:Driver::get()->getLikeOperator()),"<input type='search' class='input' name='query' value='".h($_POST["query"])."'>",script("qsl('input').onkeydown = event => bodyKeydown(event, 'search');","")," <input type='submit' class='button' name='search' value='".lang(60)."'>\n","</div></fieldset>\n","</div>\n";if($_POST["search"]&&$_POST["query"]!=""){$_GET["where"][0]["op"]=$_POST["op"];search_tables();}}echo"<div class='scrollable'>\n","<table class='nowrap checkable'>\n",'<thead><tr class="wrap">','<th class="actions"><input id="check-all" type="checkbox" class="input jsonly" title="'.lang(190).'">'.script("gid('check-all').onclick = partial(formCheck, /^(tables|views)\[/);","");$Ih=($D==""||$D=="__table");$Tl=($Ih&&!$Lc?ME."order=__table-desc":substr(ME,0,-1));$Kh=($Ih&&DIALECT!="sqlite");echo'<th'.($Kh?" aria-sort='".($Lc?"descending":"ascending")."'":'').'><a href="'.h($Tl).'">'.lang(9).'</a>';foreach($c
+as$u=>$b){$Oc=($u===$D?!$Lc:isset($b["link"]));echo'<th'.($u===$D?" aria-sort='".($Lc?"descending":"ascending")."'":'').'><a href="'.h(ME)."order=$u-".($Oc?"desc":"asc").'">'.$b["label"].'</a>'.$b["doc"];}echo"</thead>\n","<tbody>\n";if($D=="__table"){if($Lc)$bm=array_reverse($bm,true);}elseif($D){uasort($bm,function($sa,$Ua)use($D,$Lc){$Jn=isset($sa[$D])?$sa[$D]:null;$Kn=isset($Ua[$D])?$Ua[$D]:null;$J=($Jn<$Kn?-1:($Jn>$Kn?1:0));return($Lc?-$J:$J);});}$Hl=["Data_length"=>0,"Index_length"=>0,"Data_free"=>0];$S=0;foreach($bm
+as$A=>$vl){$sn=($In?is_view($vl):$vl!==null&&!preg_match('~table|sequence~i',$vl));$yd=($In?(isset($vl["Engine"])?$vl["Engine"]:""):$vl);$r=h("Table-".$A);echo'<tr><th class="actions">'.checkbox(($sn?"views[]":"tables[]"),$A,in_array("$A",$dm,true),"","","",$r);if(!Admin::get()->getSettings()->isSelectionPreferred()&&(support("table")||support("indexes")))$ua="table";else$ua="select";echo"<th><a href='",h(ME),"$ua=",urlencode($A),"' id='$r'>",h($A),"</a></th>";if($sn&&!preg_match('~materialized~i',$yd)){$T=lang(169);$Kb=count($c)-(support("comment")?2:1);echo'<td colspan="'.$Kb.'">'.(support("view")?"<a href='".h(ME)."view=".urlencode($A)."' title='".lang(37)."'>$T</a>":$T),"<td align='right'><a href='".h(ME)."select=".urlencode($A)."' title='".lang(34)."'>?</a>";}else{foreach($c
+as$u=>$b){if($u=="Comment")continue;$r=" id='$u-".h($A)."'";$x=isset($b["link"])?$b["link"]:"";if(!$x){$X="";if($In){$X=isset($vl[$u])?$vl[$u]:"";if($u=="Collation"&&$X=="")$X=$yc;}echo"<td$r>".h($X);continue;}$X="?";if($In){$B=isset($vl[$u])?$vl[$u]:"";if(is_numeric($B)&&$B>=0){$X=($u=="Rows"?format_rows($vl):format_number($B));if(isset($Hl[$u])&&($yd!="InnoDB"||$u!="Data_free"))$Hl[$u]+=$B;}}echo"<td align='right'>".(support("table")||$u=="Rows"||(support("indexes")&&$u!="Data_length")?"<a href='".h(ME."$x=").urlencode($A)."'$r title='".$b["title"]."'>".h($X)."</a>":"<span$r>".h($X)."</span>");}$S++;}echo(support("comment")?"<td id='Comment-".h($A)."'>".($In?h(isset($vl["Comment"])?$vl["Comment"]:""):""):""),"\n";}echo"</tbody>\n",script("mixin(qsl('tbody'), {onclick: tableClick, ondblclick: event => tableClick(event, true)});"),"<tfoot><tr>","<td><th>".lang(283,count($bm)),"<td>".h(DIALECT=="sql"?Connection::get()->getValue("SELECT @@default_storage_engine"):""),($yc!=""?"<td>".h($yc):"");if($In&&function_exists('AdminNeo\db_status'))$Hl=db_status();foreach($Hl
+as$u=>$Gl)echo"<td align='right' id='sum-$u'>".($In?format_number($Gl):"");echo"<td></td><td></td>";if(support("comment"))echo"<td></td>";echo"</tr></tfoot>\n","</table>\n","</div>\n",($In?"":script("ajaxSetHtml('".js_escape(ME)."script=db');"));if(Admin::get()->isDataEditAllowed()){echo"<div class='table-footer'><div class='field-sets'>\n";$ln="<input type='submit' class='button' value='".lang(312)."'> ".help_script("VACUUM");$wi="<input type='submit' class='button' name='optimize' value='".lang(313)."'> ".help_script(DIALECT=="sql"?"OPTIMIZE TABLE":"VACUUM ANALYZE");echo"<fieldset><legend>".lang(166)." <span id='selected'></span></legend><div class='fieldset-content'>".(DIALECT=="sqlite"?$ln."<input type='submit' class='button' name='check' value='".lang(314)."'> ".help_script("PRAGMA integrity_check"):(DIALECT=="pgsql"?$ln.$wi:(DIALECT=="sql"?"<input type='submit' class='button' value='".lang(315)."'> ".help_script("ANALYZE TABLE").$wi."<input type='submit' class='button' name='check' value='".lang(314)."'> ".help_script("CHECK TABLE")."<input type='submit' class='button' name='repair' value='".lang(316)."'> ".help_script("REPAIR TABLE"):"")))."<input type='submit' class='button' name='truncate' value='".lang(317)."'> ".help_script(DIALECT=="sqlite"?"DELETE":("TRUNCATE".(DIALECT=="pgsql"?"":" TABLE"))).confirm()."<input type='submit' class='button' name='drop' value='".lang(167)."'>".help_script("DROP TABLE").confirm()."\n";$g=(support("scheme")?Admin::get()->getSchemas():Admin::get()->getDatabases());echo"</div></fieldset>\n";if(count($g)!=1&&DIALECT!="sqlite"){echo"<fieldset><legend>".lang(318)." <span id='selected3'></span></legend><div>";$h=(isset($_POST["target"])?$_POST["target"]:(support("scheme")?$_GET["ns"]:DB));echo($g?html_select("target",$g,$h,"","label-move"):'<input class="input" name="target" value="'.h($h).'" autocapitalize="off">')," <input type='submit' class='button' name='move' value='".lang(319)."'>",(support("copy")?" <input type='submit' class='button' name='copy' value='".lang(320)."'> ".checkbox("overwrite",1,$_POST["overwrite"],lang(321)):""),"</div></fieldset>\n";}echo
+input_hidden("all"),script("qsl('input').onclick = partial(countTables, $S);"),input_token(),"</div></div>\n",script("initTableFooter()");}echo"</div>\n","</form>\n",script("tableCheck();");}echo'<p class="links"><a href="',h(ME),'create=">',icon("table-add"),lang(78),"</a>\n";if(support("view"))echo'<a href="',h(ME),'view=">',icon("view-add"),lang(246),"</a>\n";if(support("routine")){echo"<h2 id='routines'>".lang(186)."</h2>\n";$qk=routines();if($qk){$Qb=$qk[0]["ROUTINE_COMMENT"]!==null;echo"<table>\n",'<thead><tr>','<th>',lang(226),'</th><td>',lang(45),'</td><td>',lang(263),"</td>";if($Qb)echo"<td>",lang(48),"</td>";echo"<td></td>","</tr></thead>\n";foreach($qk
+as$L){$A=($L["SPECIFIC_NAME"]==$L["ROUTINE_NAME"]?"":"&name=".urlencode($L["ROUTINE_NAME"]));echo'<tr>','<th><a href="',h(ME.($L["ROUTINE_TYPE"]!="PROCEDURE"?'callf=':'call=').urlencode($L["SPECIFIC_NAME"]).$A),'">',h($L["ROUTINE_NAME"]),'</a></th>','<td>',h($L["ROUTINE_TYPE"]),'</td>','<td>',h($L["DTD_IDENTIFIER"]),'</td>';if($Qb)echo'<td>',truncate_utf8(preg_replace('~\s{2,}~'," ",trim($L["ROUTINE_COMMENT"])),50),'</td>';echo'<td><a href="'.h(ME.($L["ROUTINE_TYPE"]!="PROCEDURE"?'function=':'procedure=').urlencode($L["SPECIFIC_NAME"]).$A).'">'.lang(179)."</a></td>";}echo"</table>\n";}echo'<p class="links">';if(support("procedure"))echo'<a href="',h(ME),'procedure=">',icon("function-add"),lang(262),"</a>";echo'<a href="',h(ME),'function=">',icon("function-add"),lang(261),"</a>\n","</p>\n";}if(support("event")){echo"<h2 id='events'>".lang(187)."</h2>\n";$M=get_rows("SHOW EVENTS");if($M){echo"<table>\n","<thead><tr><th>".lang(226)."<td>".lang(322)."<td>".lang(252)."<td>".lang(253)."<td></thead>\n";foreach($M
+as$L)echo"<tr>","<th>".h($L["Name"]),"<td>".($L["Execute at"]?lang(323)."<td>".h($L["Execute at"]):lang(254)." ".h($L["Interval value"])." ".h($L["Interval field"])."<td>".h($L["Starts"])),"<td>".h($L["Ends"]),'<td><a href="'.h(ME).'event='.urlencode($L["Name"]).'">'.lang(179).'</a>';echo"</table>\n";$Gd=Connection::get()->getValue("SELECT @@event_scheduler");if($Gd&&$Gd!="ON")echo"<p class='error'><code class='jush-sqlset'>event_scheduler</code>: ".h($Gd)."\n";}echo'<p class="links"><a href="',h(ME),'event=">',icon("event-add"),lang(251),"</a></p>\n";}}}page_footer();

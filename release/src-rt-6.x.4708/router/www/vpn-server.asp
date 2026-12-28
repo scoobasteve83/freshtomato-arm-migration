@@ -12,11 +12,11 @@
 <meta http-equiv="content-type" content="text/html;charset=utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>[<% ident(); %>] OpenVPN: Server</title>
-<link rel="stylesheet" type="text/css" href="tomato.css?rel=<% version(); %>">
+<link rel="stylesheet" type="text/css" href="tomato.css?r=@GIT_HASH@">
 <% css(); %>
 <script src="isup.jsx?_http_id=<% nv(http_id); %>"></script>
-<script src="tomato.js?rel=<% version(); %>"></script>
-<script src="vpn.js?rel=<% version(); %>"></script>
+<script src="tomato.js?r=@GIT_HASH@"></script>
+<script src="vpn.js?r=@GIT_HASH@"></script>
 
 <script>
 
@@ -408,24 +408,30 @@ function updateStaticKey(num) {
 
 /* KEYGEN-BEGIN */
 function generateDHParams(num) {
-	if (keyGenRequest)
+	var field = E('_f_vpns'+num+'_dh');
+	var larger = E('_f_vpns'+num+'_dhtype').checked;
+
+	if (keyGenRequest || field.disabled || (field.value && !confirm('Replace the current DH parameters with FFDHE'+(larger ? '3072' : '2048')+'?')))
 		return;
 
-	if (confirm('WARNING: DH Parameters generation can take a long time.\nIf it freezes, refresh the page and try again.\n\nDo you want to proceed?')) {
-		changed = 1;
-		disableKeyButtons(num, true);
-		elem.display(E('vpns'+num+'_dh_progress_div'), true);
-		keyGenRequest = new XmlHttp();
-
-		keyGenRequest.onCompleted = function(text, xml) {
-			E('_f_vpns'+num+'_dh').value = text;
-			keyGenRequest = null;
-			elem.display(E('vpns'+num+'_dh_progress_div'), false);
-			disableKeyButtons(num, false);
+	function finish(text) {
+		keyGenRequest = null;
+		disableKeyButtons(num, false);
+		if (!text || !/^-----BEGIN DH PARAMETERS-----\r?\n[A-Za-z0-9+\/=\r\n]+\r?\n-----END DH PARAMETERS-----\s*$/.test(text)) {
+			alert('Failed to load DH parameters.');
+			return;
 		}
-		keyGenRequest.onError = function(ex) { keyGenRequest = null; }
-		keyGenRequest.post('vpngenkey.cgi', '_mode=dh&_dhtype='+(E('_f_vpns'+num+'_dhtype').checked ? '1' : '0'));
+		if (!field.disabled) {
+			field.value = text;
+			changed = 1;
+		}
 	}
+
+	disableKeyButtons(num, true);
+	keyGenRequest = new XmlHttp();
+	keyGenRequest.onCompleted = finish;
+	keyGenRequest.onError = function() { finish(''); }
+	keyGenRequest.post('vpngenkey.cgi', '_mode=dh&_dhtype='+(larger ? '1' : '0'));
 }
 
 function generateKeys(num) {
@@ -444,23 +450,29 @@ function generateKeys(num) {
 			return;
 	}
 
-	changed = 1;
 	disableKeyButtons(num, true);
 	showTLSProgressDivs(num, true);
-	var cakey, cacert, generated_crt, generated_key;
 	keyGenRequest = new XmlHttp();
 
 	keyGenRequest.onCompleted = function(text, xml) {
-		eval(text);
-		E('_vpns'+num+'_ca_key').value = cakey;
-		E('_vpns'+num+'_ca').value = cacert;
-		E('_vpns'+num+'_crt').value = generated_crt;
-		E('_vpns'+num+'_key').value = generated_key;
+		var data = decodeData(text, 's:cakey s:cacert s:generated_crt s:generated_key');
+		if (!data.cakey.trim() || !data.cacert.trim() || !data.generated_crt.trim() || !data.generated_key.trim()) invalidReply();
+		changed = 1;
+		E('_vpns'+num+'_ca_key').value = data.cakey;
+		E('_vpns'+num+'_ca').value = data.cacert;
+		E('_vpns'+num+'_crt').value = data.generated_crt;
+		E('_vpns'+num+'_key').value = data.generated_key;
+		finishKeys();
+	}
+	function finishKeys() {
 		keyGenRequest = null;
 		disableKeyButtons(num, false);
 		showTLSProgressDivs(num, false);
 	}
-	keyGenRequest.onError = function(ex) { keyGenRequest = null; }
+	keyGenRequest.onError = function() {
+		finishKeys();
+		alert('Failed to generate OpenVPN keys.');
+	}
 	keyGenRequest.post('vpngenkey.cgi', '_mode=key&_server='+num+'&_ecdh='+(E('_f_vpns'+num+'_ecdh').checked ? '1' : '0'));
 }
 /* KEYGEN-END */
@@ -953,7 +965,7 @@ function init() {
 				{ title: 'Enable on Start', name: 'f_'+t+'_eas', type: 'checkbox', value: nvram.vpns_eas.indexOf(''+(i + 1)) >= 0 },
 				{ title: 'Interface Type', name: t+'_if', type: 'select', options: [['tap','TAP'],['tun','TUN']], value: nvram[t+'_if'] },
 					{ title: 'Bridge TAP with', indent: 2, name: t+'_br', type: 'select', options: brOptions, value: nvram[t+'_br'], suffix: ' <small>* default<\/small>' },
-				{ title: 'Protocol', name: t+'_proto', type: 'select', options: [['udp','UDP'],['tcp-server','TCP'],['udp4','UDP4'],['tcp4-server','TCP4'],['udp6','UDP6'],['tcp6-server','TCP6']], value: nvram[t+'_proto'] },
+				{ title: 'Protocol', name: t+'_proto', type: 'select', options: [['udp','UDP (IPv4 + IPv6)'],['tcp-server','TCP (IPv4 + IPv6)'],['udp4','UDP (IPv4 only)'],['tcp4-server','TCP (IPv4 only)'],['udp6','UDP (IPv6 only)'],['tcp6-server','TCP (IPv6 only)']], value: nvram[t+'_proto'] },
 				{ title: 'Port', name: t+'_port', type: 'text', maxlen: 5, size: 10, value: nvram[t+'_port'] },
 				{ title: 'Firewall', name: t+'_firewall', type: 'select', options: [['auto','Automatic'],['external','External Only'],['custom','Custom']], value: nvram[t+'_firewall'] },
 				{ title: 'Authorization Mode', name: t+'_crypt', type: 'select', options: [['tls','TLS'],['secret','Static Key'],['custom','Custom']], value: nvram[t+'_crypt'],
@@ -1043,10 +1055,10 @@ function init() {
 				null,
 				{ title: 'Diffie-Hellman parameters', name: 'f_'+t+'_dh', type: 'textarea', value: nvram[t+'_dh']
 /* KEYGEN-BEGIN */
-					, prefix: '<div id="'+t+'_dh_progress_div" style="display:none"><p class="keyhelp">Please wait - generating DH parameters...<img src="spin.svg" alt=""><\/p><\/div>' },
+				},
 				{ title: '', multi: [
-					{ custom: '<input type="button" value="Generate DH Params" onclick="generateDHParams('+(i + 1)+')" id="_vpn_dhgen_'+t+'_button">', suffix: '&nbsp; &nbsp;' },
-					{ name: 'f_'+t+'_dhtype', type: 'checkbox', value: 0, suffix: '&nbsp; <small>use 2048 instead of 1024 bytes. Warning! It may take a very long time!<\/small>' } ] }
+					{ custom: '<input type="button" value="Load DH Params" onclick="generateDHParams('+(i + 1)+')" id="_vpn_dhgen_'+t+'_button">', suffix: '&nbsp; &nbsp;' },
+					{ name: 'f_'+t+'_dhtype', type: 'checkbox', value: 0, suffix: '&nbsp; <small>Use 3072 instead of 2048 bits (RFC 7919)<\/small>' } ] }
 			]);
 			createFieldTable('', [
 				null,

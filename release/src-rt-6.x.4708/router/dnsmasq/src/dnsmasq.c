@@ -140,6 +140,9 @@ int main (int argc, char **argv)
       /* one char flag per possible RR in answer section (may get extended). */
       daemon->rr_status_sz = 64;
       daemon->rr_status = safe_malloc(sizeof(*daemon->rr_status) * daemon->rr_status_sz);
+      /* Increase TCP process slots by half, and reserve the extra for validation-to-tcp use only. */
+      daemon->dnssec_tcp_slot_reserved = daemon->max_procs/2;
+      daemon->max_procs += daemon->dnssec_tcp_slot_reserved;
     }
 #endif
   
@@ -248,6 +251,11 @@ int main (int argc, char **argv)
 #ifndef HAVE_UBUS
   if (option_bool(OPT_UBUS))
     die(_("Ubus not available: set HAVE_UBUS in src/config.h"), NULL, EC_BADCONF);
+#endif
+
+#ifndef HAVE_LANDLOCK
+  if (option_bool(OPT_SANDBOX))
+    die(_("sandbox not available: set HAVE_LANDLOCK in src/config.h"), NULL, EC_BADCONF);
 #endif
   
   /* Handle only one of min_port/max_port being set. */
@@ -427,7 +435,8 @@ int main (int argc, char **argv)
 
       daemon->tcp_pids = safe_malloc(daemon->max_procs*sizeof(pid_t));
       daemon->tcp_pipes = safe_malloc(daemon->max_procs*sizeof(int));
-
+      daemon->tcp_type = safe_malloc(daemon->max_procs);
+      
       for (i = 0; i < daemon->max_procs; i++)
 	daemon->tcp_pipes[i] = -1;
     }
@@ -1088,6 +1097,16 @@ int main (int argc, char **argv)
     }
 #endif
 
+#ifdef HAVE_LANDLOCK
+  /* Last thing before releasing the original process: everything which
+     needs to be opened at start-up has been, and the helper has forked. */
+  if (option_bool(OPT_SANDBOX) && landlock_sandbox() == -1)
+    {
+      send_event(err_pipe[1], EVENT_SANDBOX_ERR, errno, NULL);
+      _exit(0);
+    }
+#endif
+
   /* finished start-up - release original process */
   if (err_pipe[1] != -1)
     close(err_pipe[1]);
@@ -1364,7 +1383,7 @@ static void sig_handler(int sig)
 	  else
 	    {
 	      /* udp_to_tcp transfer.
-		 If daemon->header_to_tcp is NULL the waiting is over and
+		 If daemon->header_to_tcp is NULL we're in debug mode and
 		 we can let things take their course, otherwise, send a failure
 		 return down the pipe to unblock the UDP transaction and kill
 		 the process. */
@@ -1431,6 +1450,17 @@ void send_alarm(time_t event, time_t now)
       else 
 	alarm((unsigned)difftime(event, now)); 
     }
+}
+
+
+/* Don't let the alarm handler interleave messages on the parent pipe. */
+void pipe_hold_alarm(int hold)
+{
+  sigset_t set;
+
+  sigemptyset(&set);
+  sigaddset(&set, SIGALRM);
+  sigprocmask(hold ? SIG_BLOCK : SIG_UNBLOCK, &set, NULL);
 }
 
 void queue_event(int event)
@@ -1558,6 +1588,9 @@ static void fatal_event(struct event_desc *ev, char *msg)
       /* fall through */
     case EVENT_IFILE_ERR:
       die(_("failed to create inotify for %s: %s"), msg, EC_MISC);
+
+    case EVENT_SANDBOX_ERR:
+      die(_("failed to enable sandbox: %s"), NULL, EC_MISC);
     }
 }	
       
@@ -1652,7 +1685,11 @@ static void async_event(int pipe, time_t now)
 		  
 		  /* tcp_pipes == -1 && tcp_pids == 0 required to free slot */
 		  if (daemon->tcp_pipes[i] == -1)
-		    daemon->metrics[METRIC_TCP_CONNECTIONS]--;
+		    {
+		      if (daemon->tcp_type[i])
+			 daemon->dnssec_tcp_slot_reserved++;
+		      daemon->metrics[METRIC_TCP_CONNECTIONS]--;
+		    }
 		}
 	break;
 	
@@ -1888,7 +1925,7 @@ static void set_dns_listeners(void)
   struct serverfd *serverfdp;
   struct listener *listener;
   struct randfd_list *rfl;
-  int i;
+  int i, j;
   
   for (serverfdp = daemon->sfds; serverfdp; serverfdp = serverfdp->next)
     poll_listen(serverfdp->fd, POLLIN);
@@ -1902,8 +1939,8 @@ static void set_dns_listeners(void)
     poll_listen(rfl->rfd->fd, POLLIN);
   
   /* check to see if we have free tcp process slots. */
-  for (i = daemon->max_procs - 1; i >= 0; i--)
-    if (daemon->tcp_pids[i] == 0 && daemon->tcp_pipes[i] == -1)
+  for (j = 0, i = daemon->max_procs - 1; i >= 0; i--)
+    if (daemon->tcp_pids[i] == 0 && daemon->tcp_pipes[i] == -1 && ++j > daemon->dnssec_tcp_slot_reserved)
       break;
 
   for (listener = daemon->listeners; listener; listener = listener->next)
@@ -1930,7 +1967,7 @@ static void check_dns_listeners(time_t now)
   struct serverfd *serverfdp;
   struct listener *listener;
   struct randfd_list *rfl;
-  int i;
+  int i, j;
   
   /* Note that handling events here can create or destroy fds and
      render the result of the last poll() call invalid. Once
@@ -1955,7 +1992,11 @@ static void check_dns_listeners(time_t now)
 	      daemon->tcp_pipes[i] = -1;	
 	      /* tcp_pipes == -1 && tcp_pids == 0 required to free slot */
 	      if (daemon->tcp_pids[i] == 0)
-		daemon->metrics[METRIC_TCP_CONNECTIONS]--;
+		{
+		  daemon->metrics[METRIC_TCP_CONNECTIONS]--;
+		  if (daemon->tcp_type[i])
+		    daemon->dnssec_tcp_slot_reserved++;
+		}
 	    }
 	  return;
 	}
@@ -1969,7 +2010,7 @@ static void check_dns_listeners(time_t now)
   
   for (i = 0; i < daemon->numrrand; i++)
     if (daemon->randomsocks[i].refcount != 0 && 
-	poll_check(daemon->randomsocks[i].fd, POLLIN))
+	poll_check(daemon->randomsocks[i].fd, POLLIN | POLLERR))
       {
 	reply_query(daemon->randomsocks[i].fd, now);
 	return;
@@ -1977,7 +2018,7 @@ static void check_dns_listeners(time_t now)
   
   /* Check overflow random sockets too. */
   for (rfl = daemon->rfl_poll; rfl; rfl = rfl->next)
-    if (poll_check(rfl->rfd->fd, POLLIN))
+    if (poll_check(rfl->rfd->fd, POLLIN | POLLERR))
       {
 	reply_query(rfl->rfd->fd, now);
 	return;
@@ -1995,8 +2036,8 @@ static void check_dns_listeners(time_t now)
      at least one a poll() time, that we still do.
      There may be more waiting connections after
      poll() returns then free process slots. */
-  for (i = daemon->max_procs - 1; i >= 0; i--)
-    if (daemon->tcp_pids[i] == 0 && daemon->tcp_pipes[i] == -1)
+  for (j = 0,i = daemon->max_procs - 1; i >= 0; i--)
+    if (daemon->tcp_pids[i] == 0 && daemon->tcp_pipes[i] == -1 && ++j > daemon->dnssec_tcp_slot_reserved)
       break;
 
   if (i >= 0)
@@ -2165,6 +2206,7 @@ static void do_tcp_connection(struct listener *listener, time_t now, int slot)
 	  
 	  daemon->tcp_pids[slot] = p;
 	  daemon->tcp_pipes[slot] = pipefd[0];
+	  daemon->tcp_type[slot] = 0;
 	  daemon->metrics[METRIC_TCP_CONNECTIONS]++;
 	  if (daemon->metrics[METRIC_TCP_CONNECTIONS] > daemon->max_procs_used)
 	    daemon->max_procs_used = daemon->metrics[METRIC_TCP_CONNECTIONS];
@@ -2239,7 +2281,9 @@ static void do_tcp_connection(struct listener *listener, time_t now, int slot)
   if (!option_bool(OPT_DEBUG))
     {
 #ifdef HAVE_DNSSEC
+       pipe_hold_alarm(1);
        cache_update_hwm(); /* Sneak out possibly updated crypto HWM values. */
+       pipe_hold_alarm(0);
 #endif
 
       close(daemon->pipe_to_parent);
@@ -2306,6 +2350,8 @@ int swap_to_tcp(struct frec *forward, time_t now, int status, struct dns_header 
 	  /* i holds index of free slot */
 	  daemon->tcp_pids[i] = p;
 	  daemon->tcp_pipes[i] = pipefd[0];
+	  daemon->tcp_type[i] = 1;
+	  daemon->dnssec_tcp_slot_reserved--;
 	  daemon->metrics[METRIC_TCP_CONNECTIONS]++;
 	  if (daemon->metrics[METRIC_TCP_CONNECTIONS] > daemon->max_procs_used)
 	    daemon->max_procs_used = daemon->metrics[METRIC_TCP_CONNECTIONS];
@@ -2372,6 +2418,8 @@ int swap_to_tcp(struct frec *forward, time_t now, int status, struct dns_header 
      {
        unsigned char op = PIPE_OP_RESULT;
 
+       pipe_hold_alarm(1); /* Released below, once the pipe is closed. */
+
        /* tell our parent we're done, and what the result was then exit. */
        read_write(daemon->pipe_to_parent, &op, sizeof(op), RW_WRITE);
        read_write(daemon->pipe_to_parent, (unsigned char *)&status, sizeof(status), RW_WRITE);
@@ -2387,7 +2435,11 @@ int swap_to_tcp(struct frec *forward, time_t now, int status, struct dns_header 
        cache_update_hwm(); /* Sneak out possibly updated crypto HWM values. */
               
        close(daemon->pipe_to_parent);
-       
+       /* Nothing more goes up the pipe. Let the alarm in again, so a log
+	  socket that never drains can't hold us in flush_log() for ever.
+	  With forward_to_tcp clear, the handler just exits. */
+       daemon->forward_to_tcp = NULL;
+       pipe_hold_alarm(0);
        flush_log();
        _exit(0);
      }

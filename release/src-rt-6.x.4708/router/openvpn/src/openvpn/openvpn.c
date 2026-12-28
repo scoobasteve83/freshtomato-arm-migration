@@ -328,9 +328,9 @@ openvpn_main(int argc, char *argv[])
             } while (signal_reset(c.sig, SIGUSR1) == SIGUSR1);
 
             env_set_destroy(c.es);
+            uninit_early(&c);
             uninit_options(&c.options);
             gc_reset(&c.gc);
-            uninit_early(&c);
         } while (signal_reset(c.sig, SIGHUP) == SIGHUP);
     }
 
@@ -356,8 +356,21 @@ wmain(int argc, wchar_t *wargv[])
     int ret;
     int i;
 
+    /*
+     * Do not use the argv provided by the CRT. Split the command line with
+     * CommandLineToArgvW() instead, which is what the interactive service uses
+     * to validate the options. The two disagree on some quoting, e.g. "" within
+     * a quoted string, which would let options slip past the validation.
+     */
+    wargv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (wargv == NULL)
+    {
+        return 1;
+    }
+
     if ((argv = calloc(argc + 1, sizeof(char *))) == NULL)
     {
+        LocalFree(wargv);
         return 1;
     }
 
@@ -367,6 +380,7 @@ wmain(int argc, wchar_t *wargv[])
         argv[i] = malloc(n);
         WideCharToMultiByte(CP_UTF8, 0, wargv[i], -1, argv[i], n, NULL, NULL);
     }
+    LocalFree(wargv);
 
     ret = openvpn_main(argc, argv);
 

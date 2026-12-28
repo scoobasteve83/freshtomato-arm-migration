@@ -34,11 +34,6 @@ void asp_ddnsx(int argc, char **argv)
 {
 	char *p, *q;
 	unsigned int i;
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
-	unsigned int clients_num = 4;
-#else
-	unsigned int clients_num = 2;
-#endif
 	char s[64], m[128], name[64], varname[128];
 	time_t tt;
 	struct stat st;
@@ -61,22 +56,29 @@ void asp_ddnsx(int argc, char **argv)
 		web_putj_nvram(varname, nvram_safe_get(s));
 	}
 
-	web_putj_nvram("ddnsx0_ip_get", nvram_safe_get("ddnsx0_ip"));
-	web_putj_nvram("ddnsx1_ip_get", nvram_safe_get("ddnsx1_ip"));
-#if !defined(TCONFIG_NVRAM_32K) && !defined(TCONFIG_OPTIMIZE_SIZE)
-	web_putj_nvram("ddnsx2_ip_get", nvram_safe_get("ddnsx2_ip"));
-	web_putj_nvram("ddnsx3_ip_get", nvram_safe_get("ddnsx3_ip"));
-#endif
+	for (i = 0; i < DDNS_MAX; ++i) {
+		snprintf(name, sizeof(name), "ddnsx%u_ip", i);
+		snprintf(varname, sizeof(varname), "%s_get", name);
+		web_putj_nvram(varname, nvram_safe_get(name));
+	}
 
+#ifdef TCONFIG_DNSCRYPT
 	web_putj_nvram("nvram.dnscrypt_proxy", nvram_safe_get("dnscrypt_proxy"));
-	web_putj_nvram("nvram.stubby_proxy", nvram_safe_get("stubby_proxy"));
 	web_putj_nvram("nvram.dnscrypt_priority", nvram_safe_get("dnscrypt_priority"));
+#endif
+#ifdef TCONFIG_STUBBY
+	web_putj_nvram("nvram.stubby_proxy", nvram_safe_get("stubby_proxy"));
 	web_putj_nvram("nvram.stubby_priority", nvram_safe_get("stubby_priority"));
+#endif
+#ifdef TCONFIG_CTRLD
+	web_putj_nvram("nvram.ctrld_proxy", nvram_safe_get("ctrld_proxy"));
+	web_putj_nvram("nvram.ctrld_priority", nvram_safe_get("ctrld_priority"));
+#endif
 
 	/* output DDNS status messages array */
 	web_puts("\nddnsx_msg = [");
 
-	for (i = 0; i < clients_num; ++i) {
+	for (i = 0; i < DDNS_MAX; ++i) {
 		web_puts(i ? "','" : "'");
 		snprintf(name, sizeof(name), "/var/lib/mdu/ddnsx%u.msg", i);
 		f_read_string(name, m, sizeof(m)); /* null-terminated even on error */
@@ -92,7 +94,7 @@ void asp_ddnsx(int argc, char **argv)
 	/* output last-updated timestamps array */
 	web_puts("'];\nddnsx_last = [");
 
-	for (i = 0; i < clients_num; ++i) {
+	for (i = 0; i < DDNS_MAX; ++i) {
 		web_puts(i ? "','" : "'");
 		snprintf(name, sizeof(name), "ddnsx%u", i);
 		if (!nvram_match(name, "")) {

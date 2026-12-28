@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.1-or-later
+// SPDX-License-Identifier: GPL-2.0-or-later
 /*
  * cap-audit - Trace a target process to discover required capabilities.
  * Copyright (c) 2026 Red Hat Inc.
@@ -24,15 +24,14 @@
  */
 
 #include "cap_audit.h"
+#include "proc-sanitize.h"
 
 #include <errno.h>
-#include <fcntl.h>
 #include <libaudit.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 int resolve_target_exe(pid_t pid, char *exepath, size_t exepath_len)
@@ -68,73 +67,6 @@ int resolve_target_exe(pid_t pid, char *exepath, size_t exepath_len)
 				linkpath, exepath);
 		usleep(10000);
 	}
-
-	return 0;
-}
-
-int inspect_target_file_caps(pid_t pid)
-{
-	char exepath[PATH_MAX];
-	int fd;
-	struct stat st;
-	capng_results_t caps;
-
-	state.app.file_caps = 0;
-	state.app.file_setpcap = 0;
-
-	if (resolve_target_exe(pid, exepath, sizeof(exepath)) < 0)
-		return -1;
-
-	fd = open(exepath, O_RDONLY | O_CLOEXEC);
-	if (fd < 0) {
-		fprintf(stderr, "Warning: open(%s) failed: %s\n",
-			exepath, strerror(errno));
-		return -1;
-	}
-
-	if (fstat(fd, &st) < 0) {
-		fprintf(stderr, "Warning: fstat(%s) failed: %s\n",
-			exepath, strerror(errno));
-		close(fd);
-		return -1;
-	}
-	if (!S_ISREG(st.st_mode)) {
-		fprintf(stderr, "Warning: %s is not a regular file\n",
-			exepath);
-		close(fd);
-		return -1;
-	}
-
-	capng_clear(CAPNG_SELECT_BOTH);
-	if (capng_get_caps_fd(fd)) {
-		if (errno != ENODATA)
-			fprintf(stderr,
-				"Warning: capng_get_caps_fd(%s) failed: %s\n",
-				exepath, strerror(errno));
-		close(fd);
-		if (capng_get_caps_process())
-			fprintf(stderr,
-				"Warning: failed to restore process capabilities\n");
-		return -1;
-	}
-	close(fd);
-
-	caps = capng_have_capabilities(CAPNG_SELECT_CAPS);
-	if (caps == CAPNG_NONE)
-		caps = capng_have_permitted_capabilities();
-	if (caps > CAPNG_NONE)
-		state.app.file_caps = 1;
-
-	if (capng_have_capability(CAPNG_PERMITTED, CAP_SETPCAP) ||
-	    capng_have_capability(CAPNG_INHERITABLE, CAP_SETPCAP))
-		state.app.file_setpcap = 1;
-
-	if (state.verbose)
-		printf("[*] File caps source: %s (has_caps=%d setpcap=%d)\n",
-		       exepath, state.app.file_caps, state.app.file_setpcap);
-
-	if (capng_get_caps_process())
-		fprintf(stderr, "Warning: failed to restore process capabilities\n");
 
 	return 0;
 }
@@ -202,6 +134,36 @@ const char *syscall_name_from_nr(int nr)
 	return audit_syscall_to_name(nr, audit_machine);
 }
 
+/*
+ * escaped_utf8_char - find valid UTF-8 that must still be escaped.
+ * @s: start of a valid multibyte sequence.
+ * @len: its length from proc_utf8_char_len().
+ *
+ * YAML reuses this escaping, and YAML 1.2 forbids raw C1 controls and the
+ * U+FFFE/U+FFFF noncharacters that JSON accepts. Escaping them as \uXXXX
+ * keeps both documents valid and keeps C1 bytes away from terminals.
+ * Returns the code point to escape, or 0 to copy the sequence unchanged.
+ */
+static unsigned int escaped_utf8_char(const unsigned char *s, size_t len)
+{
+	unsigned int cp;
+
+	if (len == 2) {
+		cp = ((s[0] & 0x1fU) << 6) | (s[1] & 0x3fU);
+		return cp <= 0x9f ? cp : 0;
+	}
+	if (len == 3) {
+		cp = ((s[0] & 0x0fU) << 12) | ((s[1] & 0x3fU) << 6) |
+		     (s[2] & 0x3fU);
+		return cp >= 0xfffe ? cp : 0;
+	}
+	return 0;
+}
+
+/* Preserve valid UTF-8; map each malformed pathname byte to U+00XX so
+ * arbitrary Linux executable names cannot make the JSON or YAML document
+ * invalid.
+ */
 char *json_escape(const char *input)
 {
 	size_t i;
@@ -214,6 +176,15 @@ char *json_escape(const char *input)
 
 	for (i = 0; input[i]; i++) {
 		unsigned char c = input[i];
+		size_t len = proc_utf8_char_len((const unsigned char *)input + i);
+
+		if (len > 1) {
+			needed += escaped_utf8_char(
+				(const unsigned char *)input + i, len) ?
+				6 : len;
+			i += len - 1;
+			continue;
+		}
 
 		switch (c) {
 		case '\"':
@@ -226,7 +197,7 @@ char *json_escape(const char *input)
 			needed += 2;
 			break;
 		default:
-			if (c < 0x20)
+			if (c < 0x20 || c >= 0x7f)
 				needed += 6;
 			else
 				needed++;
@@ -241,6 +212,22 @@ char *json_escape(const char *input)
 	pos = out;
 	for (i = 0; input[i]; i++) {
 		unsigned char c = input[i];
+		size_t len = proc_utf8_char_len((const unsigned char *)input + i);
+
+		if (len > 1) {
+			unsigned int cp = escaped_utf8_char(
+				(const unsigned char *)input + i, len);
+
+			if (cp) {
+				snprintf(pos, 7, "\\u%04x", cp);
+				pos += 6;
+			} else {
+				memcpy(pos, input + i, len);
+				pos += len;
+			}
+			i += len - 1;
+			continue;
+		}
 
 		switch (c) {
 		case '\"':
@@ -272,7 +259,7 @@ char *json_escape(const char *input)
 			*pos++ = 't';
 			break;
 		default:
-			if (c < 0x20) {
+			if (c < 0x20 || c >= 0x7f) {
 				snprintf(pos, 7, "\\u%04x", c);
 				pos += 6;
 			} else {
@@ -286,34 +273,33 @@ char *json_escape(const char *input)
 	return out;
 }
 
-void update_reason_to(char **target, int syscall_nr)
+/*
+ * update_reason_to - replace a capability's reason text.
+ * @target: caller-owned reason string to replace.
+ * @syscall_nr: syscall that used the capability, or negative if unknown.
+ *
+ * Returns 0 on success, or -1 if the text could not be allocated. Then
+ * *target is NULL and the caller must account for the lost evidence.
+ */
+int update_reason_to(char **target, int syscall_nr)
 {
 	const char *syscall_name;
+	int rc;
 
-	if (*target)
-		free(*target);
-
+	free(*target);
 	if (syscall_nr < 0) {
-		if (asprintf(target,
-			     "Used during capability check (syscall unknown)") < 0)
-			*target = NULL;
-		return;
+		rc = asprintf(target,
+			      "Used during capability check (syscall unknown)");
+	} else {
+		syscall_name = syscall_name_from_nr(syscall_nr);
+		rc = asprintf(target, "Used by %s",
+			      syscall_name ? syscall_name : "unknown");
 	}
-
-	syscall_name = syscall_name_from_nr(syscall_nr);
-	if (asprintf(target, "Used by %s",
-		     syscall_name ? syscall_name : "unknown") < 0)
+	if (rc < 0) {
 		*target = NULL;
-}
-
-void update_reason(struct cap_check *check, int syscall_nr)
-{
-	update_reason_to(&check->reason, syscall_nr);
-}
-
-void update_reason_op(struct cap_check *check, int syscall_nr)
-{
-	update_reason_to(&check->op_reason, syscall_nr);
+		return -1;
+	}
+	return 0;
 }
 
 int cap_required_union(const struct cap_check *check)
@@ -341,34 +327,4 @@ const char *cap_union_reason(const struct cap_check *check)
 	if (check->reason)
 		return check->reason;
 	return check->op_reason;
-}
-
-type_t classify_app(const char *exe)
-{
-	int fd;
-	ssize_t rc;
-	char buf[257];
-
-	fd = open(exe, O_RDONLY);
-	if (fd < 0) {
-		fprintf(stderr, "Cannot open %s - %s\n", exe, strerror(errno));
-		exit(1);
-	}
-
-	rc = read(fd, buf, 256);
-	close(fd);
-	if (rc > 0) {
-		buf[rc] = 0;
-		if (buf[0] == '#' && buf[1] == '!') {
-			char *ptr = strchr(buf, '\n');
-
-			if (ptr)
-				*ptr = 0;
-			if (strstr(buf, "python"))
-				return PYTHON;
-		} else if (strncmp(buf, ELFMAGIC, 4) == 0)
-			return ELF;
-	}
-
-	return UNSUPPORTED;
 }
