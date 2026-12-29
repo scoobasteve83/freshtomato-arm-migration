@@ -85,6 +85,11 @@ r6400t64rec:
 	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6400-T64recovery" BOARDID_FILE="compatible_r6400.txt" FW_CFG_FILE="tomato_cfg.h"
 
+# same firmware as r6400t64rec, with the R6400v2 board ID (U12H332T20)
+r6400v2t64rec:
+	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	    NETGEAR_CHK="R6400v2-T64recovery" BOARDID_FILE="compatible_r6400v2.txt" FW_CFG_FILE="tomato_cfg.h"
+
 r6400z:
 	@$(MAKE) z NVRAM_128K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y
 
