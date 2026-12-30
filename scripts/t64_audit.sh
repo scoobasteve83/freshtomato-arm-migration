@@ -6,10 +6,9 @@ ROUTER_USER="${2:-root}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
 BASE_DIR="${HOME}/Desktop"
 [ -d "$BASE_DIR" ] || BASE_DIR="$PWD"
-OUT_DIR="${BASE_DIR}/router_audit_${ROUTER_IP}_${STAMP}"
+OUT_DIR="${BASE_DIR}/router_audit_${STAMP}"
 mkdir -p "$OUT_DIR"
 
-# 1. Ensure an SSH key exists (RSA compatible with both Dropbear and OpenSSH)
 KEY_FILE="${HOME}/.ssh/id_rsa"
 if [ ! -f "$KEY_FILE" ]; then
   mkdir -p "${HOME}/.ssh" && chmod 700 "${HOME}/.ssh"
@@ -26,63 +25,68 @@ if ! ssh $SSH_OPTS -o BatchMode=yes "${ROUTER_USER}@${ROUTER_IP}" "true" 2>/dev/
   sleep 1
 fi
 
-echo "[2/3] Collecting firmware, MTD SHA-256 checksums, boot-slot, Wi-Fi & MAC diagnostics..."
+echo "[2/3] Collecting privacy-safe migration & MTD verification report..."
 ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" 'sh -s' <<'REMOTE_EOF' > "$OUT_DIR/audit_report.txt"
-echo "=== 1. SYSTEM & FIRMWARE IDENTIFICATION ==="
-uname -a
-cat /etc/os-release 2>/dev/null || cat /etc/banner 2>/dev/null || true
-echo "os_version: $(nvram get os_version 2>/dev/null || echo N/A)"
-echo "t_model_name: $(nvram get t_model_name 2>/dev/null || echo N/A)"
-echo "model: $(nvram get model 2>/dev/null || echo N/A)"
-echo "boardnum: $(nvram get boardnum 2>/dev/null || echo N/A)"
-echo "boardtype: $(nvram get boardtype 2>/dev/null || echo N/A)"
-echo "boardrev: $(nvram get boardrev 2>/dev/null || echo N/A)"
+echo "=== 1. SYSTEM & MODEL ==="
+uname -srm
+for k in os_version t_model_name model boardnum boardtype boardrev; do
+  v=$(nvram get "$k" 2>/dev/null || true)
+  [ -n "$v" ] && echo "  $k: $v"
+done
 
 echo ""
-echo "=== 2. FLASH PARTITION TABLE (/proc/mtd) & SHA256 ==="
+echo "=== 2. /proc/mtd & PARTITION SHA256 ==="
 cat /proc/mtd
 while read -r line; do
   dev=$(echo "$line" | awk -F: '/^mtd[0-9]+:/{print $1}')
   name=$(echo "$line" | sed -n 's/.*"\(.*\)".*/\1/p')
   if [ -n "$dev" ] && [ "$name" != "rootfs" ] && [ "$name" != "linux" ] && [ "$name" != "brcmnand" ]; then
     hash=$(sha256sum "/dev/${dev}ro" 2>/dev/null | awk '{print $1}' || echo "N/A")
-    echo "  /dev/${dev}ro ($name) sha256: $hash"
+    echo "  /dev/${dev}ro ($name): $hash"
   fi
 done < /proc/mtd
 
 echo ""
-echo "=== 3. BOOT SLOT & MIGRATION VARIABLES ==="
-for k in bootpartition partialboots boot_wait wait_time board_id productid et0macaddr et1macaddr et2macaddr; do
-  val=$(nvram get "$k" 2>/dev/null || true)
-  [ -n "$val" ] && echo "  $k = $val"
+echo "=== 3. BOOT SLOT & HARDWARE CHECKS ==="
+for k in bootpartition partialboots boot_wait wait_time board_id productid; do
+  v=$(nvram get "$k" 2>/dev/null || true)
+  [ -n "$v" ] && echo "  $k: $v"
+done
+for k in et0macaddr et1macaddr et2macaddr; do
+  v=$(nvram get "$k" 2>/dev/null || true)
+  if [ -n "$v" ]; then
+    case "$v" in
+      00:00:00:00:00:00|FF:FF:FF:FF:FF:FF|ff:ff:ff:ff:ff:ff)
+        echo "  $k: INVALID (blank or broadcast MAC)" ;;
+      ??:??:??:??:??:??)
+        echo "  $k: OK (valid MAC present)" ;;
+      *)
+        echo "  $k: INVALID FORMAT" ;;
+    esac
+  fi
 done
 
 echo ""
 echo "=== 4. T64-STATUS & MIGRATION LOG ==="
 if [ -x /sbin/t64-status ]; then
-  /sbin/t64-status
+  /sbin/t64-status | tr -d '\r'
 else
-  echo "  (/sbin/t64-status not present - Tomato64 or stock FreshTomato)"
+  echo "  (/sbin/t64-status not present)"
 fi
-cat /tmp/t64-migration.log 2>/dev/null || echo "  (No /tmp/t64-migration.log)"
+if [ -f /tmp/t64-migration.log ]; then
+  cat /tmp/t64-migration.log | tr -d '\r'
+else
+  echo "  (No /tmp/t64-migration.log)"
+fi
 
 echo ""
-echo "=== 5. NETWORK INTERFACES, MACS & WI-FI RADIOS ==="
-ip link 2>/dev/null || ifconfig -a
-iw dev 2>/dev/null || wl status 2>/dev/null || true
-
-echo ""
-echo "=== 6. MEMORY, STORAGE & MOUNTED FILESYSTEMS ==="
+echo "=== 5. MEMORY & TMPFS ==="
 free
-df -h
-mount
+df -h / /tmp 2>/dev/null || true
 REMOTE_EOF
 
 sleep 1
-echo "[3/3] Pulling full NVRAM text dump..."
-ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "nvram show 2>/dev/null | sort" > "$OUT_DIR/nvram_dump.txt"
+echo "[3/3] Saving local NVRAM backup (never uploaded)..."
+ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "nvram show 2>/dev/null | sort" > "$OUT_DIR/nvram_backup_local_only.txt"
 
-echo "Done! Diagnostics saved to:"
-echo "  $OUT_DIR/audit_report.txt"
-echo "  $OUT_DIR/nvram_dump.txt"
-echo "(Use Administration -> Upgrade in the router Web UI to download raw .bin MTD partition backups.)"
+echo "Saved clean report: $OUT_DIR/audit_report.txt ($(wc -l < "$OUT_DIR/audit_report.txt") lines)"
