@@ -17,15 +17,16 @@ if [ ! -f "$KEY_FILE" ]; then
 fi
 PUB_KEY="$(cat "${KEY_FILE}.pub")"
 
-SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o ConnectTimeout=20"
+SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o ConnectTimeout=15"
 
-echo "[1/4] Checking SSH key access to ${ROUTER_USER}@${ROUTER_IP}..."
+echo "[1/3] Checking SSH key access to ${ROUTER_USER}@${ROUTER_IP}..."
 if ! ssh $SSH_OPTS -o BatchMode=yes "${ROUTER_USER}@${ROUTER_IP}" "true" 2>/dev/null; then
   echo "      Installing SSH public key onto router (enter router password once)..."
   ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "mkdir -p /etc/dropbear /root/.ssh; chmod 700 /etc/dropbear /root/.ssh; grep -qxF '$PUB_KEY' /etc/dropbear/authorized_keys 2>/dev/null || echo '$PUB_KEY' >> /etc/dropbear/authorized_keys; grep -qxF '$PUB_KEY' /root/.ssh/authorized_keys 2>/dev/null || echo '$PUB_KEY' >> /root/.ssh/authorized_keys; chmod 600 /etc/dropbear/authorized_keys /root/.ssh/authorized_keys"
+  sleep 1
 fi
 
-echo "[2/4] Collecting universal firmware, MTD, boot-slot, NVRAM, Wi-Fi & MAC diagnostics..."
+echo "[2/3] Collecting firmware, MTD SHA-256 checksums, boot-slot, Wi-Fi & MAC diagnostics..."
 ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" 'sh -s' <<'REMOTE_EOF' > "$OUT_DIR/audit_report.txt"
 echo "=== 1. SYSTEM & FIRMWARE IDENTIFICATION ==="
 uname -a
@@ -78,28 +79,10 @@ mount
 REMOTE_EOF
 
 sleep 1
-echo "[3/4] Pulling full NVRAM dump & streaming critical MTD partitions via SSH..."
+echo "[3/3] Pulling full NVRAM text dump..."
 ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "nvram show 2>/dev/null | sort" > "$OUT_DIR/nvram_dump.txt"
 
-sleep 1
-MTD_LINES=$(ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "cat /proc/mtd")
-echo "$MTD_LINES" | while read -r line; do
-  dev=$(echo "$line" | awk -F: '/^mtd[0-9]+:/{print $1}')
-  hex_sz=$(echo "$line" | awk '/^mtd[0-9]+:/{print $2}')
-  name=$(echo "$line" | sed -n 's/.*"\(.*\)".*/\1/p')
-  case "$name" in
-    boot|nvram|devinfo|s_env|board_data|board_data_orig|Factory|art)
-      exp_bytes=$((16#$hex_sz))
-      out_file="$OUT_DIR/${dev}-${name}.bin"
-      sleep 1
-      echo "      Pulling /dev/${dev}ro ($name, expected ${exp_bytes} bytes)..."
-      ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "cat /dev/${dev}ro" > "$out_file"
-      act_bytes=$(stat -c%s "$out_file" 2>/dev/null || wc -c < "$out_file")
-      act_sha=$(sha256sum "$out_file" 2>/dev/null | awk '{print $1}' || shasum -a 256 "$out_file" | awk '{print $1}')
-      echo "      -> Saved $(basename "$out_file"): ${act_bytes}/${exp_bytes} bytes | sha256=${act_sha}"
-      ;;
-  esac
-done
-
-echo "[4/4] Done! Report and verified backups saved to:"
-echo "      $OUT_DIR"
+echo "Done! Diagnostics saved to:"
+echo "  $OUT_DIR/audit_report.txt"
+echo "  $OUT_DIR/nvram_dump.txt"
+echo "(Use Administration -> Upgrade in the router Web UI to download raw .bin MTD partition backups.)"
