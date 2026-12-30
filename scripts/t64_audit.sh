@@ -4,7 +4,15 @@ set -euo pipefail
 ROUTER_IP="${1:-192.168.1.1}"
 ROUTER_USER="${2:-root}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
-BASE_DIR="${HOME}/Desktop"
+REAL_HOME="$HOME"
+if [ "$(id -u)" -eq 0 ]; then
+  if [ -n "${SUDO_USER:-}" ] && [ -d "/home/${SUDO_USER}/Desktop" ]; then
+    REAL_HOME="/home/${SUDO_USER}"
+  elif [ -d "/home/debtom/Desktop" ]; then
+    REAL_HOME="/home/debtom"
+  fi
+fi
+BASE_DIR="${REAL_HOME}/Desktop"
 [ -d "$BASE_DIR" ] || BASE_DIR="$PWD"
 OUT_DIR="${BASE_DIR}/router_audit_${STAMP}"
 mkdir -p "$OUT_DIR"
