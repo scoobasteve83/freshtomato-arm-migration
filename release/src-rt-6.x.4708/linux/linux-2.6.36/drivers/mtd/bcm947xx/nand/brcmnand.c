@@ -773,6 +773,21 @@ struct mtd_partition brcmnand_parts[] = {
 	}
 };
 
+extern int is_t64_expanded_ea6900(void);
+extern int is_t64_expanded_ea6700(void);
+extern int is_t64_expanded_ea6500v2(void);
+extern int is_t64_expanded_ea6400(void);
+extern int is_t64_expanded_ea6300v1(void);
+extern int is_t64_expanded_dir868l(void);
+extern int is_t64_expanded_rtac68u_a1a2(void);
+extern int is_t64_expanded_rtac68u_b1c1(void);
+extern int is_t64_expanded_rtac68u_v3(void);
+extern int is_t64_expanded_rtac1900p(void);
+extern int is_t64_expanded_rtac66ub1(void);
+extern int is_t64_expanded_rtac67u(void);
+extern int is_t64_expanded_rtac56u(void);
+extern int is_t64_expanded_rtn18u(void);
+
 struct mtd_partition *
 init_brcmnand_mtd_partitions(struct mtd_info *mtd, uint64_t size)
 {
@@ -811,7 +826,7 @@ init_brcmnand_mtd_partitions(struct mtd_info *mtd, uint64_t size)
 		else if (nvram_match("boardnum","679") &&
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1110")) {
-		     offset = 0x2180000;
+		     offset = (nvram_match("board_id", "U12H245T00_NETGEAR") || nvram_match("board_id", "U12H240T00_NETGEAR") || nvram_match("board_id", "U12H240T70_NETGEAR")) ? 0x7E00000 : 0x2180000;
 		}
 #else /* single core */
 		/* R6200V2 */
@@ -829,6 +844,9 @@ init_brcmnand_mtd_partitions(struct mtd_info *mtd, uint64_t size)
 			  nvram_match("boardrev", "0x1200"))) {
 		     offset = 0x3c00000;
 		}
+
+	if ((is_t64_expanded_ea6900() || (is_t64_expanded_ea6700() || (is_t64_expanded_ea6500v2() || (is_t64_expanded_ea6400() || (is_t64_expanded_ea6300v1() || (is_t64_expanded_dir868l() || (is_t64_expanded_rtac68u_a1a2() || (is_t64_expanded_rtac68u_b1c1() || (is_t64_expanded_rtac68u_v3() || (is_t64_expanded_rtac1900p() || (is_t64_expanded_rtac66ub1() || (is_t64_expanded_rtac67u() || (is_t64_expanded_rtac56u() || is_t64_expanded_rtn18u()))))))))))))))
+		offset = 0x7E00000;
 
 	brcmnand_parts[0].offset = offset;
 

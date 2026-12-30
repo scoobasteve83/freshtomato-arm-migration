@@ -978,6 +978,21 @@ lookup_nflash_rootfs_offset(hndnand_t *nfl, struct mtd_info *mtd, int offset, si
 	return shift + off;
 }
 
+int is_t64_expanded_rtac5300(void)
+{
+	return nvram_match("model", "RT-AC5300") || nvram_match("productid", "RT-AC5300") || nvram_match("productid", "RT-AC5300R");
+}
+
+int is_t64_expanded_rtac88u(void)
+{
+	return nvram_match("model", "RT-AC88U") || nvram_match("productid", "RT-AC88U") || nvram_match("odmpid", "RT-AC88U");
+}
+
+int is_t64_expanded_rtac3100(void)
+{
+	return nvram_match("model", "RT-AC3100") || nvram_match("productid", "RT-AC3100") || nvram_match("odmpid", "RT-AC3100");
+}
+
 struct mtd_partition *
 init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 {
@@ -1056,6 +1071,8 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 				(nfl_boot_os_size(nfl) - nfl_boot_size(nfl)) :
 				nfl_boot_os_size(nfl);
 		}
+		if ((is_t64_expanded_rtac3100() || (is_t64_expanded_rtac88u() || is_t64_expanded_rtac5300())))
+			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
 		bcm947xx_nflash_parts[nparts].offset = offset;
 
 		shift = lookup_nflash_rootfs_offset(nfl, mtd, offset,
@@ -1094,6 +1111,8 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 		else
 #endif
 		bcm947xx_nflash_parts[nparts].size = nfl_boot_os_size(nfl) - shift;
+		if ((is_t64_expanded_rtac3100() || (is_t64_expanded_rtac88u() || is_t64_expanded_rtac5300())))
+			bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		bcm947xx_nflash_parts[nparts].offset = shift;
 		bcm947xx_nflash_parts[nparts].mask_flags = MTD_WRITEABLE;
 		offset = nfl_boot_os_size(nfl);

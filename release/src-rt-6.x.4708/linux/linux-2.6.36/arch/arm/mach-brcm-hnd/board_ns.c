@@ -866,6 +866,97 @@ lookup_nflash_rootfs_offset(hndnand_t *nfl, struct mtd_info *mtd, int offset, si
 	return shift + off;
 }
 
+int is_t64_expanded_rtn18u(void)
+{
+	return nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1100") &&
+	       nvram_match("model", "RT-N18U");
+}
+
+int is_t64_expanded_rtac56u(void)
+{
+	return nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1100") &&
+	       nvram_match("model", "RT-AC56U");
+}
+
+int is_t64_expanded_rtac67u(void)
+{
+	return nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1103") &&
+	       nvram_match("model", "RT-AC68U") &&
+	       (nvram_match("odmpid", "RT-AC67U") || nvram_match("odmpid", "RT-AC1900U"));
+}
+
+int is_t64_expanded_rtac66ub1(void)
+{
+	return nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1103") &&
+	       nvram_match("model", "RT-AC68U") &&
+	       (nvram_match("odmpid", "RT-AC66U_B1") || nvram_match("odmpid", "RT-N66U_C1") || nvram_match("odmpid", "RT-AC1750_B1"));
+}
+
+int is_t64_expanded_rtac1900p(void)
+{
+	return nvram_match("odmpid", "RT-AC1900P") ||
+	       (nvram_match("boardtype", "0x072F") && nvram_match("boardrev", "0x1500") && nvram_match("odmpid", "RT-AC68U"));
+}
+
+int is_t64_expanded_rtac68u_v3(void)
+{
+	return nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1103") &&
+	       nvram_match("PA", "8527");
+}
+
+int is_t64_expanded_rtac68u_b1c1(void)
+{
+	return (nvram_match("boardtype", "0x0646") || nvram_match("boardtype", "0x0665")) &&
+	       nvram_match("boardrev", "0x1103") && nvram_match("model", "RT-AC68U") &&
+	       !nvram_match("PA", "8527") && (nvram_get("odmpid") == NULL || nvram_match("odmpid", "") || nvram_match("odmpid", "RT-AC68U"));
+}
+
+int is_t64_expanded_rtac68u_a1a2(void)
+{
+	return nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1100") &&
+	       nvram_match("model", "RT-AC68U");
+}
+
+int is_t64_expanded_dir868l(void)
+{
+	return nvram_match("boardnum", "24") &&
+	       (nvram_match("boardrev", "0x1110") || nvram_match("boardrev", "0x1101"));
+}
+
+int is_t64_expanded_ea6300v1(void)
+{
+	return (nvram_match("boardnum", "01") || nvram_match("boardnum", "1")) &&
+	       nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1100") &&
+	       nvram_match("modelNumber", "EA6300");
+}
+
+int is_t64_expanded_ea6400(void)
+{
+	return (nvram_match("boardnum", "01") || nvram_match("boardnum", "1")) &&
+	       nvram_match("boardtype", "0x0646") && nvram_match("boardrev", "0x1100") &&
+	       !nvram_match("modelNumber", "EA6300");
+}
+
+int is_t64_expanded_ea6500v2(void)
+{
+	return (nvram_match("boardnum", "01") || nvram_match("boardnum", "1") || nvram_get("boardnum") == NULL) &&
+	       nvram_match("boardtype", "0xF646") && nvram_match("boardrev", "0x1100") &&
+	       (strstr(nvram_safe_get("modelNumber"), "EA6500") != NULL);
+}
+
+int is_t64_expanded_ea6700(void)
+{
+	return (nvram_match("boardnum", "01") || nvram_match("boardnum", "1") || nvram_get("boardnum") == NULL) &&
+	       nvram_match("boardtype", "0xF646") && nvram_match("boardrev", "0x1100") &&
+	       (strstr(nvram_safe_get("modelNumber"), "EA6500") == NULL);
+}
+
+int is_t64_expanded_ea6900(void)
+{
+	return (nvram_match("boardnum", "01") || nvram_match("boardnum", "1") || nvram_get("boardnum") == NULL) &&
+	       nvram_match("boardtype", "0xD646") && nvram_match("boardrev", "0x1100");
+}
+
 struct mtd_partition *
 init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 {
@@ -1000,7 +1091,8 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1110")) {
 			offset += 0x180000; /* Leave NETGEAR partitions alone */
-			bcm947xx_nflash_parts[nparts].size += 0x0000;
+			if (nvram_match("board_id", "U12H245T00_NETGEAR") || nvram_match("board_id", "U12H240T00_NETGEAR") || nvram_match("board_id", "U12H240T70_NETGEAR"))
+				bcm947xx_nflash_parts[nparts].size = 0x7BE0000;
 		}
 #else /* single core */
 		/* R6200v2 */
@@ -1018,6 +1110,9 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			  nvram_match("boardtype", "0xE646") &&
 			  nvram_match("boardrev", "0x1200"))) {
 			bcm947xx_nflash_parts[nparts].size -= 0x100000;
+		}
+		else if ((is_t64_expanded_ea6900() || (is_t64_expanded_ea6700() || (is_t64_expanded_ea6500v2() || (is_t64_expanded_ea6400() || (is_t64_expanded_ea6300v1() || (is_t64_expanded_dir868l() || (is_t64_expanded_rtac68u_a1a2() || (is_t64_expanded_rtac68u_b1c1() || (is_t64_expanded_rtac68u_v3() || (is_t64_expanded_rtac1900p() || (is_t64_expanded_rtac66ub1() || (is_t64_expanded_rtac67u() || (is_t64_expanded_rtac56u() || is_t64_expanded_rtn18u())))))))))))))) {
+			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
 		}
 		
 		bcm947xx_nflash_parts[nparts].offset = offset;
@@ -1067,6 +1162,8 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			 nvram_match("boardtype", "0x0646") &&
 			 nvram_match("boardrev", "0x1110")) {
 			bcm947xx_nflash_parts[nparts].size += 0x180000;
+			if (nvram_match("board_id", "U12H245T00_NETGEAR") || nvram_match("board_id", "U12H240T00_NETGEAR") || nvram_match("board_id", "U12H240T70_NETGEAR"))
+				bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		}
 #else /* single core */
 		/* Stock R6200v2 is 0x2200000 */
@@ -1083,6 +1180,9 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 			  nvram_match("boardtype", "0xE646") &&
 			  nvram_match("boardrev", "0x1200"))) {
 			bcm947xx_nflash_parts[nparts].size -= 0x100000;
+		}
+		else if ((is_t64_expanded_ea6900() || (is_t64_expanded_ea6700() || (is_t64_expanded_ea6500v2() || (is_t64_expanded_ea6400() || (is_t64_expanded_ea6300v1() || (is_t64_expanded_dir868l() || (is_t64_expanded_rtac68u_a1a2() || (is_t64_expanded_rtac68u_b1c1() || (is_t64_expanded_rtac68u_v3() || (is_t64_expanded_rtac1900p() || (is_t64_expanded_rtac66ub1() || (is_t64_expanded_rtac67u() || (is_t64_expanded_rtac56u() || is_t64_expanded_rtn18u())))))))))))))) {
+			bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		}
     
     /* Adjustments for JFFS are here: /linux-2.6.36/drivers/mtd/bcm947xx/nand/brcmnand.c */

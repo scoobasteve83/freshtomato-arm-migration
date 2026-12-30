@@ -792,6 +792,8 @@ init_brcmnand_mtd_partitions(struct mtd_info *mtd, uint64_t size)
 
 	/* Set Adjusted JFFS OFFSET for NETGEAR Model */
 	/* R8000 */
+	if (nvram_match("boardtype", "0x072f") && nvram_match("boardrev", "0x1101") && nvram_match("model", "RT-AC3200"))
+		offset = 0x7E00000;
 	if (nvram_match("boardnum", "32") &&
 	    nvram_match("boardtype", "0x0665") &&
 	    nvram_match("boardrev", "0x1101")) {

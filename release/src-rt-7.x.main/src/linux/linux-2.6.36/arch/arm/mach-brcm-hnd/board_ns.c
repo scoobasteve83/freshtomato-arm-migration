@@ -949,9 +949,10 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 		/* Stock R8000 is 0x2400000; Tomato64 migration build expands it to
 		 * 0x7C00000 (124 MB, 0x200000-0x7E00000) so the web upgrade can write
 		 * a Tomato64 image over the stock board_data location. */
-		if (nvram_match("boardnum", "32") &&
+		if ((nvram_match("boardnum", "32") &&
 		    nvram_match("boardtype", "0x0665") &&
-		    nvram_match("boardrev", "0x1101")) {
+		    nvram_match("boardrev", "0x1101")) ||
+		    (nvram_match("boardtype", "0x072f") && nvram_match("boardrev", "0x1101") && nvram_match("model", "RT-AC3200"))) {
 			bcm947xx_nflash_parts[nparts].size = 0x7C00000;
 		}
 
@@ -999,9 +1000,10 @@ init_nflash_mtd_partitions(hndnand_t *nfl, struct mtd_info *mtd, size_t size)
 
 		/* Adjust rootfs size from default 0x2000000 for NETGEAR models*/
 		/* R8000 */
-		if (nvram_match("boardnum", "32") &&
+		if ((nvram_match("boardnum", "32") &&
 		    nvram_match("boardtype", "0x0665") &&
-		    nvram_match("boardrev", "0x1101")) {
+		    nvram_match("boardrev", "0x1101")) ||
+		    (nvram_match("boardtype", "0x072f") && nvram_match("boardrev", "0x1101") && nvram_match("model", "RT-AC3200"))) {
 			/* Tomato64 migration: end rootfs with the expanded linux partition */
 			bcm947xx_nflash_parts[nparts].size = 0x7E00000 - shift;
 		}

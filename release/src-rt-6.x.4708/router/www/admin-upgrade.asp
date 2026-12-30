@@ -66,23 +66,90 @@ function fetchFilename() {
 	xob.post('shell.cgi', 'action=execute&command='+escapeCGI(c.replace(/\r/g, '')));
 }
 
+function triggerDownload(url) {
+	var iframe = document.createElement('iframe');
+	iframe.style.display = 'none';
+	iframe.src = url;
+	document.body.appendChild(iframe);
+	setTimeout(function() { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); }, 60000);
+}
+
+function downloadAllCritical() {
+	var urls = [];
+	var hid = '<% nv(http_id); %>';
+	var mod = (t64 && t64.model) ? t64.model.toLowerCase() : 'router';
+	var i, m;
+	if (t64 && t64.mtds) {
+		for (i = 0; i < t64.mtds.length; ++i) {
+			m = t64.mtds[i];
+			if (m[3])
+				urls.push('/mtd_part/mtd'+m[0]+'-'+m[1]+'-'+mod+'.bin?_http_id='+hid);
+		}
+	}
+	if (t64 && t64.bd)
+		urls.push('/board_data/board_data-'+mod+'.bin?_http_id='+hid);
+	urls.push('/nvram/nvram-'+mod+'.txt?_http_id='+hid);
+
+	var idx = 0;
+	var btn = E('t64-dl-all-btn');
+	if (btn) btn.disabled = 1;
+	function nextDl() {
+		if (idx >= urls.length) {
+			if (btn) btn.disabled = 0;
+			return;
+		}
+		triggerDownload(urls[idx++]);
+		setTimeout(nextDl, 1800);
+	}
+	nextDl();
+}
+
 function showT64() {
-	var i, c, s;
+	var i, c, m, s, b;
+	var hid = '<% nv(http_id); %>';
 
 	if (!t64)
-		t64 = { model: '', ok: 0, bd: 0, checks: [[0, 'The migration status could not be read']] };
+		t64 = { model: '', ok: 0, bd: 0, mtds: [], checks: [[0, 'The migration status could not be read']] };
 
-	s = '<span class="'+(t64.ok ? 'service_up' : 'service_down')+'"><b>'+(t64.ok ? 'Ready to install Tomato64' : 'Do NOT install Tomato64 yet')+'<\/b><\/span><br><br>';
+	var mod = t64.model ? t64.model.toLowerCase() : 'router';
+	var badge = t64.ok
+		? '<span style="display:inline-block;padding:3px 8px;background:#e6f4ea;color:#137333;border:1px solid #137333;border-radius:3px;font-weight:bold">&#10004; Ready to install Tomato64<\/span>'
+		: '<span style="display:inline-block;padding:3px 8px;background:#fce8e6;color:#c5221f;border:1px solid #c5221f;border-radius:3px;font-weight:bold">&#10008; Do NOT install Tomato64 yet<\/span>';
+
+	s = '<div style="margin-bottom:10px">' + badge + (t64.model ? ' &nbsp;<b>Model:<\/b> ' + escapeHTML(t64.model) : '') + '<\/div>';
+	s += '<div style="line-height:1.8">';
 	for (i = 0; i < t64.checks.length; ++i) {
 		c = t64.checks[i];
-		s += (c[0] ? '&#10004; ' : '<b>&#10008; ')+escapeHTML(c[1])+(c[0] ? '' : ' - FAILED<\/b>')+'<br>';
+		s += (c[0]
+			? '<span style="color:#137333;font-weight:bold">&#10004;<\/span> ' + escapeHTML(c[1])
+			: '<span style="color:#c5221f;font-weight:bold">&#10008; ' + escapeHTML(c[1]) + ' - FAILED<\/span>') + '<br>';
 	}
+	s += '<\/div>';
 	if (!t64.ok)
-		s += '<br><b>Ask for help before going on. Details are in /tmp/t64-migration.log.<\/b><br>';
-	if (t64.bd)
-		s += '<br>&raquo; <a href="/board_data/board_data-'+t64.model.toLowerCase()+'.bin?_http_id=<% nv(http_id); %>">Download board_data backup<\/a> - unique to this router and cannot be re-created. Keep it somewhere safe, off the router.';
+		s += '<div style="margin-top:8px;color:#c5221f"><b>Ask for help before proceeding. See /tmp/t64-migration.log for details.<\/b><\/div>';
+	elem.setInnerHTML('afu-t64-status', s);
 
-	elem.setInnerHTML('afu-t64', s);
+	b = '<div style="margin-bottom:10px">';
+	b += '<input type="button" id="t64-dl-all-btn" value="Download All Critical Partitions" onclick="downloadAllCritical()"> ';
+	b += '<small style="color:#555">(Streams each partition directly as raw .bin without using router RAM)<\/small>';
+	b += '<\/div>';
+	b += '<div style="line-height:2.0">';
+	if (t64.bd) {
+		b += '<div><b>board_data.bin<\/b> (Netgear factory calibration &amp; MACs) &mdash; ';
+		b += '<a href="/board_data/board_data-'+mod+'.bin?_http_id='+hid+'">Download .bin<\/a><\/div>';
+	}
+	b += '<div><b>nvram.txt<\/b> (Full NVRAM variable dump) &mdash; ';
+	b += '<a href="/nvram/nvram-'+mod+'.txt?_http_id='+hid+'">Download .txt<\/a><\/div>';
+	if (t64.mtds && t64.mtds.length) {
+		for (i = 0; i < t64.mtds.length; ++i) {
+			m = t64.mtds[i];
+			var tag = m[3] ? '<span style="color:#137333;font-weight:bold">[Critical]<\/span>' : '<span style="color:#666">[Data/Firmware]<\/span>';
+			b += '<div><b>mtd' + m[0] + ' (' + escapeHTML(m[1]) + ')<\/b> &ndash; ' + scaleSize(m[2]) + ' ' + tag + ' &mdash; ';
+			b += '<a href="/mtd_part/mtd'+m[0]+'-'+escapeHTML(m[1])+'-'+mod+'.bin?_http_id='+hid+'">Download .bin<\/a><\/div>';
+		}
+	}
+	b += '<\/div>';
+	elem.setInnerHTML('afu-t64-backups', b);
 }
 
 function updateFilenameDiff() {
@@ -176,14 +243,27 @@ function earlyInit() {
 <!-- / / / -->
 
 <div id="afu-input">
-	<div class="section-title">Upgrade Firmware</div>
+	<div class="section-title">1. Tomato64 Migration Readiness</div>
+	<div class="section">
+		<div id="afu-t64-status" style="padding:6px 4px"></div>
+	</div>
+
+	<br>
+
+	<div class="section-title">2. Pre-Flash Partition &amp; NVRAM Backups</div>
+	<div class="section">
+		<div id="afu-t64-backups" style="padding:6px 4px"></div>
+	</div>
+
+	<br>
+
+	<div class="section-title">3. Upgrade Firmware</div>
 	<div class="section">
 <!--USBAP-BEGIN -->
 		<div class="fields"><div class="about"><b>WARNING! This router (with wl_high module) requires Wi-Fi to be turned off for the upgrade to work properly, so only update it using a cable connection!</b></div></div>
 <!--USBAP-END -->
 		<div class="fields" id="upgradenotice" style="display:none"><div class="about"><b>Note: Remote upgrade is disabled. You can enable it (not recommended) <a href="admin-access.asp">here</a>.</b></div></div>
 		<div>
-			<div class="fields" id="afu-t64"></div>
 			<form name="form_upgrade" method="post" action="upgrade.cgi" enctype="multipart/form-data">
 				<script>
 				createFieldTable('', [ { title: 'Current Version:',text: '<% version(1); %>' },

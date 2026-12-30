@@ -58,6 +58,7 @@
  */
 struct t64_board {
 	const char *name;
+	const char *boardnum;
 	const char *boardtype;		/* boardnum 32 + this + boardrev */
 	const char *boardrev;
 	const char *id_prefix;		/* board_data starts with this board ID */
@@ -73,10 +74,37 @@ struct t64_board {
 static const struct t64_board t64_boards[] = {
 	{
 		.name = "R7000",
+		.boardnum = "32",
 		.boardtype = "0x0665",
 		.boardrev = "0x1301",
-		.id_prefix = "U12H270T",
-		.ids = { "U12H270T00_NETGEAR", "U12H270T10_NETGEAR", "U12H270T11_NETGEAR", NULL },
+		.id_prefix = "U12H270T00",
+		.ids = { "U12H270T00_NETGEAR", NULL },
+		.bd_orig = 0x2200000,
+		.bd_size = 0x40000,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
+	},
+	{
+		.name = "R6900",
+		.boardnum = "32",
+		.boardtype = "0x0665",
+		.boardrev = "0x1301",
+		.id_prefix = "U12H270T11",
+		.ids = { "U12H270T11_NETGEAR", NULL },
+		.bd_orig = 0x2200000,
+		.bd_size = 0x40000,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
+	},
+	{
+		.name = "R6700v1",
+		.boardnum = "32",
+		.boardtype = "0x0665",
+		.boardrev = "0x1301",
+		.id_prefix = "U12H270T10",
+		.ids = { "U12H270T10_NETGEAR", NULL },
 		.bd_orig = 0x2200000,
 		.bd_size = 0x40000,
 		.et_macs = { "et0macaddr", NULL },
@@ -86,10 +114,11 @@ static const struct t64_board t64_boards[] = {
 	{
 		/* GMAC3 board: CFE seeds et2macaddr, FreshTomato copies it to et0macaddr */
 		.name = "R8000",
+		.boardnum = "32",
 		.boardtype = "0x0665",
 		.boardrev = "0x1101",
-		.id_prefix = "U12H315T",
-		.ids = { "U12H315T00_NETGEAR", "U12H315T30_NETGEAR", NULL },
+		.id_prefix = "U12H315T00",
+		.ids = { "U12H315T00_NETGEAR", NULL },
 		.bd_orig = 0x2600000,
 		.bd_size = 0x80000,
 		.et_macs = { "et2macaddr", "et0macaddr", NULL },
@@ -97,15 +126,100 @@ static const struct t64_board t64_boards[] = {
 		.srom_check = { "0:sromrev", "1:sromrev", "2:sromrev", NULL },
 	},
 	{
-		/* R6400 (T00), R6400v2 (T20, T30), R6700v3 (T77), XR300 (T78) */
+		/* GMAC3 board: CFE seeds et2macaddr, FreshTomato copies it to et0macaddr */
+		.name = "R7900",
+		.boardnum = "32",
+		.boardtype = "0x0665",
+		.boardrev = "0x1101",
+		.id_prefix = "U12H315T30",
+		.ids = { "U12H315T30_NETGEAR", NULL },
+		.bd_orig = 0x2600000,
+		.bd_size = 0x80000,
+		.et_macs = { "et2macaddr", "et0macaddr", NULL },
+		.radio_macs = { "0:macaddr", "1:macaddr", "2:macaddr", NULL },
+		.srom_check = { "0:sromrev", "1:sromrev", "2:sromrev", NULL },
+	},
+	{
 		.name = "R6400",
+		.boardnum = "32",
 		.boardtype = "0x0646",
 		.boardrev = "0x1601",
-		.id_prefix = "U12H332T",
-		.ids = { "U12H332T00_NETGEAR", "U12H332T20_NETGEAR", "U12H332T30_NETGEAR",
-		         "U12H332T77_NETGEAR", "U12H332T78_NETGEAR", NULL },
+		.id_prefix = "U12H332T00",
+		.ids = { "U12H332T00_NETGEAR", NULL },
 		.bd_orig = 0x7200000,
 		.bd_size = 0x80000,
+		.in_place = 1,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
+	},
+	{
+		.name = "R6400v2",
+		.boardnum = "32",
+		.boardtype = "0x0646",
+		.boardrev = "0x1601",
+		.id_prefix = "U12H332T20",
+		.ids = { "U12H332T20_NETGEAR", "U12H332T30_NETGEAR", NULL },
+		.bd_orig = 0x7200000,
+		.bd_size = 0x80000,
+		.in_place = 1,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
+	},
+	{
+		.name = "R6700v3",
+		.boardnum = "32",
+		.boardtype = "0x0646",
+		.boardrev = "0x1601",
+		.id_prefix = "U12H332T77",
+		.ids = { "U12H332T77_NETGEAR", NULL },
+		.bd_orig = 0x7200000,
+		.bd_size = 0x80000,
+		.in_place = 1,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
+	},
+	{
+		.name = "XR300",
+		.boardnum = "32",
+		.boardtype = "0x0646",
+		.boardrev = "0x1601",
+		.id_prefix = "U12H332T78",
+		.ids = { "U12H332T78_NETGEAR", NULL },
+		.bd_orig = 0x7200000,
+		.bd_size = 0x80000,
+		.in_place = 1,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
+	},
+	{
+		/* R6250: factory board_data sits at 0x200000 below linux (0x220000-0x7E00000) */
+		.name = "R6250",
+		.boardnum = "679",
+		.boardtype = "0x0646",
+		.boardrev = "0x1110",
+		.id_prefix = "U12H245T",
+		.ids = { "U12H245T00_NETGEAR", NULL },
+		.bd_orig = 0x200000,
+		.bd_size = 0x20000,
+		.in_place = 1,
+		.et_macs = { "et0macaddr", NULL },
+		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
+		.srom_check = { "pci/1/1/sromrev", "pci/2/1/sromrev", NULL },
+	},
+	{
+		/* R6300v2: factory board_data sits at 0x200000 below linux (0x220000-0x7E00000) */
+		.name = "R6300v2",
+		.boardnum = "679",
+		.boardtype = "0x0646",
+		.boardrev = "0x1110",
+		.id_prefix = "U12H240T",
+		.ids = { "U12H240T00_NETGEAR", "U12H240T70_NETGEAR", NULL },
+		.bd_orig = 0x200000,
+		.bd_size = 0x20000,
 		.in_place = 1,
 		.et_macs = { "et0macaddr", NULL },
 		.radio_macs = { "pci/1/1/macaddr", "pci/2/1/macaddr", NULL },
@@ -137,12 +251,11 @@ static const struct t64_board *find_board(void)
 {
 	unsigned int i;
 
-	if (!nvram_match("boardnum", "32"))
-		return NULL;
-
 	for (i = 0; i < sizeof(t64_boards) / sizeof(t64_boards[0]); i++) {
-		if (nvram_match("boardtype", (char *)t64_boards[i].boardtype) &&
-		    nvram_match("boardrev", (char *)t64_boards[i].boardrev))
+		if (nvram_match("boardnum", (char *)t64_boards[i].boardnum) &&
+		    nvram_match("boardtype", (char *)t64_boards[i].boardtype) &&
+		    nvram_match("boardrev", (char *)t64_boards[i].boardrev) &&
+		    strncmp(nvram_safe_get("board_id"), t64_boards[i].id_prefix, strlen(t64_boards[i].id_prefix)) == 0)
 			return &t64_boards[i];
 	}
 
@@ -319,8 +432,23 @@ void t64_migration_init(void)
 	int copy_ok, orig_ok, id_ok, i;
 	int dirty = 0;
 
-	if ((board = find_board()) == NULL)
+	if ((board = find_board()) == NULL) {
+		if (get_model() == MODEL_EA6900 || get_model() == MODEL_EA6700 || get_model() == MODEL_EA6400) {
+			if (!nvram_match("bootpartition", "0")) {
+				nvram_set("bootpartition", "0");
+				dirty = 1;
+			}
+			if (!nvram_match("partialboots", "0")) {
+				nvram_set("partialboots", "0");
+				dirty = 1;
+			}
+			if (dirty) {
+				nvram_commit();
+				t64log("EA6900: set bootpartition=0 partialboots=0");
+			}
+		}
 		return;
+	}
 
 	t64log("%s board, factory board_data at 0x%x (0x%x bytes)", board->name, board->bd_orig, board->bd_size);
 
@@ -480,6 +608,214 @@ static unsigned int mtd_size(const char *name)
  *
  * Checks flash and nvram as they are now, and changes neither.
  */
+
+static int is_linksys_ea6xxx(void)
+{
+	int m = get_model();
+	return (m == MODEL_EA6400 || m == MODEL_EA6700 || m == MODEL_EA6900);
+}
+
+static const char *find_linksys_board_name(void)
+{
+	if (get_model() == MODEL_DIR868L)
+		return "DIR-868L";
+	if (get_model() == MODEL_WZR1750)
+		return "WZR-1750DHP";
+	if (get_model() == MODEL_RTAC68U || get_model() == MODEL_RTAC68UV3 || get_model() == MODEL_RTAC67U)
+		return "RT-AC68U";
+	if (get_model() == MODEL_RTAC1900P)
+		return "RT-AC1900P";
+	if (get_model() == MODEL_RTAC66U_B1)
+		return "RT-AC66U_B1";
+	if (get_model() == MODEL_RTAC56U)
+		return "RT-AC56U";
+	if (get_model() == MODEL_RTN18U)
+		return "RT-N18U";
+#ifdef TCONFIG_BCM714
+	if (get_model() == MODEL_RTAC3100)
+		return "RT-AC3100";
+	if (get_model() == MODEL_RTAC88U)
+		return "RT-AC88U";
+#endif
+#ifdef TCONFIG_AC5300
+	if (get_model() == MODEL_RTAC5300)
+		return "RT-AC5300";
+#endif
+#ifdef TCONFIG_AC3200
+	if (get_model() == MODEL_RTAC3200)
+		return "RT-AC3200";
+#endif
+	if (get_model() == MODEL_EA6900)
+		return "EA6900";
+	if (get_model() == MODEL_EA6400)
+		return nvram_match("modelNumber", "EA6300") ? "EA6300v1" : "EA6400";
+	if (get_model() == MODEL_EA6700)
+		return (strstr(nvram_safe_get("modelNumber"), "EA6500") != NULL) ? "EA6500v2" : "EA6700";
+	return NULL;
+}
+
+static void print_mtd_list_js(void)
+{
+	FILE *f = fopen("/proc/mtd", "r");
+	char line[256], mname[64];
+	int idx, first = 1;
+	unsigned int sz, er;
+
+	printf("t64.mtds = [");
+	if (f) {
+		while (fgets(line, sizeof(line), f)) {
+			if (sscanf(line, "mtd%d: %x %x \"%63[^\"]\"", &idx, &sz, &er, mname) == 4) {
+				int crit = (strcmp(mname, "boot") == 0 || strcmp(mname, "nvram") == 0 ||
+				            strcmp(mname, "devinfo") == 0 || strcmp(mname, "s_env") == 0 ||
+				            strcmp(mname, "board_data") == 0 || strcmp(mname, "board_data_orig") == 0 ||
+				            strcmp(mname, "Factory") == 0 || strcmp(mname, "art") == 0);
+				if (strcmp(mname, "rootfs") == 0)
+					continue;
+				printf("%s[%d,'%s',%u,%d]", first ? "" : ",", idx, mname, sz, crit);
+				first = 0;
+			}
+		}
+		fclose(f);
+	}
+	printf("];\n");
+}
+
+static int check_linksys_status(const char *name, int dump)
+{
+	int all_ok = 1;
+	const char *mac = nvram_get("et0macaddr");
+
+	if (!mac || bad_mac(mac))
+		mac = nvram_get("et1macaddr");
+	if (!mac || bad_mac(mac))
+		mac = nvram_get("et2macaddr");
+
+	if (dump)
+		return 1;
+
+	printf("\nt64 = { model: '%s', ok: 0, bd: 0, checks: [] };\n", name);
+	unsigned int exp = (get_model() == MODEL_WZR1750) ? 0x7700000 : 0x7C00000;
+	status_check(&all_ok, mtd_size("linux") == exp, "Flash layout: %u MB available for Tomato64", exp >> 20);
+	if (is_linksys_ea6xxx())
+		status_check(&all_ok, nvram_match("bootpartition", "0"), "Linksys CFE primary boot partition active (bootpartition=0)");
+	status_check(&all_ok, !bad_mac(mac), "LAN MAC address in NVRAM");
+	status_check(&all_ok, nvram_get("0:macaddr") || nvram_get("1:macaddr") ||
+	                     nvram_get("pci/1/1/macaddr") || nvram_get("pci/2/1/macaddr") ||
+	                     nvram_get("wl0_hwaddr"), "Wi-Fi radio data in NVRAM");
+	print_mtd_list_js();
+	printf("t64.bd = 0;\nt64.ok = %d;\n", all_ok);
+	return !all_ok;
+}
+
+static void tar_write_hdr(const char *name, unsigned int size)
+{
+	unsigned char hdr[512];
+	unsigned int sum = 0;
+	int i;
+
+	memset(hdr, 0, sizeof(hdr));
+	snprintf((char *)hdr, 100, "%s", name);
+	snprintf((char *)hdr + 100, 8, "%07o", 0644);
+	snprintf((char *)hdr + 108, 8, "%07o", 0);
+	snprintf((char *)hdr + 116, 8, "%07o", 0);
+	snprintf((char *)hdr + 124, 12, "%011o", size);
+	snprintf((char *)hdr + 136, 12, "%011o", 0);
+	memset(hdr + 148, ' ', 8);
+	hdr[156] = '0';
+	memcpy(hdr + 257, "ustar", 5);
+	hdr[262] = ' ';
+	hdr[263] = ' ';
+	for (i = 0; i < 512; i++)
+		sum += hdr[i];
+	snprintf((char *)hdr + 148, 7, "%06o", sum);
+	hdr[155] = ' ';
+	fwrite(hdr, 1, 512, stdout);
+}
+
+static void tar_pad(unsigned int size)
+{
+	unsigned char z[512];
+	unsigned int rem = size & 511;
+
+	if (rem) {
+		memset(z, 0, sizeof(z));
+		fwrite(z, 1, 512 - rem, stdout);
+	}
+}
+
+static int stream_mtd_backup(void)
+{
+	FILE *fmtd, *fnv, *fd;
+	char line[128], mname[64], dev[32], arcname[96], san[48];
+	unsigned char *buf;
+	const size_t chunk = 65536;
+	int idx, i, j;
+	unsigned int sz, er;
+
+	if ((buf = malloc(chunk)) == NULL)
+		return 1;
+
+	if ((fmtd = fopen("/proc/mtd", "r")) != NULL) {
+		size_t n = fread(buf, 1, chunk, fmtd);
+		fclose(fmtd);
+		tar_write_hdr("proc_mtd.txt", (unsigned int)n);
+		fwrite(buf, 1, n, stdout);
+		tar_pad((unsigned int)n);
+	}
+
+	if ((fnv = popen("nvram show 2>/dev/null", "r")) != NULL) {
+		char *nvbuf = malloc(262144);
+		if (nvbuf) {
+			size_t n = fread(nvbuf, 1, 262144, fnv);
+			tar_write_hdr("nvram_show.txt", (unsigned int)n);
+			fwrite(nvbuf, 1, n, stdout);
+			tar_pad((unsigned int)n);
+			free(nvbuf);
+		}
+		pclose(fnv);
+	}
+
+	if ((fmtd = fopen("/proc/mtd", "r")) != NULL) {
+		while (fgets(line, sizeof(line), fmtd)) {
+			if (sscanf(line, "mtd%d: %x %x \"%63[^\"]\"", &idx, &sz, &er, mname) == 4) {
+				if (strcmp(mname, "rootfs") == 0)
+					continue;
+				for (i = 0, j = 0; mname[i] && j < (int)sizeof(san) - 1; i++) {
+					char c = mname[i];
+					san[j++] = ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+					            (c >= '0' && c <= '9') || c == '-' || c == '_') ? c : '_';
+				}
+				san[j] = '\0';
+				snprintf(dev, sizeof(dev), "/dev/mtd%dro", idx);
+				snprintf(arcname, sizeof(arcname), "mtd%d-%s.bin", idx, san);
+				if ((fd = fopen(dev, "rb")) != NULL) {
+					unsigned int rem = sz;
+					tar_write_hdr(arcname, sz);
+					while (rem > 0) {
+						size_t want = (rem > chunk) ? chunk : rem;
+						size_t got = fread(buf, 1, want, fd);
+						if (got == 0) {
+							memset(buf, 0xff, want);
+							got = want;
+						}
+						fwrite(buf, 1, got, stdout);
+						rem -= (unsigned int)got;
+					}
+					fclose(fd);
+					tar_pad(sz);
+				}
+			}
+		}
+		fclose(fmtd);
+	}
+
+	memset(buf, 0, 1024);
+	fwrite(buf, 1, 1024, stdout);
+	fflush(stdout);
+	free(buf);
+	return 0;
+}
+
 int t64_status_main(int argc, char *argv[])
 {
 	unsigned char *orig = NULL, *copy = NULL, *src;
@@ -490,16 +826,25 @@ int t64_status_main(int argc, char *argv[])
 	int ret = 1;
 	int dump = (argc > 1) && (strcmp(argv[1], "board_data") == 0);
 
+	if ((argc > 1) && (strcmp(argv[1], "mtd_backup") == 0))
+		return stream_mtd_backup();
+
 	board = find_board();
 
-	if (!dump)
-		printf("\nt64 = { model: '%s', ok: 0, bd: 0, checks: [] };\n", board ? board->name : "");
-
 	if (!board) {
-		if (!dump)
+		const char *lname = find_linksys_board_name();
+		if (lname)
+			return check_linksys_status(lname, dump);
+
+		if (!dump) {
+			printf("\nt64 = { model: '', ok: 0, bd: 0, checks: [] };\n");
 			status_check(&all_ok, 0, "This router is not supported by the Tomato64 migration build");
+		}
 		return 1;
 	}
+
+	if (!dump)
+		printf("\nt64 = { model: '%s', ok: 0, bd: 0, checks: [] };\n", board->name);
 
 	orig = malloc(board->bd_size);
 	copy = malloc(board->bd_size);
@@ -555,6 +900,7 @@ int t64_status_main(int argc, char *argv[])
 	if (!board->in_place)
 		status_check(&all_ok, nvram_match("bypass_board_id", "1"), "Bootloader recovery accepts FreshTomato after Tomato64");
 
+	print_mtd_list_js();
 	printf("t64.bd = %d;\nt64.ok = %d;\n", src ? 1 : 0, all_ok);
 	ret = !all_ok;
 
