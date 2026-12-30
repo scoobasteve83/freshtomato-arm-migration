@@ -17,7 +17,7 @@ if [ ! -f "$KEY_FILE" ]; then
 fi
 PUB_KEY="$(cat "${KEY_FILE}.pub")"
 
-SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o ConnectTimeout=8"
+SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o ConnectTimeout=20"
 
 echo "[1/4] Checking SSH key access to ${ROUTER_USER}@${ROUTER_IP}..."
 if ! ssh $SSH_OPTS -o BatchMode=yes "${ROUTER_USER}@${ROUTER_IP}" "true" 2>/dev/null; then
@@ -77,9 +77,11 @@ df -h
 mount
 REMOTE_EOF
 
+sleep 1
 echo "[3/4] Pulling full NVRAM dump & streaming critical MTD partitions via SSH..."
 ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "nvram show 2>/dev/null | sort" > "$OUT_DIR/nvram_dump.txt"
 
+sleep 1
 MTD_LINES=$(ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "cat /proc/mtd")
 echo "$MTD_LINES" | while read -r line; do
   dev=$(echo "$line" | awk -F: '/^mtd[0-9]+:/{print $1}')
@@ -89,6 +91,7 @@ echo "$MTD_LINES" | while read -r line; do
     boot|nvram|devinfo|s_env|board_data|board_data_orig|Factory|art)
       exp_bytes=$((16#$hex_sz))
       out_file="$OUT_DIR/${dev}-${name}.bin"
+      sleep 1
       echo "      Pulling /dev/${dev}ro ($name, expected ${exp_bytes} bytes)..."
       ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "cat /dev/${dev}ro" > "$out_file"
       act_bytes=$(stat -c%s "$out_file" 2>/dev/null || wc -c < "$out_file")
