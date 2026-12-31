@@ -24,7 +24,7 @@ r8000z:
 #               carries that as its board ID (same as r7000t64rec - not yet verified
 #               against the R8000 CFE).
 r8000t64:
-	@$(MAKE) e NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" AC3200=y BSD=y NOWL=y DEBUGFS=y BCM_RECVFILE=y LINUX_MTD=32 BRCM_NAND_JFFS2=y IRQBALANCE=y NO_TRXKEY=y V2="T64migration"
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" AC3200=y BSD=y NOWL=y DEBUGFS=y BCM_RECVFILE=y LINUX_MTD=32 BRCM_NAND_JFFS2=y IRQBALANCE=y NO_TRXKEY=y B=E IPV6SUPP=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration"
 
 r8000t64rec:
 	@printf 'UBI#\001' > wnrtool/compatible_r8000_t64.txt
@@ -69,3 +69,12 @@ ac3200-128-wl21e:
 
 ac3200-128-wl21z:
 	@$(MAKE) z BCM7WL2021=y NVRAM_128K=y NVSIZE="128" NAND=y BCMSMP=y ASUS_TRX="ASUS" TUXERA=y TUXERA_HFS=y AC3200=y BSD=y NOWL=y DEBUGFS=y BCM_RECVFILE=y LINUX_MTD=64 BRCM_NAND_JFFS2=y IRQBALANCE=y
+
+
+t64all:
+	@for t in r8000t64 ac3200t64; do \
+		echo "=== Building $$t ==="; \
+		rm -f router/.config router/busybox/.config linux/linux-2.6.36/.config; \
+		$(MAKE) -C router nvram-clean shared-clean rc-clean httpd-clean www-clean busybox-clean >/dev/null 2>&1 || true; \
+		$(MAKE) $$t || exit 1; \
+	done
