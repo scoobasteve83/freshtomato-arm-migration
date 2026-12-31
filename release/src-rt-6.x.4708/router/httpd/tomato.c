@@ -2035,6 +2035,28 @@ static void wo_board_data(char *url)
 	free(buf);
 }
 
+static void wo_mtd_part(char *url)
+{
+	const char *p = strrchr(url, '/');
+	int idx = -1, fd;
+	char dev[32], buf[32768];
+	ssize_t n;
+
+	if (p && sscanf(p, "/mtd%d", &idx) == 1 && idx >= 0 && idx <= 31) {
+		snprintf(dev, sizeof(dev), "/dev/mtd%dro", idx);
+		if ((fd = open(dev, O_RDONLY)) >= 0) {
+			while ((n = read(fd, buf, sizeof(buf))) > 0) {
+				web_write(buf, n);
+			}
+			close(fd);
+		}
+		else
+			send_error(404, NULL, "MTD device not found");
+	}
+	else
+		send_error(404, NULL, "Invalid MTD partition");
+}
+
 static void wo_nvram(char *url)
 {
 	web_pipecmd("nvram show", WOF_NONE);
@@ -2670,6 +2692,7 @@ const struct mime_handler mime_handlers[] = {
 
 	{ "cfe/*.bin",			mime_binary,				0,	wi_generic,		wo_cfe,			1 },
 	{ "board_data/*.bin",		NULL,					0,	wi_generic,		wo_board_data,		1 },
+	{ "mtd_part/*.bin",		mime_binary,				0,	wi_generic,		wo_mtd_part,		1 },
 	{ "nvram/*.txt",		mime_binary,				0,	wi_generic,		wo_nvram,		1 },
 #ifdef TCONFIG_TINC
 	{ "tinc-topology.cgi",		mime_plain,				0,	wi_generic,		wo_tinc_topology,	1 },

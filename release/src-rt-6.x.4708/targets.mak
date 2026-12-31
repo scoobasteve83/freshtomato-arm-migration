@@ -74,7 +74,13 @@ r6400e:
 
 # Tomato64 migration build (R6400): like r7000t64, but the factory board_data
 # (0x7200000) is above the Tomato64 image and stays in place.
-#  r6400t64:    .trx to install from FreshTomato or Tomato64 (VPN profile, as r6400e)
+#  ea6900t64:
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="LINKSYS" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y B=E IPV6SUPP=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration"
+
+ea6900t64rec:
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="LINKSYS" UFSD="ASUS" DPSTA=y BSD=y IRQBALANCE=y B=E IPV6SUPP=y OPENSSL35=y BUILD_DESC="initial" V2="T64recovery"
+
+r6400t64:    .trx to install from FreshTomato or Tomato64 (VPN profile, as r6400e)
 #  r6400t64rec: .chk for nmrpflash recovery (small "initial" profile, as r6400init).
 #               CFE still reads the factory board_data with Tomato64 installed, so it
 #               carries the normal R6400 board ID; the plain r6400init .chk works too.
