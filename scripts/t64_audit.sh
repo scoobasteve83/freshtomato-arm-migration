@@ -91,11 +91,13 @@ echo ""
 echo "=== 5. MEMORY & TMPFS ==="
 free
 df -h / /tmp 2>/dev/null || true
+echo "===NVRAM_SPLIT_MARKER==="
+nvram show 2>/dev/null | sort
 REMOTE_EOF
 
-sleep 1
-echo "[3/3] Saving local NVRAM backup (never uploaded)..."
-ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "nvram show 2>/dev/null | sort" > "$OUT_DIR/nvram_backup_local_only.txt"
+echo "[3/3] Splitting local NVRAM backup (never uploaded)..."
+awk '/^===NVRAM_SPLIT_MARKER===$/{flag=1;next} flag{print}' "$OUT_DIR/audit_report.txt" > "$OUT_DIR/nvram_backup_local_only.txt"
+sed -i '/^===NVRAM_SPLIT_MARKER===$/,$d' "$OUT_DIR/audit_report.txt"
 
 chmod -R u+rwX,go+rX "$OUT_DIR"
 if [ -n "${SUDO_USER:-}" ]; then
