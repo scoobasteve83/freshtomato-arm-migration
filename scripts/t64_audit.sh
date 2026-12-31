@@ -97,4 +97,11 @@ sleep 1
 echo "[3/3] Saving local NVRAM backup (never uploaded)..."
 ssh $SSH_OPTS "${ROUTER_USER}@${ROUTER_IP}" "nvram show 2>/dev/null | sort" > "$OUT_DIR/nvram_backup_local_only.txt"
 
+chmod -R u+rwX,go+rX "$OUT_DIR"
+if [ -n "${SUDO_USER:-}" ]; then
+  chown -R "${SUDO_USER}:${SUDO_USER}" "$OUT_DIR"
+elif [ "$(id -u)" -eq 0 ] && [ -d /home/debtom ]; then
+  chown -R debtom:debtom "$OUT_DIR"
+fi
+
 echo "Saved clean report: $OUT_DIR/audit_report.txt ($(wc -l < "$OUT_DIR/audit_report.txt") lines)"
