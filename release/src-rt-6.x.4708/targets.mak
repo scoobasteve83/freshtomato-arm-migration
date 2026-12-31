@@ -236,7 +236,7 @@ r1do:
 t64all:
 	@for t in ac68t64 n18t64 dir868lt64 r7000t64 r6400t64 xr300t64 r6250t64 r6300v2t64 wzr1750t64 ea6900t64 ea6700t64; do \
 		echo "=== Building $$t ==="; \
-		rm -f router/.config router/busybox/.config linux/linux-2.6.36/.config; \
+		rm -f tomato_profile.mak; \
 		$(MAKE) -C router nvram-clean shared-clean rc-clean httpd-clean www-clean busybox-clean >/dev/null 2>&1 || true; \
 		$(MAKE) $$t || exit 1; \
 	done

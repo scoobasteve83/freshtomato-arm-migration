@@ -29,7 +29,7 @@ ac88u-128z:
 t64all:
 	@for t in ac5300t64 ac3100t64 ac88ut64; do \
 		echo "=== Building $$t ==="; \
-		rm -f router/.config router/busybox/.config linux/linux-2.6.36/.config; \
+		rm -f tomato_profile.mak; \
 		$(MAKE) -C router nvram-clean shared-clean rc-clean httpd-clean www-clean busybox-clean >/dev/null 2>&1 || true; \
 		$(MAKE) $$t || exit 1; \
 	done
