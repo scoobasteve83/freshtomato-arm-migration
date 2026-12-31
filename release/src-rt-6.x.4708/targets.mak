@@ -57,7 +57,7 @@ r7000t64:
 
 r7000t64rec:
 	@printf 'UBI#\001' > wnrtool/compatible_r7000_t64.txt
-	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R7000-T64recovery" BOARDID_FILE="compatible_r7000_t64.txt" FW_CFG_FILE="tomato_cfg.h"
 
 ex7000e:
@@ -91,7 +91,7 @@ r6400t64:
 	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR" DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration"
 
 r6400t64rec:
-	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6400-T64recovery" BOARDID_FILE="compatible_r6400.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6400z:
@@ -120,7 +120,7 @@ ex6200init:
 
 r6900t64rec:
 	@printf 'UBI#\001' > wnrtool/compatible_r7000_t64.txt
-	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6900-T64recovery" BOARDID_FILE="compatible_r7000_t64.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6900init:
@@ -133,7 +133,7 @@ r6250t64:
 	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR_LIGHT" DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration"
 
 r6250t64rec:
-	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6250-T64recovery" BOARDID_FILE="compatible_r6250.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6250init:
@@ -143,11 +143,11 @@ r6300v2t64:
 	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y ASUS_TRX="NETGEAR_LIGHT" DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration"
 
 r6300v2t64rec:
-	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6300v2-T64recovery" BOARDID_FILE="compatible_r6300v2.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6300v2t64rec_ch:
-	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6300v2_ch-T64recovery" BOARDID_FILE="compatible_r6300v2_ch.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6300v2init:
@@ -160,7 +160,7 @@ r6400init:
 	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" NETGEAR_CHK="R6400" BOARDID_FILE="compatible_r6400.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6400v2t64rec:
-	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6400v2-T64recovery" BOARDID_FILE="compatible_r6400v2.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6400v2init:
@@ -168,21 +168,21 @@ r6400v2init:
 
 r6700v1t64rec:
 	@printf 'UBI#\001' > wnrtool/compatible_r7000_t64.txt
-	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6700v1-T64recovery" BOARDID_FILE="compatible_r7000_t64.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6700v1init:
 	@$(MAKE) bin NVRAM_64K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" NETGEAR_CHK="R6700v1" BOARDID_FILE="compatible_r6700v1.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6700v3t64rec:
-	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="R6700v3-T64recovery" BOARDID_FILE="compatible_r6700v3.txt" FW_CFG_FILE="tomato_cfg.h"
 
 r6700v3init:
 	@$(MAKE) bin NVRAM_128K=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" NETGEAR_CHK="R6700v3" BOARDID_FILE="compatible_r6700v3.txt" FW_CFG_FILE="tomato_cfg.h"
 
 xr300t64rec:
-	@$(MAKE) bin NVRAM_128K=y DRAM_512M=y NAND=y BCMSMP=y B=E IPV6SUPP=y DPSTA=y BSD=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
+	@$(MAKE) bin NVRAM_128K=y DRAM_512M=y NAND=y BCMSMP=y DPSTA=y B=E NO_XXTP=y NO_ZEBRA=y NO_UPNP=y NO_ADBLOCK=y NO_FTP=y NO_L7=y OPENSSL35=y BUILD_DESC="initial" V2="T64migration" \
 	    NETGEAR_CHK="XR300-T64recovery" BOARDID_FILE="compatible_xr300.txt" FW_CFG_FILE="tomato_cfg.h"
 
 xr300init:
