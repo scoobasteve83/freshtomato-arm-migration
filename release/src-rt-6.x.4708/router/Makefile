@@ -3718,7 +3718,7 @@ mdadm-clean:
 
 ipset/stamp-h1:
 	$(call patch_files,ipset)
-	cd ipset && autoreconf -fsi && \
+	cd ipset && libtoolize --force --copy && autoreconf -fsi && \
 		CFLAGS="-Os -Wall $(EXTRACFLAGS) -ffunction-sections -fdata-sections" \
 		LDFLAGS="-ffunction-sections -fdata-sections -Wl,--gc-sections -L$(TOP)/libmnl/staged/usr/lib -lmnl" \
 		libmnl_CFLAGS="-I$(TOP)/libmnl/staged/usr/include" \
