@@ -51,13 +51,13 @@ lg.setup = function() {
 
 	this.init('lan-grid', '', MAX_BRIDGE_ID + 1, [
 		{ type: 'select', options: bridge_options, prefix: '<div class="centered">', suffix: '<\/div>' },
-		{ type: 'checkbox', prefix: '<div class="centered">', suffix: '<\/div>' },
+		{ type: 'select', options: [['0','Computing'],['1','IoT'],['2','Guest'],['3','TV / Media'],['4','Server'],['5','Internal Server']] },
 		{ type: 'text', maxlen: 15, size: 17 },
 		{ type: 'text', maxlen: 15, size: 17 },
 		{ type: 'checkbox', prefix: '<div class="centered">', suffix: '<\/div>' },
 		{ multi: [ { type: 'text', maxlen: 15, size: 17}, { type: 'text', maxlen: 15, size: 17 } ] },
 		{ type: 'text', maxlen: 6, size: 8 }] );
-	this.headerSet(['Bridge','STP','IP Address','Netmask','DHCP','IP&nbsp;Range&nbsp;<i>(first/last)<\/i>','Lease&nbsp;Time&nbsp;<i>(mins)<\/i>']);
+	this.headerSet(['Bridge','Network Type','IP Address','Netmask','DHCP','IP&nbsp;Range&nbsp;<i>(first/last)<\/i>','Lease&nbsp;Time&nbsp;<i>(mins)<\/i>']);
 
 	var numBridges = 0;
 	for (var i = 0 ; i <= MAX_BRIDGE_ID; i++) {
@@ -74,7 +74,7 @@ lg.setup = function() {
 				}
 			}
 			var l2Only = (nvram['lan'+j+'_ipaddr'] == '0.0.0.0');
-			lg.insertData(-1, [i.toString(), nvram['lan'+j+'_stp'], nvram['lan'+j+'_ipaddr'], l2Only ? '' : nvram['lan'+j+'_netmask'], l2Only ? 0 : ((nvram['lan'+j+'_proto'] == 'dhcp') ? 1 : 0),
+			lg.insertData(-1, [i.toString(), (nvram['lan'+j+'_type'] || '0'), nvram['lan'+j+'_ipaddr'], l2Only ? '' : nvram['lan'+j+'_netmask'], l2Only ? 0 : ((nvram['lan'+j+'_proto'] == 'dhcp') ? 1 : 0),
 			                   l2Only ? '' : dhcpStart, l2Only ? '' : dhcpEnd,
 			                   !l2Only ? (((nvram['dhcp'+j+'_lease']) * 1 == 0) ? '1440' : (nvram['dhcp'+j+'_lease']).toString()) : '']) ;
 			numBridges++;
@@ -87,27 +87,29 @@ lg.setup = function() {
 	lg.resetNewEditor();
 }
 
+var lanTypeNames = {'0':'Computing','1':'IoT','2':'Guest','3':'TV / Media','4':'Server','5':'Internal Server'};
 lg.dataToView = function(data) {
+	var tLabel = lanTypeNames[data[1].toString()] || 'Computing';
 	if (data[2].toString() == '0.0.0.0') {
 		return ['br'+data[0],
-			(data[1].toString() == '1') ? '&#x2b50' : '', 'L2 only', '-', '', '-', ''];
+			tLabel, 'L2 only', '-', '', '-', ''];
 	}
 
 	return ['br'+data[0],
-		(data[1].toString() == '1') ? '&#x2b50' : '', data[2], data[3],
+		tLabel, data[2], data[3],
 		(data[4].toString() == '1') ? '&#x2b50' : '',
 		(data[5].toString()+((numberOfBitsOnNetMask(data[3]) >= 24) ? (' - '+data[6].split('.').splice(3, 1).toString()) : ('<br>'+data[6].toString()))),
 		(((data[7] != null) && (data[7] != '')) ? data[7] : '')];
 }
 
 lg.dataToFieldValues = function (data) {
-	return [data[0], (data[1] != 0) ? 'checked' : '', data[2].toString(), data[3].toString(), (data[4].toString() == '1') ? 'checked' : '', data[5].toString(), data[6].toString(), data[7].toString()];
+	return [data[0], (data[1] ? data[1].toString() : '0'), data[2].toString(), data[3].toString(), (data[4].toString() == '1') ? 'checked' : '', data[5].toString(), data[6].toString(), data[7].toString()];
 }
 
 lg.fieldValuesToData = function(row) {
 	var f = fields.getAll(row);
 
-	return [f[0].value, f[1].checked ? 1 : 0, f[2].value, f[3].value, f[4].checked ? 1 : 0, f[5].value, f[6].value, f[7].value];
+	return [f[0].value, f[1].value, f[2].value, f[3].value, f[4].checked ? 1 : 0, f[5].value, f[6].value, f[7].value];
 }
 
 lg.resetNewEditor = function() {
@@ -124,7 +126,7 @@ lg.resetNewEditor = function() {
 		f[0].options[j].disabled = (this.countBridge(j) > 0);
 	}
 
-	f[1].checked = 0;
+	f[1].selectedIndex = 0;
 	f[2].value = '';
 	f[3].value = '';
 	f[5].value = '';
@@ -1838,7 +1840,8 @@ function save() {
 		}
 
 		fom['lan'+j+'_ifname'].value = 'br'+d[i][0];
-		fom['lan'+j+'_stp'].value = d[i][1];
+		fom['lan'+j+'_stp'].value = '0';
+		fom['lan'+j+'_type'].value = d[i][1];
 		fom['lan'+j+'_ipaddr'].value = d[i][2];
 		fom['lan'+j+'_netmask'].value = d[i][3];
 		fom['lan'+j+'_proto'].value = (d[i][4] != '0') ? 'dhcp' : 'static';
@@ -2054,6 +2057,7 @@ function init() {
 		W('<input type="hidden" id="lan'+j+'_netmask" name="lan'+j+'_netmask">');
 		W('<input type="hidden" id="lan'+j+'_proto" name="lan'+j+'_proto">');
 		W('<input type="hidden" id="lan'+j+'_stp" name="lan'+j+'_stp">');
+		W('<input type="hidden" id="lan'+j+'_type" name="lan'+j+'_type">');
 		W('<input type="hidden" id="dhcp'+j+'_lease" name="dhcp'+j+'_lease">');
 		W('<input type="hidden" id="dhcpd'+j+'_startip" name="dhcpd'+j+'_startip">');
 		W('<input type="hidden" id="dhcpd'+j+'_endip" name="dhcpd'+j+'_endip">');
