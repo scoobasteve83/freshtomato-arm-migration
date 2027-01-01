@@ -160,6 +160,7 @@ const aspapi_t aspapi[] = {
 #ifdef TCONFIG_UPNP
 	{ "upnpinfo",			asp_upnpinfo			},
 #endif /* TCONFIG_UPNP */
+	{ "puc_alert", asp_puc_alert },
 	{ "version",			asp_version			},
 	{ "wanstatus",			asp_wanstatus			},
 	{ "wanup",			asp_wanup			},

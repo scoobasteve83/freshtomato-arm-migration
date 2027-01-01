@@ -3555,3 +3555,45 @@ function eventHandler() {
 	for (var i = 0; i < elements.length; i++) if (elements[i].nodeName.toLowerCase()==='a')
 		addEvent(elements[i], 'click', function(e) { cancelDefaultAction(e); window.open(this,'_blank'); } );
 }
+
+/* Diet Tomato Security Alert Banner (PUC + DNS Exfil + New Device Counter) */
+(function() {
+	function renderSecurityBanner(msgs) {
+		var existing = document.getElementById('puc-alert-banner');
+		if (!msgs.length) return;
+		if (!existing) {
+			existing = document.createElement('div');
+			existing.id = 'puc-alert-banner';
+			existing.style.cssText = 'background:#b71c1c;color:#fff;font-weight:bold;text-align:center;padding:8px 12px;font-size:13px;letter-spacing:0.4px;border-bottom:2px solid #ffeb3b;line-height:1.5;';
+			if (document.body) document.body.insertBefore(existing, document.body.firstChild);
+		}
+		existing.innerHTML = msgs.join('<br>');
+	}
+	if (typeof window !== 'undefined') {
+		var prevOnload = window.onload;
+		window.onload = function() {
+			if (typeof prevOnload === 'function') prevOnload();
+			try {
+				var x = new XMLHttpRequest();
+				x.open('GET', 'status-log.asp', true);
+				x.onreadystatechange = function() {
+					if (x.readyState === 4 && x.status === 200) {
+						var txt = x.responseText || '';
+						var alerts = [];
+						if (txt.indexOf('[PUC-ALERT]') !== -1)
+							alerts.push('&#9888; PUC ALERT: CHECK LOGS! (Potentially Unwanted Connection detected &mdash; <a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View System Logs</a>)');
+						if (txt.indexOf('[DNS-EXFIL-ALERT]') !== -1)
+							alerts.push('&#9888; DNS EXFILTRATION ALERT: Oversized DNS payload detected &mdash; <a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View System Logs</a>');
+						var ndMatches = txt.match(/\[NEW-DEVICE-ALERT\] #(\d+)/g);
+						if (ndMatches && ndMatches.length > 0) {
+							var cnt = ndMatches[ndMatches.length - 1].replace(/[^0-9]/g, '');
+							alerts.push('&#128276; NEW DEVICE ALERT (Total Detected: ' + cnt + ') &mdash; Backed up to USB/JFFS (<a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View OUI &amp; Log Details</a>)');
+						}
+						renderSecurityBanner(alerts);
+					}
+				};
+				x.send(null);
+			} catch (e) {}
+		};
+	}
+})();

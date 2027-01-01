@@ -220,3 +220,5 @@ extern void wo_ttcprun(char *url);
 extern void wo_ttcpkill(char *url);
 
 #endif
+
+extern void asp_puc_alert(int argc, char **argv);

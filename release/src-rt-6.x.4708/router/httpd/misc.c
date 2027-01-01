@@ -1457,3 +1457,17 @@ void asp_dnscrypt_presets(int argc, char **argv)
 	}
 }
 #endif
+
+void asp_puc_alert(int argc, char **argv)
+{
+	FILE *f;
+	char line;
+	int found = 0;
+	if ((f = fopen("/var/log/messages", "r")) != NULL) {
+		while (fgets(line, sizeof(line), f)) {
+			if (strstr(line, "[PUC-ALERT]")) { found = 1; break; }
+		}
+		fclose(f);
+	}
+	web_printf("%d", found);
+}

@@ -408,6 +408,72 @@ static void write_bogon_ssrf_rules(void)
 	}
 }
 
+
+static void write_conn_labels_mangle(void)
+{
+	unsigned int j;
+	int i;
+
+	ipt_write(":CONN_LABEL - [0:0]\n");
+
+	/* 0x02000000 = WG (WireGuard) */
+	ipt_write("-A CONN_LABEL -i wg+ -j CONNMARK --set-xmark 0x02000000/0xff000000\n"
+	          "-A CONN_LABEL -o wg+ -j CONNMARK --set-xmark 0x02000000/0xff000000\n");
+	for (i = 0; i < 3; i++) {
+		char k_en[24], k_pt[24];
+		snprintf(k_en, sizeof(k_en), "wg%d_enable", i);
+		snprintf(k_pt, sizeof(k_pt), "wg%d_port", i);
+		if (nvram_get_int(k_en) && *nvram_safe_get(k_pt)) {
+			ipt_write("-A CONN_LABEL -p udp --dport %s -j CONNMARK --set-xmark 0x02000000/0xff000000\n"
+			          "-A CONN_LABEL -p udp --sport %s -j CONNMARK --set-xmark 0x02000000/0xff000000\n",
+			          nvram_safe_get(k_pt), nvram_safe_get(k_pt));
+		}
+	}
+
+	/* 0x03000000 = IPSEC, 0x04000000 = OVPN, 0x05000000 = TINC, 0x06000000 = TOR, 0x07000000 = PPTP/PPP/3G */
+	ipt_write("-A CONN_LABEL -p esp -j CONNMARK --set-xmark 0x03000000/0xff000000\n"
+	          "-A CONN_LABEL -p ah -j CONNMARK --set-xmark 0x03000000/0xff000000\n"
+	          "-A CONN_LABEL -p udp -m multiport --dports 500,4500 -j CONNMARK --set-xmark 0x03000000/0xff000000\n"
+	          "-A CONN_LABEL -i tun+ -j CONNMARK --set-xmark 0x04000000/0xff000000\n"
+	          "-A CONN_LABEL -o tun+ -j CONNMARK --set-xmark 0x04000000/0xff000000\n"
+	          "-A CONN_LABEL -i tap+ -j CONNMARK --set-xmark 0x04000000/0xff000000\n"
+	          "-A CONN_LABEL -o tap+ -j CONNMARK --set-xmark 0x04000000/0xff000000\n"
+	          "-A CONN_LABEL -i tinc+ -j CONNMARK --set-xmark 0x05000000/0xff000000\n"
+	          "-A CONN_LABEL -o tinc+ -j CONNMARK --set-xmark 0x05000000/0xff000000\n"
+	          "-A CONN_LABEL -p tcp -m multiport --dports 9040,9050,9053 -j CONNMARK --set-xmark 0x06000000/0xff000000\n"
+	          "-A CONN_LABEL -i ppp+ -j CONNMARK --set-xmark 0x07000000/0xff000000\n"
+	          "-A CONN_LABEL -o ppp+ -j CONNMARK --set-xmark 0x07000000/0xff000000\n"
+	          "-A CONN_LABEL -p tcp --dport 1723 -j CONNMARK --set-xmark 0x07000000/0xff000000\n"
+	          "-A CONN_LABEL -p 47 -j CONNMARK --set-xmark 0x07000000/0xff000000\n");
+
+	/* 0x01000000 = WAN */
+	for (j = 1; j <= mwan_count; j++) {
+		for (i = 0; i < wanfaces[j - 1].count; ++i) {
+			if (is_safe_ifname(wanfaces[j - 1].iface[i].name)) {
+				ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i %s -j CONNMARK --set-xmark 0x01000000/0xff000000\n"
+				          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o %s -j CONNMARK --set-xmark 0x01000000/0xff000000\n",
+				          wanfaces[j - 1].iface[i].name, wanfaces[j - 1].iface[i].name);
+			}
+		}
+	}
+
+	/* 0x08000000 = LAN / VLAN */
+	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i br+ -j CONNMARK --set-xmark 0x08000000/0xff000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o br+ -j CONNMARK --set-xmark 0x08000000/0xff000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i lo -j CONNMARK --set-xmark 0x08000000/0xff000000\n");
+
+	/* 0x09000000 = ROUTER self-originated control traffic */
+	ipt_write("-A OUTPUT -m conntrack --ctstate NEW -p udp -m multiport --dports 53,67,68,123,853,5353 -j CONNMARK --set-xmark 0x09000000/0xff000000\n"
+	          "-A OUTPUT -m conntrack --ctstate NEW -p tcp -m multiport --dports 53,80,443,853 -j CONNMARK --set-xmark 0x09000000/0xff000000\n"
+	          "-A OUTPUT -m conntrack --ctstate NEW -p icmp -j CONNMARK --set-xmark 0x09000000/0xff000000\n");
+
+	/* Implicit Catch-All: 0xff000000 = PUC (Potentially Unwanted Connection) */
+	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -j LOG --log-prefix \"[PUC-ALERT] \" --log-level 4\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -j CONNMARK --set-xmark 0xff000000/0xff000000\n"
+	          "-A PREROUTING -m conntrack --ctstate NEW -j CONN_LABEL\n"
+	          "-A OUTPUT -m conntrack --ctstate NEW -j CONN_LABEL\n");
+}
+
 int ipt_dscp(const char *v, char *opt, const size_t buf_sz)
 {
 	unsigned int n;
@@ -948,6 +1014,7 @@ static void mangle_table(void)
 #endif /* TCONFIG_BCMARM */
 
 	ipt_write("-A PREROUTING -i br+ -p udp --dport 53 -m length --length 220:65535 -m limit --limit 10/min -j LOG --log-prefix \"[DNS-EXFIL-ALERT] \" --log-level 4\n");
+	write_conn_labels_mangle();
 	ipt_routerpolicy();
 
 	ip46t_write(ipv6_enabled, "COMMIT\n");
