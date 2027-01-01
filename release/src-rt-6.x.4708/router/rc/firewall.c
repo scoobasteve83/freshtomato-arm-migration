@@ -1044,15 +1044,18 @@ static void nat_table(void)
 	{
 		int b_idx;
 		struct in_addr tmp_ip;
+		int dns_active = (pidof("dnsmasq") > 0 && nvram_invmatch("wan_proto", "disabled"));
 		ipt_write("*nat\n"
 		          ":PREROUTING ACCEPT [0:0]\n"
 		          ":POSTROUTING ACCEPT [0:0]\n"
 		          ":OUTPUT ACCEPT [0:0]\n");
-		for (b_idx = 0; b_idx < BRIDGE_COUNT; b_idx++) {
-			if (is_safe_ifname(lanface[b_idx]) && inet_pton(AF_INET, lanaddr[b_idx], &tmp_ip) == 1 && strcmp(lanaddr[b_idx], "0.0.0.0") != 0) {
-				ipt_write("-A PREROUTING -i %s ! -d %s -p udp --dport 53 -j REDIRECT --to-ports 53\n"
-				          "-A PREROUTING -i %s ! -d %s -p tcp --dport 53 -j REDIRECT --to-ports 53\n",
-				          lanface[b_idx], lanaddr[b_idx], lanface[b_idx], lanaddr[b_idx]);
+		if (dns_active) {
+			for (b_idx = 0; b_idx < BRIDGE_COUNT; b_idx++) {
+				if (is_safe_ifname(lanface[b_idx]) && inet_pton(AF_INET, lanaddr[b_idx], &tmp_ip) == 1 && strcmp(lanaddr[b_idx], "0.0.0.0") != 0) {
+					ipt_write("-A PREROUTING -i %s ! -d %s -p udp --dport 53 -j REDIRECT --to-ports 53\n"
+					          "-A PREROUTING -i %s ! -d %s -p tcp --dport 53 -j REDIRECT --to-ports 53\n",
+					          lanface[b_idx], lanaddr[b_idx], lanface[b_idx], lanaddr[b_idx]);
+				}
 			}
 		}
 	}
