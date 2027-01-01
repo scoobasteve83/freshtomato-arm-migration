@@ -307,7 +307,7 @@ static int get_bridge_type(int br)
 	int val;
 	get_bridge_nvram_key(br, "type", key, sizeof(key));
 	val = nvram_get_int(key);
-	return (val >= 0 && val <= 5) ? val : 0;
+	return (val >= 0 && val <= 6) ? val : 0;
 }
 
 
@@ -1726,7 +1726,7 @@ static void filter_forward(void)
 			if (strncmp(dst_name, "br", 2) != 0 || !is_safe_ifname(dst_name))
 				continue;
 			dst_t = get_bridge_type(dst_b);
-			if (src_t == 0 && (dst_t == 0 || dst_t == 4 || dst_t == 5))
+			if (src_t == 0 && (dst_t == 0 || dst_t == 4 || dst_t == 5 || dst_t == 6))
 				continue;
 			ipt_write("-A vlan_matrix -i %s -o %s -j DROP\n", src_name, dst_name);
 		}
@@ -1735,9 +1735,26 @@ static void filter_forward(void)
 
 	for (br = 0; br < BRIDGE_COUNT; br++) {
 		const char *src_name;
+		int src_t;
 		get_bridge_nvram_key(br, "ifname", lanN_ifname, sizeof(lanN_ifname));
 		src_name = nvram_safe_get(lanN_ifname);
 		if (strncmp(src_name, "br", 2) == 0 && is_safe_ifname(src_name)) {
+			src_t = get_bridge_type((int)br);
+			if (src_t == 6) {
+				/* Dedicated WireGuard Bridge (type 6): allow tunnel egress via wg+ only, block direct WAN leak */
+				if (strcmp(lanaddr[(int)br], "") != 0 && strcmp(lanmask[(int)br], "") != 0)
+					ipt_write("-A FORWARD -i %s -o wg+ -s %s/%s -j %s\n", src_name, lanaddr[(int)br], lanmask[(int)br], chain_out_accept);
+				else
+					ipt_write("-A FORWARD -i %s -o wg+ -j %s\n", src_name, chain_out_accept);
+				ipt_write("-A FORWARD -i %s -j DROP\n", src_name);
+#ifdef TCONFIG_IPV6
+				if (ipv6_enabled) {
+					ip6t_write("-A FORWARD -i %s -o wg+ -j %s\n", src_name, chain_out_accept);
+					ip6t_write("-A FORWARD -i %s -j DROP\n", src_name);
+				}
+#endif
+				continue;
+			}
 			if (strcmp(lanaddr[(int)br], "") != 0 && strcmp(lanmask[(int)br], "") != 0)
 				ipt_write("-A FORWARD -i %s -s %s/%s -j %s\n", src_name, lanaddr[(int)br], lanmask[(int)br], chain_out_accept);
 			else
