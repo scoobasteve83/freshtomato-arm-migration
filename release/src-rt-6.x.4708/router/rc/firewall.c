@@ -288,6 +288,79 @@ static void foreach_wan_nat(int wanXup, wanface_list_t wanXfaces, char *p)
 	}
 }
 
+
+static int is_safe_ifname(const char *s)
+{
+	const char *p;
+	if (!s || !*s || strlen(s) >= IFNAMSIZ)
+		return 0;
+	for (p = s; *p; p++) {
+		if (!isalnum((unsigned char)*p) && *p != '_' && *p != '.' && *p != '-')
+			return 0;
+	}
+	return 1;
+}
+
+static int get_bridge_type(int br)
+{
+	char key[24];
+	int val;
+	get_bridge_nvram_key(br, "type", key, sizeof(key));
+	val = nvram_get_int(key);
+	return (val >= 0 && val <= 5) ? val : 0;
+}
+
+static int ip_in_cidr(const char *ip_str, const char *net_str, const char *mask_str)
+{
+	struct in_addr ip, net, mask;
+	if (!ip_str || !*ip_str || inet_pton(AF_INET, ip_str, &ip) != 1)
+		return 0;
+	inet_pton(AF_INET, net_str, &net);
+	inet_pton(AF_INET, mask_str, &mask);
+	return ((ip.s_addr & mask.s_addr) == (net.s_addr & mask.s_addr));
+}
+
+static void write_bogon_ssrf_rules(void)
+{
+	unsigned int j;
+	int i, k;
+	char prefix[16];
+	const char *strict_bogons[] = {
+		"0.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "192.0.0.0/24",
+		"192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24",
+		"224.0.0.0/4", "240.0.0.0/4", NULL
+	};
+
+	ipt_write(":bogon_in - [0:0]\n:ssrf_out - [0:0]\n");
+	for (k = 0; strict_bogons[k] != NULL; k++) {
+		ipt_write("-A bogon_in -s %s -j DROP\n", strict_bogons[k]);
+		ipt_write("-A ssrf_out -d %s -j DROP\n", strict_bogons[k]);
+	}
+
+	for (j = 1; j <= mwan_count; j++) {
+		int proto;
+		get_wan_prefix(j, prefix, sizeof(prefix));
+		proto = get_wanx_proto(prefix);
+		for (i = 0; i < wanfaces[j - 1].count; ++i) {
+			const char *wname = wanfaces[j - 1].iface[i].name;
+			const char *wip = wanfaces[j - 1].iface[i].ip;
+			if (!is_safe_ifname(wname))
+				continue;
+			ipt_write("-A INPUT -i %s -j bogon_in\n-A FORWARD -i %s -j bogon_in\n-A FORWARD -o %s -j ssrf_out\n", wname, wname, wname);
+			if (proto == WP_PPPOE || proto == WP_PPTP || proto == WP_L2TP || proto == WP_PPP3G)
+				ipt_write("-A INPUT -i %s -s 10.64.64.0/24 -j RETURN\n-A INPUT -i %s -s 10.112.112.0/24 -j RETURN\n", wname, wname);
+			if (!ip_in_cidr(wip, "10.0.0.0", "255.0.0.0"))
+				ipt_write("-A INPUT -i %s -s 10.0.0.0/8 -j DROP\n-A FORWARD -i %s -s 10.0.0.0/8 -j DROP\n", wname, wname);
+			if (!ip_in_cidr(wip, "172.16.0.0", "255.240.0.0"))
+				ipt_write("-A INPUT -i %s -s 172.16.0.0/12 -j DROP\n-A FORWARD -i %s -s 172.16.0.0/12 -j DROP\n", wname, wname);
+			if (!ip_in_cidr(wip, "192.168.0.0", "255.255.0.0"))
+				ipt_write("-A INPUT -i %s -s 192.168.0.0/16 -j DROP\n-A FORWARD -i %s -s 192.168.0.0/16 -j DROP\n", wname, wname);
+			if (!ip_in_cidr(wip, "100.64.0.0", "255.192.0.0"))
+				ipt_write("-A INPUT -i %s -s 100.64.0.0/10 -j DROP\n-A FORWARD -i %s -s 100.64.0.0/10 -j DROP\n", wname, wname);
+		}
+	}
+}
+
 int ipt_dscp(const char *v, char *opt, const size_t buf_sz)
 {
 	unsigned int n;
@@ -1157,12 +1230,50 @@ static void filter_input(void)
 		}
 	}
 
-	ipt_write("-A INPUT -i %s -j ACCEPT\n", lanface[0]);
+	write_bogon_ssrf_rules();
 
-	for (i = 1 ; i < BRIDGE_COUNT; i++) {
-		if (strcmp(lanface[i], "") != 0)
-			ipt_write("-A INPUT -i %s -j ACCEPT\n", lanface[i]);
+	ipt_write(":lan_iot_services - [0:0]\n"
+	          "-A lan_iot_services -p udp --sport 68 --dport 67 -j ACCEPT\n"
+	          "-A lan_iot_services -p udp --dport 53 -j ACCEPT\n"
+	          "-A lan_iot_services -p tcp --dport 53 -j ACCEPT\n"
+	          "-A lan_iot_services -p tcp --dport 853 -j ACCEPT\n"
+	          "-A lan_iot_services -p udp --dport 853 -j ACCEPT\n"
+	          "-A lan_iot_services -p udp --dport 123 -j ACCEPT\n"
+	          "-A lan_iot_services -p icmp -m limit --limit 10/second -j ACCEPT\n");
+	if (nvram_get_int("dnscrypt_proxy") && *nvram_safe_get("dnscrypt_port"))
+		ipt_write("-A lan_iot_services -p udp --dport %s -j ACCEPT\n-A lan_iot_services -p tcp --dport %s -j ACCEPT\n", nvram_safe_get("dnscrypt_port"), nvram_safe_get("dnscrypt_port"));
+	if (nvram_get_int("adblock_enable") && *nvram_safe_get("adblock_ip"))
+		ipt_write("-A lan_iot_services -d %s -p tcp -m multiport --dports 80,443 -j ACCEPT\n", nvram_safe_get("adblock_ip"));
+	ipt_write("-A lan_iot_services -j DROP\n");
+
+	ipt_write(":lan_services - [0:0]\n-A lan_services -p tcp --dport %d -j ACCEPT\n", web_lanport);
+	if (nvram_get_int("https_enable"))
+		ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", nvram_get_int("https_lanport") ? : 443);
+	if (nvram_get_int("sshd_eas") || pidof("dropbear") > 0)
+		ipt_write("-A lan_services -p tcp --dport %s -j ACCEPT\n", nvram_safe_get("sshd_port"));
+	if (nvram_get_int("telnetd_eas") || pidof("telnetd") > 0)
+		ipt_write("-A lan_services -p tcp --dport %s -j ACCEPT\n", nvram_safe_get("telnetd_port"));
+	for (i = 0; i < 3; i++) {
+		char wg_en[24], wg_pt[24];
+		snprintf(wg_en, sizeof(wg_en), "wg%d_enable", i);
+		snprintf(wg_pt, sizeof(wg_pt), "wg%d_port", i);
+		if (nvram_get_int(wg_en) && *nvram_safe_get(wg_pt))
+			ipt_write("-A lan_services -p udp --dport %s -j ACCEPT\n", nvram_safe_get(wg_pt));
 	}
+	if (nvram_get_int("ipsec_enable"))
+		ipt_write("-A lan_services -p esp -j ACCEPT\n-A lan_services -p ah -j ACCEPT\n-A lan_services -p udp -m multiport --dports 500,4500 -j ACCEPT\n");
+	ipt_write("-A lan_services -p tcp --dport 5201 -j ACCEPT\n-A lan_services -p udp --dport 5201 -j ACCEPT\n-A lan_services -j lan_iot_services\n");
+
+	for (i = 0; i < BRIDGE_COUNT; i++) {
+		if (is_safe_ifname(lanface[i])) {
+			const char *chain_target = (get_bridge_type(i) == 0) ? "lan_services" : "lan_iot_services";
+			ipt_write("-A INPUT -i %s -s 0.0.0.0/32 -d 255.255.255.255/32 -p udp --sport 68 --dport 67 -j ACCEPT\n", lanface[i]);
+			if (strcmp(lanaddr[i], "") != 0 && strcmp(lanmask[i], "") != 0)
+				ipt_write("-A INPUT -i %s -s %s/%s -j %s\n", lanface[i], lanaddr[i], lanmask[i], chain_target);
+			ipt_write("-A INPUT -i %s -j DROP\n", lanface[i]);
+		}
+	}
+	ipt_write("-A INPUT -i wg+ -j lan_services\n");
 
 #ifdef TCONFIG_IPV6
 	n = get_ipv6_service();
@@ -1466,9 +1577,19 @@ static void filter_forward(void)
 #endif
 
 	for (br = 0; br < BRIDGE_COUNT; br++) {
+		const char *src_name;
 		get_bridge_nvram_key(br, "ifname", lanN_ifname, sizeof(lanN_ifname));
-		if (strncmp(nvram_safe_get(lanN_ifname), "br", 2) == 0)
-			ip46t_write(ipv6_enabled, "-A FORWARD -i %s -j %s\n", nvram_safe_get(lanN_ifname), chain_out_accept);
+		src_name = nvram_safe_get(lanN_ifname);
+		if (strncmp(src_name, "br", 2) == 0 && is_safe_ifname(src_name)) {
+			if (strcmp(lanaddr[(int)br], "") != 0 && strcmp(lanmask[(int)br], "") != 0)
+				ipt_write("-A FORWARD -i %s -s %s/%s -j %s\n", src_name, lanaddr[(int)br], lanmask[(int)br], chain_out_accept);
+			else
+				ipt_write("-A FORWARD -i %s -j %s\n", src_name, chain_out_accept);
+#ifdef TCONFIG_IPV6
+			if (ipv6_enabled)
+				ip6t_write("-A FORWARD -i %s -j %s\n", src_name, chain_out_accept);
+#endif
+		}
 	}
 
 #ifdef TCONFIG_IPV6
