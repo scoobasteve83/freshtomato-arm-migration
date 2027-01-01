@@ -8,6 +8,7 @@ GIT_HASH ?= $(shell hash=$$(git -C "$(CURDIR)" rev-parse --verify HEAD 2>/dev/nu
 all:
 
 install:
+	install -D -m 0755 newdev_watch.sh $(INSTALLDIR)/usr/sbin/newdev_watch.sh
 	install -d $(INSTALLDIR)/sbin
 	install -d $(INSTALLDIR)/usr/sbin
 	install -d $(INSTALLDIR)/usr/bin

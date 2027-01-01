@@ -2295,6 +2295,10 @@ int start_firewall(void)
 #endif
 
 	apply_l2_ebtables_hardening();
+	{
+		char *w_argv[] = { "/usr/sbin/newdev_watch.sh", NULL };
+		_eval(w_argv, NULL, 0, NULL);
+	}
 	save_webmon();
 
 #ifdef TCONFIG_UPNP
