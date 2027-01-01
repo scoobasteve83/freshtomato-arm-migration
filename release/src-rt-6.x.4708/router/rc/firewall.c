@@ -307,7 +307,7 @@ static int get_bridge_type(int br)
 	int val;
 	get_bridge_nvram_key(br, "type", key, sizeof(key));
 	val = nvram_get_int(key);
-	return (val >= 0 && val <= 6) ? val : 0;
+	return (val >= 0 && val <= 7) ? val : 0;
 }
 
 
@@ -348,8 +348,10 @@ static void apply_l2_ebtables_hardening(void)
 		if (inet_pton(AF_INET, lanaddr[i], &tmp_ip) == 1 && strcmp(lanaddr[i], "0.0.0.0") != 0)
 			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", "!", lanface[i], "-p", "ARP", "--arp-ip-src", lanaddr[i], "-j", "DROP");
 
-		if (btype == 1 || btype == 2) {
+		if (btype == 2 || btype == 4 || btype == 6) {
 			eval("ebtables", "-t", "filter", "-A", "FORWARD", "-i", lanface[i], "-o", lanface[i], "-j", "DROP");
+		}
+		if (btype == 1 || btype == 2 || btype == 7) {
 			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:00:00:fb", "-j", "DROP");
 			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:00:00:fc", "-j", "DROP");
 			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:7f:ff:fa", "-j", "DROP");
@@ -1732,7 +1734,7 @@ static void filter_forward(void)
 			if (strncmp(dst_name, "br", 2) != 0 || !is_safe_ifname(dst_name))
 				continue;
 			dst_t = get_bridge_type(dst_b);
-			if (src_t == 0 && (dst_t == 0 || dst_t == 4 || dst_t == 5 || dst_t == 6))
+			if (src_t == 0 && (dst_t == 0 || dst_t == 4 || dst_t == 5 || dst_t == 6 || dst_t == 7))
 				continue;
 			ipt_write("-A vlan_matrix -i %s -o %s -j DROP\n", src_name, dst_name);
 		}
@@ -1746,6 +1748,18 @@ static void filter_forward(void)
 		src_name = nvram_safe_get(lanN_ifname);
 		if (strncmp(src_name, "br", 2) == 0 && is_safe_ifname(src_name)) {
 			src_t = get_bridge_type((int)br);
+			if (src_t == 7) {
+				/* Camera / NVR Bridge (type 7): allow local camera<->NVR traffic, block unsolicited WAN phone-home */
+				ipt_write("-A FORWARD -i %s -o %s -j ACCEPT\n", src_name, src_name);
+				ipt_write("-A FORWARD -i %s -j DROP\n", src_name);
+#ifdef TCONFIG_IPV6
+				if (ipv6_enabled) {
+					ip6t_write("-A FORWARD -i %s -o %s -j ACCEPT\n", src_name, src_name);
+					ip6t_write("-A FORWARD -i %s -j DROP\n", src_name);
+				}
+#endif
+				continue;
+			}
 			if (src_t == 6) {
 				/* Dedicated WireGuard Bridge (type 6): allow tunnel egress via wg+ only, block direct WAN leak */
 				if (strcmp(lanaddr[(int)br], "") != 0 && strcmp(lanmask[(int)br], "") != 0)
