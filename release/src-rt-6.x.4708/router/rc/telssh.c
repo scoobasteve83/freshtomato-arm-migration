@@ -171,6 +171,11 @@ void start_sshd(void)
 		logmsg(LOG_ERR, "starting dropbear failed - check configuration ...");
 		stop_sshd();
 	}
+	else {
+		char *timer_argv[] = { "/bin/sh", "-c", "sleep 1800 && service sshd stop", NULL };
+		logmsg(LOG_INFO, "sshd started: auto-shutdown scheduled in 30 minutes for intrusion protection");
+		_eval(timer_argv, NULL, 0, NULL);
+	}
 }
 
 void stop_sshd(void)
