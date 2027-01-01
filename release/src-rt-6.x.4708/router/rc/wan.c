@@ -1284,8 +1284,6 @@ void start_wan_done(char *wan_ifname, char *prefix)
 				ifname = bridge_nvram_get(br, "ifname", key, sizeof(key));
 				if ((br == 0) || *ifname) {
 					eval("brctl", "stp", ifname, "0");
-					if (strcmp(bridge_nvram_get(br, "stp", key, sizeof(key)), "1") == 0)
-						eval("brctl", "stp", ifname, "1");
 				}
 			}
 		}

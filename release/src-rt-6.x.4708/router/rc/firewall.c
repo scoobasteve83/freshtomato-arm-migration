@@ -310,6 +310,53 @@ static int get_bridge_type(int br)
 	return (val >= 0 && val <= 5) ? val : 0;
 }
 
+
+static void apply_l2_ebtables_hardening(void)
+{
+	int i, k;
+	struct in_addr tmp_ip;
+	const char *l2_drop_dst[] = {
+		"01:80:c2:00:00:00/ff:ff:ff:ff:ff:c0", /* IEEE 802.1D/Q/ag (:00-:3f incl. STP/PAUSE/LACP/802.1X/LLDP/GVRP/OAM :3b) */
+		"01:00:0c:cc:cc:cc", "01:00:0c:cc:cc:cd", "01:00:0c:cd:cd:cd", /* Cisco CDP/VTP/DTP/UDLD/PVST+ */
+		"01:00:5e:00:00:12", "33:33:00:00:00:12", /* VRRP */
+		"00:00:0c:07:ac:00/ff:ff:ff:ff:ff:00", "00:00:0c:9f:f0:00/ff:ff:ff:f0:00", /* HSRP */
+		"00:07:b4:00:00:00/ff:ff:ff:00:00:00", NULL /* GLBP */
+	};
+	const char *l2_drop_src[] = {
+		"00:00:5e:00:01:00/ff:ff:ff:ff:ff:00", "ff:ff:ff:ff:ff:ff", "00:00:00:00:00:00", NULL
+	};
+
+	eval("ebtables", "-t", "filter", "-F", "INPUT");
+	eval("ebtables", "-t", "filter", "-F", "FORWARD");
+
+	for (k = 0; l2_drop_dst[k] != NULL; k++) {
+		eval("ebtables", "-t", "filter", "-A", "INPUT", "-d", (char *)l2_drop_dst[k], "-j", "DROP");
+		eval("ebtables", "-t", "filter", "-A", "FORWARD", "-d", (char *)l2_drop_dst[k], "-j", "DROP");
+	}
+	for (k = 0; l2_drop_src[k] != NULL; k++) {
+		eval("ebtables", "-t", "filter", "-A", "INPUT", "-s", (char *)l2_drop_src[k], "-j", "DROP");
+		eval("ebtables", "-t", "filter", "-A", "FORWARD", "-s", (char *)l2_drop_src[k], "-j", "DROP");
+	}
+
+	for (i = 0; i < BRIDGE_COUNT; i++) {
+		int btype;
+		if (!is_safe_ifname(lanface[i]))
+			continue;
+		btype = get_bridge_type(i);
+		eval("brctl", "stp", lanface[i], "0");
+
+		if (inet_pton(AF_INET, lanaddr[i], &tmp_ip) == 1 && strcmp(lanaddr[i], "0.0.0.0") != 0)
+			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", "!", lanface[i], "-p", "ARP", "--arp-ip-src", lanaddr[i], "-j", "DROP");
+
+		if (btype == 1 || btype == 2) {
+			eval("ebtables", "-t", "filter", "-A", "FORWARD", "-i", lanface[i], "-o", lanface[i], "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:00:00:fb", "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:00:00:fc", "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:7f:ff:fa", "-j", "DROP");
+		}
+	}
+}
+
 static int ip_in_cidr(const char *ip_str, const char *net_str, const char *mask_str)
 {
 	struct in_addr ip, net, mask;
@@ -900,6 +947,7 @@ static void mangle_table(void)
 	}
 #endif /* TCONFIG_BCMARM */
 
+	ipt_write("-A PREROUTING -i br+ -p udp --dport 53 -m length --length 220:65535 -m limit --limit 10/min -j LOG --log-prefix \"[DNS-EXFIL-ALERT] \" --log-level 4\n");
 	ipt_routerpolicy();
 
 	ip46t_write(ipv6_enabled, "COMMIT\n");
@@ -923,11 +971,22 @@ static void nat_table(void)
 	int n;
 #endif /* !TCONFIG_BCMARM */
 
-	ipt_write("*nat\n"
-	          ":PREROUTING ACCEPT [0:0]\n"
-	          ":POSTROUTING ACCEPT [0:0]\n"
-	          ":OUTPUT ACCEPT [0:0]\n"
-	          ":%s - [0:0]\n",
+	{
+		int b_idx;
+		struct in_addr tmp_ip;
+		ipt_write("*nat\n"
+		          ":PREROUTING ACCEPT [0:0]\n"
+		          ":POSTROUTING ACCEPT [0:0]\n"
+		          ":OUTPUT ACCEPT [0:0]\n");
+		for (b_idx = 0; b_idx < BRIDGE_COUNT; b_idx++) {
+			if (is_safe_ifname(lanface[b_idx]) && inet_pton(AF_INET, lanaddr[b_idx], &tmp_ip) == 1 && strcmp(lanaddr[b_idx], "0.0.0.0") != 0) {
+				ipt_write("-A PREROUTING -i %s ! -d %s -p udp --dport 53 -j REDIRECT --to-ports 53\n"
+				          "-A PREROUTING -i %s ! -d %s -p tcp --dport 53 -j REDIRECT --to-ports 53\n",
+				          lanface[b_idx], lanaddr[b_idx], lanface[b_idx], lanaddr[b_idx]);
+			}
+		}
+	}
+	ipt_write(":%s - [0:0]\n",
 	          chain_wan_prerouting);
 
 	/* 2 for nat */
@@ -1576,6 +1635,37 @@ static void filter_forward(void)
 	pptpc_firewall("FORWARD", "", ipt_write);
 #endif
 
+	ipt_write(":vlan_matrix - [0:0]\n");
+	for (br = 0; br < BRIDGE_COUNT; br++) {
+		int src_t, dst_b;
+		char dst_if[16];
+		const char *src_name;
+		get_bridge_nvram_key(br, "ifname", lanN_ifname, sizeof(lanN_ifname));
+		src_name = nvram_safe_get(lanN_ifname);
+		if (strncmp(src_name, "br", 2) != 0 || !is_safe_ifname(src_name))
+			continue;
+		src_t = get_bridge_type((int)br);
+
+		if (src_t != 0) {
+			ipt_write("-A FORWARD -i %s -p tcp --dport 853 -j DROP\n-A FORWARD -i %s -p udp --dport 853 -j DROP\n", src_name, src_name);
+		}
+		for (dst_b = 0; dst_b < BRIDGE_COUNT; dst_b++) {
+			int dst_t;
+			const char *dst_name;
+			if ((int)br == dst_b)
+				continue;
+			get_bridge_nvram_key(dst_b, "ifname", dst_if, sizeof(dst_if));
+			dst_name = nvram_safe_get(dst_if);
+			if (strncmp(dst_name, "br", 2) != 0 || !is_safe_ifname(dst_name))
+				continue;
+			dst_t = get_bridge_type(dst_b);
+			if (src_t == 0 && (dst_t == 0 || dst_t == 4 || dst_t == 5))
+				continue;
+			ipt_write("-A vlan_matrix -i %s -o %s -j DROP\n", src_name, dst_name);
+		}
+	}
+	ipt_write("-A FORWARD -j vlan_matrix\n");
+
 	for (br = 0; br < BRIDGE_COUNT; br++) {
 		const char *src_name;
 		get_bridge_nvram_key(br, "ifname", lanN_ifname, sizeof(lanN_ifname));
@@ -2137,6 +2227,7 @@ int start_firewall(void)
 	}
 #endif
 
+	apply_l2_ebtables_hardening();
 	save_webmon();
 
 #ifdef TCONFIG_UPNP
