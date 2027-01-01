@@ -1461,7 +1461,7 @@ void asp_dnscrypt_presets(int argc, char **argv)
 void asp_puc_alert(int argc, char **argv)
 {
 	FILE *f;
-	char line;
+	char line[256];
 	int found = 0;
 	if ((f = fopen("/var/log/messages", "r")) != NULL) {
 		while (fgets(line, sizeof(line), f)) {

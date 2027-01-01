@@ -3556,18 +3556,29 @@ function eventHandler() {
 		addEvent(elements[i], 'click', function(e) { cancelDefaultAction(e); window.open(this,'_blank'); } );
 }
 
-/* Diet Tomato Security Alert Banner (PUC + DNS Exfil + New Device Counter) */
+/* Diet Tomato Security Alert Banner (PUC + NNorWG + DNS Exfil + New Device Counter + Clear Button) */
 (function() {
-	function renderSecurityBanner(msgs) {
+	function renderSecurityBanner(msgs, latestSig) {
 		var existing = document.getElementById('puc-alert-banner');
-		if (!msgs.length) return;
+		if (!msgs.length) {
+			if (existing) existing.remove();
+			return;
+		}
 		if (!existing) {
 			existing = document.createElement('div');
 			existing.id = 'puc-alert-banner';
-			existing.style.cssText = 'background:#b71c1c;color:#fff;font-weight:bold;text-align:center;padding:8px 12px;font-size:13px;letter-spacing:0.4px;border-bottom:2px solid #ffeb3b;line-height:1.5;';
+			existing.style.cssText = 'background:#b71c1c;color:#fff;font-weight:bold;text-align:center;padding:8px 12px;font-size:13px;letter-spacing:0.4px;border-bottom:2px solid #ffeb3b;line-height:1.6;';
 			if (document.body) document.body.insertBefore(existing, document.body.firstChild);
 		}
-		existing.innerHTML = msgs.join('<br>');
+		var clearBtn = ' <button type="button" id="puc-clear-btn" style="margin-left:12px;padding:2px 8px;background:#ffeb3b;color:#111;border:none;border-radius:3px;font-weight:bold;cursor:pointer;">Clear Alerts</button>';
+		existing.innerHTML = msgs.join('<br>') + clearBtn;
+		var btn = document.getElementById('puc-clear-btn');
+		if (btn) {
+			btn.onclick = function() {
+				try { localStorage.setItem('diet_cleared_alert_sig', latestSig); } catch (e) {}
+				existing.remove();
+			};
+		}
 	}
 	if (typeof window !== 'undefined') {
 		var prevOnload = window.onload;
@@ -3579,17 +3590,32 @@ function eventHandler() {
 				x.onreadystatechange = function() {
 					if (x.readyState === 4 && x.status === 200) {
 						var txt = x.responseText || '';
+						var lines = txt.split('\n');
+						var alertLines = [];
+						for (var i = 0; i < lines.length; i++) {
+							if (/\[(PUC-ALERT|NNorWG-ALERT|DNS-EXFIL-ALERT|NEW-DEVICE-ALERT)\]/.test(lines[i])) {
+								alertLines.push(lines[i]);
+							}
+						}
+						if (!alertLines.length) return;
+						var latestSig = alertLines[alertLines.length - 1];
+						var clearedSig = '';
+						try { clearedSig = localStorage.getItem('diet_cleared_alert_sig') || ''; } catch (e) {}
+						if (clearedSig === latestSig) return;
+
 						var alerts = [];
 						if (txt.indexOf('[PUC-ALERT]') !== -1)
-							alerts.push('&#9888; PUC ALERT: CHECK LOGS! (Potentially Unwanted Connection detected &mdash; <a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View System Logs</a>)');
+							alerts.push('&#9888; PotentiallyUnwantedConnection spotted &mdash; PUC ALERT: CHECK LOGS! (<a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View System Logs</a>)');
+						if (txt.indexOf('[NNorWG-ALERT]') !== -1)
+							alerts.push('&#9888; NotNormalorWireGuard Connection Spotted &mdash; NNorWG ALERT: CHECK LOGS! (<a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View System Logs</a>)');
 						if (txt.indexOf('[DNS-EXFIL-ALERT]') !== -1)
-							alerts.push('&#9888; DNS EXFILTRATION ALERT: Oversized DNS payload detected &mdash; <a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View System Logs</a>');
+							alerts.push('&#9888; DNS EXFILTRATION ALERT: Oversized DNS payload detected &mdash; (<a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View System Logs</a>)');
 						var ndMatches = txt.match(/\[NEW-DEVICE-ALERT\] #(\d+)/g);
 						if (ndMatches && ndMatches.length > 0) {
 							var cnt = ndMatches[ndMatches.length - 1].replace(/[^0-9]/g, '');
 							alerts.push('&#128276; NEW DEVICE ALERT (Total Detected: ' + cnt + ') &mdash; Backed up to USB/JFFS (<a href="status-log.asp" style="color:#ffeb3b;text-decoration:underline;">View OUI &amp; Log Details</a>)');
 						}
-						renderSecurityBanner(alerts);
+						renderSecurityBanner(alerts, latestSig);
 					}
 				};
 				x.send(null);

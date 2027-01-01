@@ -99,7 +99,7 @@ while true; do
 		[ "${total_lines:-0}" -lt "$last_line" ] && last_line=0
 		if [ "${total_lines:-0}" -gt "$last_line" ]; then
 			start_line=$(( last_line + 1 ))
-			sed -n "${start_line},${total_lines}p" /var/log/messages 2>/dev/null | grep -E "\[PUC-ALERT\]|\[DNS-EXFIL-ALERT\]" >> "$ALERT_LOG"
+			sed -n "${start_line},${total_lines}p" /var/log/messages 2>/dev/null | grep -E "\[PUC-ALERT\]|\[NNorWG-ALERT\]|\[DNS-EXFIL-ALERT\]" >> "$ALERT_LOG"
 			echo "$total_lines" > "$CURSOR_F"
 		fi
 	fi
