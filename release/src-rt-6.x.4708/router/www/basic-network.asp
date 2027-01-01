@@ -51,7 +51,7 @@ lg.setup = function() {
 
 	this.init('lan-grid', '', MAX_BRIDGE_ID + 1, [
 		{ type: 'select', options: bridge_options, prefix: '<div class="centered">', suffix: '<\/div>' },
-		{ type: 'select', options: [['0','Computing'],['1','IoT'],['2','Guest'],['3','TV / Media'],['4','Server'],['5','Internal Server'],['6','WireGuard'],['7','Camera / NVR']] },
+		{ type: 'select', options: [['0','Computing'],['1','IoT'],['2','Guest'],['3','TV / Media'],['4','Server'],['5','Internal Server'],['6','WireGuard'],['7','Camera / NVR'],['8','VoIP']] },
 		{ type: 'text', maxlen: 15, size: 17 },
 		{ type: 'text', maxlen: 15, size: 17 },
 		{ type: 'checkbox', prefix: '<div class="centered">', suffix: '<\/div>' },
@@ -87,7 +87,7 @@ lg.setup = function() {
 	lg.resetNewEditor();
 }
 
-var lanTypeNames = {'0':'Computing','1':'IoT','2':'Guest','3':'TV / Media','4':'Server','5':'Internal Server','6':'WireGuard','7':'Camera / NVR'};
+var lanTypeNames = {'0':'Computing','1':'IoT','2':'Guest','3':'TV / Media','4':'Server','5':'Internal Server','6':'WireGuard','7':'Camera / NVR','8':'VoIP'};
 lg.dataToView = function(data) {
 	var tLabel = lanTypeNames[data[1].toString()] || 'Computing';
 	if (data[2].toString() == '0.0.0.0') {

@@ -307,7 +307,7 @@ static int get_bridge_type(int br)
 	int val;
 	get_bridge_nvram_key(br, "type", key, sizeof(key));
 	val = nvram_get_int(key);
-	return (val >= 0 && val <= 7) ? val : 0;
+	return (val >= 0 && val <= 8) ? val : 0;
 }
 
 
@@ -348,7 +348,7 @@ static void apply_l2_ebtables_hardening(void)
 		if (inet_pton(AF_INET, lanaddr[i], &tmp_ip) == 1 && strcmp(lanaddr[i], "0.0.0.0") != 0)
 			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", "!", lanface[i], "-p", "ARP", "--arp-ip-src", lanaddr[i], "-j", "DROP");
 
-		if (btype == 2 || btype == 4 || btype == 6) {
+		if (btype == 2 || btype == 4 || btype == 6 || btype == 8) {
 			eval("ebtables", "-t", "filter", "-A", "FORWARD", "-i", lanface[i], "-o", lanface[i], "-j", "DROP");
 		}
 		if (btype == 1 || btype == 2 || btype == 7) {
