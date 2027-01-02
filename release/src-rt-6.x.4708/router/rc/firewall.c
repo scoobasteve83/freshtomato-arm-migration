@@ -433,14 +433,14 @@ static void write_conn_labels_mangle(void)
 		char k_en[24], k_pt[24];
 		snprintf(k_en, sizeof(k_en), "wg%d_enable", i);
 		snprintf(k_pt, sizeof(k_pt), "wg%d_port", i);
-		if (nvram_get_int(k_en) && *nvram_safe_get(k_pt)) {
-			ip46t_write(ipv6_enabled, "-A CONN_LABEL -p udp --dport %s -j CONNMARK --set-xmark 0x20000000/0xf0000000\n"
-			          "-A CONN_LABEL -p udp --sport %s -j CONNMARK --set-xmark 0x20000000/0xf0000000\n",
-			          nvram_safe_get(k_pt), nvram_safe_get(k_pt));
+		if (nvram_get_int(k_en) && nvram_get_int(k_pt) > 0 && nvram_get_int(k_pt) <= 65535) {
+			int wgp = nvram_get_int(k_pt);
+			ip46t_write(ipv6_enabled, "-A CONN_LABEL -p udp --dport %d -j CONNMARK --set-xmark 0x20000000/0xf0000000\n"
+			                          "-A CONN_LABEL -p udp --sport %d -j CONNMARK --set-xmark 0x20000000/0xf0000000\n",
+			                          wgp, wgp);
 		}
 	}
 
-	/* 0x03000000 = IPSEC (when enabled), 0x01000000 = WAN (incl. configured PPPoE/3G pppX interfaces) */
 	if (nvram_get_int("ipsec_enable")) {
 		ip46t_write(ipv6_enabled, "-A CONN_LABEL -p esp -j CONNMARK --set-xmark 0x30000000/0xf0000000\n"
 		          "-A CONN_LABEL -p ah -j CONNMARK --set-xmark 0x30000000/0xf0000000\n"
@@ -1376,37 +1376,54 @@ static void filter_input(void)
 
 	write_bogon_ssrf_rules();
 
-	ipt_write(":lan_iot_services - [0:0]\n"
-	          "-A lan_iot_services -p udp --sport 68 --dport 67 -j ACCEPT\n"
-	          "-A lan_iot_services -p udp --dport 53 -j ACCEPT\n"
-	          "-A lan_iot_services -p tcp --dport 53 -j ACCEPT\n"
-	          "-A lan_iot_services -p tcp --dport 853 -j ACCEPT\n"
-	          "-A lan_iot_services -p udp --dport 853 -j ACCEPT\n"
-	          "-A lan_iot_services -p udp --dport 123 -j ACCEPT\n"
-	          "-A lan_iot_services -p icmp -m limit --limit 10/second -j ACCEPT\n");
-	if (nvram_get_int("dnscrypt_proxy") && *nvram_safe_get("dnscrypt_port"))
-		ipt_write("-A lan_iot_services -p udp --dport %s -j ACCEPT\n-A lan_iot_services -p tcp --dport %s -j ACCEPT\n", nvram_safe_get("dnscrypt_port"), nvram_safe_get("dnscrypt_port"));
-	if (nvram_get_int("adblock_enable") && *nvram_safe_get("adblock_ip"))
-		ipt_write("-A lan_iot_services -d %s -p tcp -m multiport --dports 80,443 -j ACCEPT\n", nvram_safe_get("adblock_ip"));
-	ipt_write("-A lan_iot_services -j DROP\n");
+	{
+		struct in_addr ab_ip;
+		int dport_num;
+		ipt_write(":lan_iot_services - [0:0]\n"
+		          "-A lan_iot_services -p udp --dport 67:68 -j ACCEPT\n"
+		          "-A lan_iot_services -p udp --dport 53 -j ACCEPT\n"
+		          "-A lan_iot_services -p tcp --dport 53 -j ACCEPT\n"
+		          "-A lan_iot_services -p tcp --dport 853 -j ACCEPT\n"
+		          "-A lan_iot_services -p udp --dport 853 -j ACCEPT\n"
+		          "-A lan_iot_services -p udp --dport 123 -j ACCEPT\n"
+		          "-A lan_iot_services -p icmp -j ACCEPT\n"
+		          "-A lan_iot_services -p igmp -j ACCEPT\n");
+		dport_num = nvram_get_int("dnscrypt_port");
+		if (nvram_get_int("dnscrypt_proxy") && dport_num > 0 && dport_num <= 65535)
+			ipt_write("-A lan_iot_services -p udp --dport %d -j ACCEPT\n-A lan_iot_services -p tcp --dport %d -j ACCEPT\n", dport_num, dport_num);
+		if (nvram_get_int("adblock_enable") && inet_pton(AF_INET, nvram_safe_get("adblock_ip"), &ab_ip) == 1)
+			ipt_write("-A lan_iot_services -d %s -p tcp -m multiport --dports 80,443 -j ACCEPT\n", nvram_safe_get("adblock_ip"));
+		ipt_write("-A lan_iot_services -j DROP\n");
 
-	ipt_write(":lan_services - [0:0]\n-A lan_services -p tcp --dport %d -j ACCEPT\n", web_lanport);
-	if (nvram_get_int("https_enable"))
-		ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", nvram_get_int("https_lanport") ? : 443);
-	if (nvram_get_int("sshd_eas") || pidof("dropbear") > 0)
-		ipt_write("-A lan_services -p tcp --dport %s -j ACCEPT\n", nvram_safe_get("sshd_port"));
-	if (nvram_get_int("telnetd_eas") || pidof("telnetd") > 0)
-		ipt_write("-A lan_services -p tcp --dport %s -j ACCEPT\n", nvram_safe_get("telnetd_port"));
-	for (i = 0; i < 3; i++) {
-		char wg_en[24], wg_pt[24];
-		snprintf(wg_en, sizeof(wg_en), "wg%d_enable", i);
-		snprintf(wg_pt, sizeof(wg_pt), "wg%d_port", i);
-		if (nvram_get_int(wg_en) && *nvram_safe_get(wg_pt))
-			ipt_write("-A lan_services -p udp --dport %s -j ACCEPT\n", nvram_safe_get(wg_pt));
+		ipt_write(":lan_services - [0:0]\n");
+		if (web_lanport > 0 && web_lanport <= 65535)
+			ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", web_lanport);
+		if (nvram_get_int("https_enable")) {
+			dport_num = nvram_get_int("https_lanport") ? : 443;
+			if (dport_num > 0 && dport_num <= 65535)
+				ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", dport_num);
+		}
+		dport_num = nvram_get_int("sshd_port");
+		if (nvram_get_int("sshd_enable") && dport_num > 0 && dport_num <= 65535)
+			ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", dport_num);
+		dport_num = nvram_get_int("telnetd_port");
+		if (nvram_get_int("telnetd_enable") && dport_num > 0 && dport_num <= 65535)
+			ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", dport_num);
+		for (i = 0; i < 3; i++) {
+			char wg_en[24], wg_pt[24];
+			snprintf(wg_en, sizeof(wg_en), "wg%d_enable", i);
+			snprintf(wg_pt, sizeof(wg_pt), "wg%d_port", i);
+			dport_num = nvram_get_int(wg_pt);
+			if (nvram_get_int(wg_en) && dport_num > 0 && dport_num <= 65535)
+				ipt_write("-A lan_services -p udp --dport %d -j ACCEPT\n", dport_num);
+		}
+		ipt_write("-A lan_services -p esp -j ACCEPT\n"
+		          "-A lan_services -p ah -j ACCEPT\n"
+		          "-A lan_services -p udp -m multiport --dports 500,4500 -j ACCEPT\n"
+		          "-A lan_services -p tcp --dport 5201 -j ACCEPT\n"
+		          "-A lan_services -p udp --dport 5201 -j ACCEPT\n"
+		          "-A lan_services -j lan_iot_services\n");
 	}
-	if (nvram_get_int("ipsec_enable"))
-		ipt_write("-A lan_services -p esp -j ACCEPT\n-A lan_services -p ah -j ACCEPT\n-A lan_services -p udp -m multiport --dports 500,4500 -j ACCEPT\n");
-	ipt_write("-A lan_services -p tcp --dport 5201 -j ACCEPT\n-A lan_services -p udp --dport 5201 -j ACCEPT\n-A lan_services -j lan_iot_services\n");
 
 	for (i = 0; i < BRIDGE_COUNT; i++) {
 		if (is_safe_ifname(lanface[i])) {
