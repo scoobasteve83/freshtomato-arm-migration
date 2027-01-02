@@ -1609,9 +1609,9 @@ static void filter_forward(void)
 			ip46t_flagged_write(ipv6_enabled, src_f & dst_f, "-A FORWARD -i %s%s -o %s%s %s %s -j ACCEPT\n", "br", sbr, "br", dbr, src, dst);
 
 			if ((strcmp(src, "") == 0) && (strcmp(dst, "") == 0) &&
-			    (*sbr >= '0') && (*sbr < '0' + BRIDGE_COUNT) &&
-			    (*dbr >= '0') && (*dbr < '0' + BRIDGE_COUNT)) {
-				lanAccess[((*sbr - '0') + (*dbr - '0') * BRIDGE_COUNT)] = '1';
+			    (atoi(sbr) >= 0) && (atoi(sbr) < BRIDGE_COUNT) &&
+			    (atoi(dbr) >= 0) && (atoi(dbr) < BRIDGE_COUNT)) {
+				lanAccess[(atoi(sbr) + atoi(dbr) * BRIDGE_COUNT)] = '1';
 			}
 		}
 	}
