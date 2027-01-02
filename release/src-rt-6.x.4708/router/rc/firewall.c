@@ -1404,10 +1404,7 @@ static void filter_input(void)
 				ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", dport_num);
 		}
 		dport_num = nvram_get_int("sshd_port");
-		if (nvram_get_int("sshd_enable") && dport_num > 0 && dport_num <= 65535)
-			ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", dport_num);
-		dport_num = nvram_get_int("telnetd_port");
-		if (nvram_get_int("telnetd_enable") && dport_num > 0 && dport_num <= 65535)
+		if ((nvram_get_int("sshd_eas") || pidof("dropbear") > 0) && dport_num > 0 && dport_num <= 65535)
 			ipt_write("-A lan_services -p tcp --dport %d -j ACCEPT\n", dport_num);
 		for (i = 0; i < 3; i++) {
 			char wg_en[24], wg_pt[24];
