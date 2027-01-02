@@ -203,8 +203,12 @@ void start_telnetd(void)
 		logmsg(LOG_ERR, "starting telnetd failed - check configuration ...");
 		stop_telnetd();
 	}
-	else
-		logmsg(LOG_INFO, "telnetd is started");
+	else {
+		int td_pid;
+		char *td_timer[] = { "/bin/sh", "-c", "sleep 1800 && service telnetd stop", NULL };
+		logmsg(LOG_WARNING, "telnetd started: auto-shutdown scheduled in 30 minutes for intrusion protection");
+		_eval(td_timer, NULL, 0, &td_pid);
+	}
 }
 
 void stop_telnetd(void)
