@@ -3586,7 +3586,8 @@ function eventHandler() {
 			if (typeof prevOnload === 'function') prevOnload();
 			try {
 				var x = new XMLHttpRequest();
-				x.open('GET', 'status-log.asp', true);
+				var logUrl = (typeof nvram !== 'undefined' && nvram.http_id) ? ('status-log.asp?_http_id=' + nvram.http_id) : 'status-log.asp';
+				x.open('GET', logUrl, true);
 				x.onreadystatechange = function() {
 					if (x.readyState === 4 && x.status === 200) {
 						var txt = x.responseText || '';

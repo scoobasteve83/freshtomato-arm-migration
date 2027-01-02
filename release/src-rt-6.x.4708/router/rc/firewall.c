@@ -346,7 +346,7 @@ static void apply_l2_ebtables_hardening(void)
 		eval("brctl", "stp", lanface[i], "0");
 
 		if (inet_pton(AF_INET, lanaddr[i], &tmp_ip) == 1 && strcmp(lanaddr[i], "0.0.0.0") != 0)
-			eval("ebtables", "-t", "filter", "-A", "INPUT", "!", "-i", lanface[i], "-p", "ARP", "--arp-ip-src", lanaddr[i], "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "INPUT", "--logical-in", lanface[i], "-p", "ARP", "--arp-ip-src", lanaddr[i], "-j", "DROP");
 
 		if (btype == 2 || btype == 4 || btype == 6 || btype == 8) {
 			eval("ebtables", "-t", "filter", "-A", "FORWARD", "-i", lanface[i], "-o", lanface[i], "-j", "DROP");
@@ -1402,7 +1402,9 @@ static void filter_input(void)
 		if (is_safe_ifname(lanface[i])) {
 			const char *chain_target = (get_bridge_type(i) == 0) ? "lan_services" : "lan_iot_services";
 			ipt_write("-A INPUT -i %s -p udp --sport 68 --dport 67 -j ACCEPT\n", lanface[i]);
-			if (strcmp(lanaddr[i], "") != 0 && strcmp(lanmask[i], "") != 0)
+			if (strcmp(lanaddr[i], "0.0.0.0") == 0)
+				ipt_write("-A INPUT -i %s -j %s\n", lanface[i], chain_target);
+			else if (strcmp(lanaddr[i], "") != 0 && strcmp(lanmask[i], "") != 0)
 				ipt_write("-A INPUT -i %s -s %s/%s -j %s\n", lanface[i], lanaddr[i], lanmask[i], chain_target);
 			ipt_write("-A INPUT -i %s -j DROP\n", lanface[i]);
 		}
