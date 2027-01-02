@@ -326,16 +326,23 @@ static void apply_l2_ebtables_hardening(void)
 		"00:00:5e:00:01:00/ff:ff:ff:ff:ff:00", "ff:ff:ff:ff:ff:ff", "00:00:00:00:00:00", NULL
 	};
 
-	eval("ebtables", "-t", "filter", "-F", "INPUT");
-	eval("ebtables", "-t", "filter", "-F", "FORWARD");
+	/* Use dedicated sub-chains so FreshTomato's own ebtables rules (e.g. IPv6-disabled DROP in network.c) are never flushed */
+	eval("ebtables", "-t", "filter", "-N", "DIET_L2_IN");
+	eval("ebtables", "-t", "filter", "-N", "DIET_L2_FWD");
+	eval("ebtables", "-t", "filter", "-F", "DIET_L2_IN");
+	eval("ebtables", "-t", "filter", "-F", "DIET_L2_FWD");
+	eval("ebtables", "-t", "filter", "-D", "INPUT", "-j", "DIET_L2_IN");
+	eval("ebtables", "-t", "filter", "-D", "FORWARD", "-j", "DIET_L2_FWD");
+	eval("ebtables", "-t", "filter", "-A", "INPUT", "-j", "DIET_L2_IN");
+	eval("ebtables", "-t", "filter", "-A", "FORWARD", "-j", "DIET_L2_FWD");
 
 	for (k = 0; l2_drop_dst[k] != NULL; k++) {
-		eval("ebtables", "-t", "filter", "-A", "INPUT", "-d", (char *)l2_drop_dst[k], "-j", "DROP");
-		eval("ebtables", "-t", "filter", "-A", "FORWARD", "-d", (char *)l2_drop_dst[k], "-j", "DROP");
+		eval("ebtables", "-t", "filter", "-A", "DIET_L2_IN", "-d", (char *)l2_drop_dst[k], "-j", "DROP");
+		eval("ebtables", "-t", "filter", "-A", "DIET_L2_FWD", "-d", (char *)l2_drop_dst[k], "-j", "DROP");
 	}
 	for (k = 0; l2_drop_src[k] != NULL; k++) {
-		eval("ebtables", "-t", "filter", "-A", "INPUT", "-s", (char *)l2_drop_src[k], "-j", "DROP");
-		eval("ebtables", "-t", "filter", "-A", "FORWARD", "-s", (char *)l2_drop_src[k], "-j", "DROP");
+		eval("ebtables", "-t", "filter", "-A", "DIET_L2_IN", "-s", (char *)l2_drop_src[k], "-j", "DROP");
+		eval("ebtables", "-t", "filter", "-A", "DIET_L2_FWD", "-s", (char *)l2_drop_src[k], "-j", "DROP");
 	}
 
 	for (i = 0; i < BRIDGE_COUNT; i++) {
@@ -346,15 +353,16 @@ static void apply_l2_ebtables_hardening(void)
 		eval("brctl", "stp", lanface[i], "0");
 
 		if (inet_pton(AF_INET, lanaddr[i], &tmp_ip) == 1 && strcmp(lanaddr[i], "0.0.0.0") != 0)
-			eval("ebtables", "-t", "filter", "-A", "INPUT", "--logical-in", lanface[i], "-p", "ARP", "--arp-ip-src", lanaddr[i], "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "DIET_L2_IN", "--logical-in", lanface[i], "-p", "ARP", "--arp-ip-src", lanaddr[i], "-j", "DROP");
 
+		/* Use --logical-in / --logical-out to match bridge interfaces (br0-br15) rather than physical slave ports */
 		if (btype == 2 || btype == 4 || btype == 6 || btype == 8) {
-			eval("ebtables", "-t", "filter", "-A", "FORWARD", "-i", lanface[i], "-o", lanface[i], "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "DIET_L2_FWD", "--logical-in", lanface[i], "--logical-out", lanface[i], "-j", "DROP");
 		}
 		if (btype == 1 || btype == 2 || btype == 7) {
-			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:00:00:fb", "-j", "DROP");
-			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:00:00:fc", "-j", "DROP");
-			eval("ebtables", "-t", "filter", "-A", "INPUT", "-i", lanface[i], "-d", "01:00:5e:7f:ff:fa", "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "DIET_L2_IN", "--logical-in", lanface[i], "-d", "01:00:5e:00:00:fb", "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "DIET_L2_IN", "--logical-in", lanface[i], "-d", "01:00:5e:00:00:fc", "-j", "DROP");
+			eval("ebtables", "-t", "filter", "-A", "DIET_L2_IN", "--logical-in", lanface[i], "-d", "01:00:5e:7f:ff:fa", "-j", "DROP");
 		}
 	}
 }
