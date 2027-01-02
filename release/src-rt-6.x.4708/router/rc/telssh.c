@@ -172,9 +172,10 @@ void start_sshd(void)
 		stop_sshd();
 	}
 	else {
+		int t_pid;
 		char *timer_argv[] = { "/bin/sh", "-c", "sleep 1800 && service sshd stop", NULL };
 		logmsg(LOG_INFO, "sshd started: auto-shutdown scheduled in 30 minutes for intrusion protection");
-		_eval(timer_argv, NULL, 0, NULL);
+		_eval(timer_argv, NULL, 0, &t_pid);
 	}
 }
 
