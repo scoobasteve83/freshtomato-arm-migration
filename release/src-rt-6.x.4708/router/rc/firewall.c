@@ -475,11 +475,6 @@ static void write_conn_labels_mangle(void)
 	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -o br+ -j CONNMARK --set-xmark 0x80000000/0xf0000000\n"
 	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i lo -j CONNMARK --set-xmark 0x80000000/0xf0000000\n");
 
-	/* 0x09000000 = ROUTER self-originated control traffic */
-	ipt_write("-A OUTPUT -m conntrack --ctstate NEW -p udp -m multiport --dports 53,67,68,123,853,5353 -j CONNMARK --set-xmark 0x90000000/0xf0000000\n"
-	          "-A OUTPUT -m conntrack --ctstate NEW -p tcp -m multiport --dports 53,80,443,853 -j CONNMARK --set-xmark 0x90000000/0xf0000000\n"
-	          "-A OUTPUT -m conntrack --ctstate NEW -p icmp -j CONNMARK --set-xmark 0x90000000/0xf0000000\n");
-
 	/* Implicit Catch-All: 0xff000000 = PUC (PotentiallyUnwantedConnection) */
 	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -m limit --limit 15/min -j LOG --log-prefix \"[PUC-ALERT] PotentiallyUnwantedConnection \" --log-level 4\n"
 	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -j CONNMARK --set-xmark 0xf0000000/0xf0000000\n"
