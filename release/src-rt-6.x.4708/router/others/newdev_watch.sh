@@ -20,7 +20,7 @@ cap_file() {
 
 get_store_dir() {
 	for m in /mnt/*; do
-		if [ -d "$m" ] && mountpoint -q "$m" 2>/dev/null; then
+		if [ -d "$m" ] && grep -qs " $m " /proc/mounts; then
 			if mkdir -p "$m/diet_security" 2>/dev/null && [ -w "$m/diet_security" ]; then
 				for fallback in /jffs/diet_security /tmp/diet_security; do
 					if [ -d "$fallback" ] && [ ! -f "$m/diet_security/known_macs.txt" ] && [ -f "$fallback/known_macs.txt" ]; then
