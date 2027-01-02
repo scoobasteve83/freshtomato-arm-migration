@@ -74,7 +74,7 @@ while true; do
 		mac_norm=$(echo "$mac" | tr 'A-F' 'a-f')
 		[ -z "$mac_norm" ] && continue
 		if ! grep -Fxq "$mac_norm" "$KNOWN" 2>/dev/null; then
-			echo "$mac_norm" >> "$KNOWN"
+			{ cat "$KNOWN" 2>/dev/null; echo "$mac_norm"; } > "$KNOWN.tmp" && mv -f "$KNOWN.tmp" "$KNOWN"
 			cnt=$(cat "$COUNT_F" 2>/dev/null)
 			cnt=$(( ${cnt:-0} + 1 ))
 			echo "$cnt" > "$COUNT_F.tmp" && mv -f "$COUNT_F.tmp" "$COUNT_F"
@@ -88,7 +88,7 @@ while true; do
 			note="Note: This alert may occur if a device is using a random MAC/OUI (Private Wi-Fi Address)."
 			logger -t diet-security "$msg"
 			logger -t diet-security "$note"
-			{ echo "$msg"; echo "$note"; } >> "$DEV_LOG"
+			{ cat "$DEV_LOG" 2>/dev/null; echo "$msg"; echo "$note"; } > "$DEV_LOG.tmp" && mv -f "$DEV_LOG.tmp" "$DEV_LOG"
 		fi
 	done
 
@@ -100,7 +100,7 @@ while true; do
 		if [ "${total_lines:-0}" -gt "$last_line" ]; then
 			start_line=$(( last_line + 1 ))
 			sed -n "${start_line},${total_lines}p" /var/log/messages 2>/dev/null | grep -E "\[PUC-ALERT\]|\[NNorWG-ALERT\]|\[DNS-EXFIL-ALERT\]" >> "$ALERT_LOG"
-			echo "$total_lines" > "$CURSOR_F"
+			echo "$total_lines" > "$CURSOR_F.tmp" && mv -f "$CURSOR_F.tmp" "$CURSOR_F"
 		fi
 	fi
 
