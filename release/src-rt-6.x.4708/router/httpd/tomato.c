@@ -1661,49 +1661,65 @@ static const nvset_t nvset_list[] = {
 #if MWAN_MAX >= 8
  WAN_BLOCK(8)
 #endif
+	{ "lan_type", V_RANGE(0, 8) },
 #if BRIDGE_COUNT >= 2
+	{ "lan1_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(1)
 #endif
 #if BRIDGE_COUNT >= 3
+	{ "lan2_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(2)
 #endif
 #if BRIDGE_COUNT >= 4
+	{ "lan3_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(3)
 #endif
 #if BRIDGE_COUNT >= 5
+	{ "lan4_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(4)
 #endif
 #if BRIDGE_COUNT >= 6
+	{ "lan5_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(5)
 #endif
 #if BRIDGE_COUNT >= 7
+	{ "lan6_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(6)
 #endif
 #if BRIDGE_COUNT >= 8
+	{ "lan7_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(7)
 #endif
 #if BRIDGE_COUNT >= 9
+	{ "lan8_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(8)
 #endif
 #if BRIDGE_COUNT >= 10
+	{ "lan9_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(9)
 #endif
 #if BRIDGE_COUNT >= 11
+	{ "lan10_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(10)
 #endif
 #if BRIDGE_COUNT >= 12
+	{ "lan11_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(11)
 #endif
 #if BRIDGE_COUNT >= 13
+	{ "lan12_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(12)
 #endif
 #if BRIDGE_COUNT >= 14
+	{ "lan13_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(13)
 #endif
 #if BRIDGE_COUNT >= 15
+	{ "lan14_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(14)
 #endif
 #if BRIDGE_COUNT >= 16
+	{ "lan15_type", V_RANGE(0, 8) },
  BRIDGE_BLOCK(15)
 #endif
 #ifdef TCONFIG_OPENVPN
