@@ -419,62 +419,62 @@ static void write_conn_labels_mangle(void)
 	ipt_write(":CONN_LABEL - [0:0]\n");
 
 	/* 0x02000000 = WG (WireGuard) */
-	ipt_write("-A CONN_LABEL -i wg+ -j CONNMARK --set-xmark 0x02000000/0xff000000\n"
-	          "-A CONN_LABEL -o wg+ -j CONNMARK --set-xmark 0x02000000/0xff000000\n");
+	ipt_write("-A CONN_LABEL -i wg+ -j CONNMARK --set-xmark 0x20000000/0xf0000000\n"
+	          "-A CONN_LABEL -o wg+ -j CONNMARK --set-xmark 0x20000000/0xf0000000\n");
 	for (i = 0; i < 3; i++) {
 		char k_en[24], k_pt[24];
 		snprintf(k_en, sizeof(k_en), "wg%d_enable", i);
 		snprintf(k_pt, sizeof(k_pt), "wg%d_port", i);
 		if (nvram_get_int(k_en) && *nvram_safe_get(k_pt)) {
-			ipt_write("-A CONN_LABEL -p udp --dport %s -j CONNMARK --set-xmark 0x02000000/0xff000000\n"
-			          "-A CONN_LABEL -p udp --sport %s -j CONNMARK --set-xmark 0x02000000/0xff000000\n",
+			ipt_write("-A CONN_LABEL -p udp --dport %s -j CONNMARK --set-xmark 0x20000000/0xf0000000\n"
+			          "-A CONN_LABEL -p udp --sport %s -j CONNMARK --set-xmark 0x20000000/0xf0000000\n",
 			          nvram_safe_get(k_pt), nvram_safe_get(k_pt));
 		}
 	}
 
 	/* 0x03000000 = IPSEC (when enabled), 0x01000000 = WAN (incl. configured PPPoE/3G pppX interfaces) */
 	if (nvram_get_int("ipsec_enable")) {
-		ipt_write("-A CONN_LABEL -p esp -j CONNMARK --set-xmark 0x03000000/0xff000000\n"
-		          "-A CONN_LABEL -p ah -j CONNMARK --set-xmark 0x03000000/0xff000000\n"
-		          "-A CONN_LABEL -p udp -m multiport --dports 500,4500 -j CONNMARK --set-xmark 0x03000000/0xff000000\n");
+		ipt_write("-A CONN_LABEL -p esp -j CONNMARK --set-xmark 0x30000000/0xf0000000\n"
+		          "-A CONN_LABEL -p ah -j CONNMARK --set-xmark 0x30000000/0xf0000000\n"
+		          "-A CONN_LABEL -p udp -m multiport --dports 500,4500 -j CONNMARK --set-xmark 0x30000000/0xf0000000\n");
 	}
 	for (j = 1; j <= mwan_count; j++) {
 		for (i = 0; i < wanfaces[j - 1].count; ++i) {
 			if (is_safe_ifname(wanfaces[j - 1].iface[i].name)) {
-				ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i %s -j CONNMARK --set-xmark 0x01000000/0xff000000\n"
-				          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o %s -j CONNMARK --set-xmark 0x01000000/0xff000000\n",
+				ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i %s -j CONNMARK --set-xmark 0x10000000/0xf0000000\n"
+				          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -o %s -j CONNMARK --set-xmark 0x10000000/0xf0000000\n",
 				          wanfaces[j - 1].iface[i].name, wanfaces[j - 1].iface[i].name);
 			}
 		}
 	}
 
 	/* 0xfe000000 = NNorWG (NotNormalorWireGuard: OpenVPN tun/tap, Tinc, Tor, unconfigured PPP/PPTP, or disabled IPsec) */
-	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i tun+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o tun+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i tap+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o tap+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i tinc+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o tinc+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -p tcp -m multiport --dports 9040,9050,9053 -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i ppp+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o ppp+ -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -p tcp --dport 1723 -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -p 47 -j CONNMARK --set-xmark 0xfe000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0xfe000000/0xff000000 -m limit --limit 15/min -j LOG --log-prefix \"[NNorWG-ALERT] NotNormalorWireGuard \" --log-level 4\n");
+	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i tun+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -o tun+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i tap+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -o tap+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i tinc+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -o tinc+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -p tcp -m multiport --dports 9040,9050,9053 -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i ppp+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -o ppp+ -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -p tcp --dport 1723 -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -p 47 -j CONNMARK --set-xmark 0xe0000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0xe0000000/0xf0000000 -m limit --limit 15/min -j LOG --log-prefix \"[NNorWG-ALERT] NotNormalorWireGuard \" --log-level 4\n");
 
 	/* 0x08000000 = LAN / VLAN */
-	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i br+ -j CONNMARK --set-xmark 0x08000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -o br+ -j CONNMARK --set-xmark 0x08000000/0xff000000\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -i lo -j CONNMARK --set-xmark 0x08000000/0xff000000\n");
+	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i br+ -j CONNMARK --set-xmark 0x80000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -o br+ -j CONNMARK --set-xmark 0x80000000/0xf0000000\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -i lo -j CONNMARK --set-xmark 0x80000000/0xf0000000\n");
 
 	/* 0x09000000 = ROUTER self-originated control traffic */
-	ipt_write("-A OUTPUT -m conntrack --ctstate NEW -p udp -m multiport --dports 53,67,68,123,853,5353 -j CONNMARK --set-xmark 0x09000000/0xff000000\n"
-	          "-A OUTPUT -m conntrack --ctstate NEW -p tcp -m multiport --dports 53,80,443,853 -j CONNMARK --set-xmark 0x09000000/0xff000000\n"
-	          "-A OUTPUT -m conntrack --ctstate NEW -p icmp -j CONNMARK --set-xmark 0x09000000/0xff000000\n");
+	ipt_write("-A OUTPUT -m conntrack --ctstate NEW -p udp -m multiport --dports 53,67,68,123,853,5353 -j CONNMARK --set-xmark 0x90000000/0xf0000000\n"
+	          "-A OUTPUT -m conntrack --ctstate NEW -p tcp -m multiport --dports 53,80,443,853 -j CONNMARK --set-xmark 0x90000000/0xf0000000\n"
+	          "-A OUTPUT -m conntrack --ctstate NEW -p icmp -j CONNMARK --set-xmark 0x90000000/0xf0000000\n");
 
 	/* Implicit Catch-All: 0xff000000 = PUC (PotentiallyUnwantedConnection) */
-	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -m limit --limit 15/min -j LOG --log-prefix \"[PUC-ALERT] PotentiallyUnwantedConnection \" --log-level 4\n"
-	          "-A CONN_LABEL -m connmark --mark 0x0/0xff000000 -j CONNMARK --set-xmark 0xff000000/0xff000000\n"
+	ipt_write("-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -m limit --limit 15/min -j LOG --log-prefix \"[PUC-ALERT] PotentiallyUnwantedConnection \" --log-level 4\n"
+	          "-A CONN_LABEL -m connmark --mark 0x0/0xf0000000 -j CONNMARK --set-xmark 0xf0000000/0xf0000000\n"
 	          "-A PREROUTING -m conntrack --ctstate NEW -j CONN_LABEL\n"
 	          "-A OUTPUT -m conntrack --ctstate NEW -j CONN_LABEL\n");
 }
