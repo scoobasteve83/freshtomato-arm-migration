@@ -1018,7 +1018,7 @@ static void mangle_table(void)
 	}
 #endif /* TCONFIG_BCMARM */
 
-	ipt_write("-A PREROUTING -i br+ -p udp --dport 53 -m length --length 220:65535 -m limit --limit 10/min -j LOG --log-prefix \"[DNS-EXFIL-ALERT] \" --log-level 4\n");
+	ipt_write("-A PREROUTING -i br+ -p udp --dport 53 -m length --length 380:65535 -m limit --limit 10/min -j LOG --log-prefix \"[DNS-EXFIL-ALERT] \" --log-level 4\n");
 	write_conn_labels_mangle();
 	ipt_routerpolicy();
 
@@ -1637,9 +1637,23 @@ static void filter_forward(void)
 	}
 
 	for (br = 0; br < BRIDGE_COUNT; br++) {
+		int src_t;
+		const char *src_name;
 		get_bridge_nvram_key(br, "ifname", lanN_ifname, sizeof(lanN_ifname));
-		if (strncmp(nvram_safe_get(lanN_ifname), "br", 2) == 0) {
+		src_name = nvram_safe_get(lanN_ifname);
+		if (strncmp(src_name, "br", 2) == 0 && is_safe_ifname(src_name)) {
+			src_t = get_bridge_type((int)br);
+
+			/* Block external DoT (853) from non-Computing bridges so Stubby/Adblock/DNSSEC cannot be bypassed */
+			if (src_t != 0) {
+				ip46t_write(ipv6_enabled, "-A FORWARD -i %s -p tcp --dport 853 -j DROP\n"
+				                          "-A FORWARD -i %s -p udp --dport 853 -j DROP\n",
+				                          src_name, src_name);
+			}
+
 			for (br2 = 0; br2 < BRIDGE_COUNT; br2++) {
+				int dst_t;
+				const char *dst_name;
 				if (br == br2)
 					continue;
 
@@ -1647,11 +1661,17 @@ static void filter_forward(void)
 					continue;
 
 				get_bridge_nvram_key(br2, "ifname", lanN_ifname2, sizeof(lanN_ifname2));
-
-				if (strncmp(nvram_safe_get(lanN_ifname2), "br", 2) == 0)
-					ip46t_write(ipv6_enabled, "-A FORWARD -i %s -o %s -j DROP\n", nvram_safe_get(lanN_ifname), nvram_safe_get(lanN_ifname2));
+				dst_name = nvram_safe_get(lanN_ifname2);
+				if (strncmp(dst_name, "br", 2) == 0 && is_safe_ifname(dst_name)) {
+					dst_t = get_bridge_type((int)br2);
+					/* Computing (0) can reach Computing (0), Server (4), Internal Server (5), WireGuard (6), and Camera/NVR (7) */
+					if (src_t == 0 && (dst_t == 0 || dst_t == 4 || dst_t == 5 || dst_t == 6 || dst_t == 7)) {
+						ip46t_write(ipv6_enabled, "-A FORWARD -i %s -o %s -j ACCEPT\n", src_name, dst_name);
+						continue;
+					}
+					ip46t_write(ipv6_enabled, "-A FORWARD -i %s -o %s -j DROP\n", src_name, dst_name);
+				}
 			}
-//			ip46t_write(ipv6_enabled, "-A FORWARD -i %s -j %s\n", nvram_safe_get(lanN_ifname), chain_out_accept);
 		}
 	}
 
@@ -1709,37 +1729,6 @@ static void filter_forward(void)
 	/* Add for pptp client */
 	pptpc_firewall("FORWARD", "", ipt_write);
 #endif
-
-	ipt_write(":vlan_matrix - [0:0]\n");
-	for (br = 0; br < BRIDGE_COUNT; br++) {
-		int src_t, dst_b;
-		char dst_if[16];
-		const char *src_name;
-		get_bridge_nvram_key(br, "ifname", lanN_ifname, sizeof(lanN_ifname));
-		src_name = nvram_safe_get(lanN_ifname);
-		if (strncmp(src_name, "br", 2) != 0 || !is_safe_ifname(src_name))
-			continue;
-		src_t = get_bridge_type((int)br);
-
-		if (src_t != 0) {
-			ipt_write("-A FORWARD -i %s -p tcp --dport 853 -j DROP\n-A FORWARD -i %s -p udp --dport 853 -j DROP\n", src_name, src_name);
-		}
-		for (dst_b = 0; dst_b < BRIDGE_COUNT; dst_b++) {
-			int dst_t;
-			const char *dst_name;
-			if ((int)br == dst_b)
-				continue;
-			get_bridge_nvram_key(dst_b, "ifname", dst_if, sizeof(dst_if));
-			dst_name = nvram_safe_get(dst_if);
-			if (strncmp(dst_name, "br", 2) != 0 || !is_safe_ifname(dst_name))
-				continue;
-			dst_t = get_bridge_type(dst_b);
-			if (src_t == 0 && (dst_t == 0 || dst_t == 4 || dst_t == 5 || dst_t == 6 || dst_t == 7))
-				continue;
-			ipt_write("-A vlan_matrix -i %s -o %s -j DROP\n", src_name, dst_name);
-		}
-	}
-	ipt_write("-A FORWARD -j vlan_matrix\n");
 
 	for (br = 0; br < BRIDGE_COUNT; br++) {
 		const char *src_name;
